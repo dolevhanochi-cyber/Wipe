@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { colors, font, rtlText } from '@/constants/theme';
+
+type Props = {
+  label: string;
+  value: string;
+  onChangeText: (value: string) => void;
+  error?: string;
+  secureTextEntry?: boolean;
+  latin?: boolean;
+  keyboardType?: 'default' | 'email-address';
+  autoComplete?: 'username' | 'email' | 'password' | 'password-new' | 'off';
+  textContentType?: 'username' | 'emailAddress' | 'password' | 'newPassword' | 'none';
+  testID?: string;
+};
+
+export function TextField({
+  label,
+  value,
+  onChangeText,
+  error,
+  secureTextEntry = false,
+  latin = false,
+  keyboardType = 'default',
+  autoComplete = 'off',
+  textContentType = 'none',
+  testID,
+}: Props) {
+  const [focused, setFocused] = useState(false);
+
+  return (
+    <View style={styles.wrap}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        secureTextEntry={secureTextEntry}
+        keyboardType={keyboardType}
+        autoComplete={autoComplete}
+        textContentType={textContentType}
+        autoCapitalize="none"
+        autoCorrect={false}
+        testID={testID}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={[styles.input, latin ? styles.latin : styles.rtl, focused && styles.focused]}
+        placeholderTextColor={colors.faint}
+      />
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: {
+    marginBottom: 14,
+  },
+  label: {
+    ...rtlText,
+    fontFamily: font.medium,
+    fontSize: 14,
+    color: colors.text,
+    marginBottom: 6,
+  },
+  input: {
+    minHeight: 52,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    fontFamily: font.regular,
+    fontSize: 16,
+    color: colors.text,
+    backgroundColor: colors.background,
+  },
+  rtl: {
+    ...rtlText,
+  },
+  latin: {
+    textAlign: 'left',
+    writingDirection: 'ltr',
+  },
+  focused: {
+    borderColor: colors.text,
+  },
+  error: {
+    ...rtlText,
+    marginTop: 6,
+    fontFamily: font.medium,
+    fontSize: 13,
+    color: colors.text,
+  },
+});

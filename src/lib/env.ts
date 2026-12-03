@@ -1,0 +1,69 @@
+export const SUPABASE_PROJECT_REF = 'zzrmqcyciiucdwgyehfn';
+export const SUPABASE_URL_DEFAULT = `https://${SUPABASE_PROJECT_REF}.supabase.co`;
+
+export type SupabaseConfigStatus = 'ready' | 'missing' | 'service_role';
+
+export function resolveSupabaseUrl(url = process.env.EXPO_PUBLIC_SUPABASE_URL): string {
+  const trimmed = url?.trim();
+  if (!trimmed || /your-project/i.test(trimmed)) return SUPABASE_URL_DEFAULT;
+  return trimmed;
+}
+
+export function getSupabaseConfigStatus(
+  url = process.env.EXPO_PUBLIC_SUPABASE_URL,
+  key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+): SupabaseConfigStatus {
+  const resolved = resolveSupabaseUrl(url);
+  if (!isUsableUrl(resolved) || !isUsableKey(key)) return 'missing';
+  if (isServiceRoleKey(key.trim())) return 'service_role';
+  return 'ready';
+}
+
+export function isSupabaseConfigured(
+  url = process.env.EXPO_PUBLIC_SUPABASE_URL,
+  key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+): boolean {
+  return getSupabaseConfigStatus(url, key) === 'ready';
+}
+
+export function configMessage(status: SupabaseConfigStatus): string {
+  if (status === 'service_role') {
+    return 'המפתח שהוגדר הוא המפתח הסודי (service_role). אסור לשים אותו באפליקציה או בגיט. השתמשו רק במפתח anon הציבורי.';
+  }
+  return 'החיבור לשרת עדיין לא מוגדר. חסר מפתח Supabase ציבורי (EXPO_PUBLIC_SUPABASE_ANON_KEY). מוסיפים אותו לקובץ .env המקומי או למשתני הסביבה של Cloudflare Pages. בלי המפתח אי אפשר להירשם או להיכנס.';
+}
+
+function isUsableUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function isUsableKey(key: string | undefined): key is string {
+  const trimmed = key?.trim() ?? '';
+  if (trimmed.length < 20) return false;
+  if (/your-anon|placeholder|changeme|xxxx+/i.test(trimmed)) return false;
+  return true;
+}
+
+function isServiceRoleKey(key: string): boolean {
+  const payload = decodeJwtPayload(key);
+  if (payload?.role === 'service_role') return true;
+  return /service_role/i.test(key) && !key.startsWith('eyJ');
+}
+
+function decodeJwtPayload(key: string): { role?: string } | null {
+  const parts = key.split('.');
+  if (parts.length < 2) return null;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    if (typeof globalThis.atob !== 'function') return null;
+    return JSON.parse(globalThis.atob(padded)) as { role?: string };
+  } catch {
+    return null;
+  }
+}

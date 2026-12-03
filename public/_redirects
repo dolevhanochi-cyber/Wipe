@@ -1,0 +1,2 @@
+# SPA fallback for Cloudflare Pages. Existing files are served first.
+/*    /index.html   200
