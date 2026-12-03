@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router';
-import { Link, router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { Link } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -14,7 +14,7 @@ import { signUp } from '@/lib/auth-actions';
 import { hasErrors, validateSignUp, type SignUpErrors } from '@/lib/validation';
 
 export default function SignUpScreen() {
-  const { session, adoptSession } = useAuth();
+  const { adoptSession } = useAuth();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -22,11 +22,6 @@ export default function SignUpScreen() {
   const [errors, setErrors] = useState<SignUpErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [continueToAvatar, setContinueToAvatar] = useState(false);
-
-  useEffect(() => {
-    if (continueToAvatar && session) router.replace('/avatar' as Href);
-  }, [continueToAvatar, session]);
 
   async function onSubmit() {
     const nextErrors = validateSignUp({ username, email, password, confirmPassword });
@@ -41,8 +36,7 @@ export default function SignUpScreen() {
       setFormError(result.message);
       return;
     }
-    adoptSession(result.session);
-    setContinueToAvatar(true);
+    adoptSession(result.session, { needsAvatar: true });
   }
 
   return (

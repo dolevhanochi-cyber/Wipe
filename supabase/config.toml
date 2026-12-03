@@ -27,7 +27,9 @@ port = 54323
 [auth]
 enabled = true
 site_url = "http://localhost:8081"
-additional_redirect_urls = ["http://localhost:8081/**", "wipe://**"]
+# Hosted project: also allow the deploy origin and /reset-password.
+# See the README. These entries are for a local Supabase stack.
+additional_redirect_urls = ["http://localhost:8081/**", "http://localhost:8081/reset-password", "wipe://**"]
 jwt_expiry = 3600
 enable_signup = true
 

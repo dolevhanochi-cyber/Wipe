@@ -1,8 +1,7 @@
-import type { Href } from 'expo-router';
-import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
@@ -10,6 +9,7 @@ import { colors, font, rtlText } from '@/constants/theme';
 import { updatePassword } from '@/lib/auth-actions';
 
 export default function ResetPasswordScreen() {
+  const { finishRecovery, signOut } = useAuth();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -29,11 +29,9 @@ export default function ResetPasswordScreen() {
   }
 
   return (
-    <Screen edges={['bottom']}>
+    <Screen>
       <Text style={styles.title}>סיסמה חדשה</Text>
-      <Text style={styles.note}>
-        המסך הזה נפתח מהקישור באימייל. השליחה עצמה תעבוד רק אחרי שמגדירים SMTP ב-Supabase.
-      </Text>
+      <Text style={styles.note}>בחרו סיסמה חדשה לחשבון.</Text>
       <TextField
         label="סיסמה חדשה"
         value={password}
@@ -57,9 +55,18 @@ export default function ResetPasswordScreen() {
       />
       {done ? <Text style={styles.done}>הסיסמה עודכנה.</Text> : null}
       {done ? (
-        <Button label="אל הבית" onPress={() => router.replace('/' as Href)} />
+        <Button label="אל הבית" onPress={finishRecovery} testID="reset-done" />
       ) : (
-        <Button label="עדכון סיסמה" onPress={() => void onSubmit()} loading={submitting} />
+        <>
+          <Button label="עדכון סיסמה" onPress={() => void onSubmit()} loading={submitting} />
+          <View style={styles.gap} />
+          <Button
+            label="ביטול"
+            variant="secondary"
+            onPress={() => void signOut()}
+            testID="reset-cancel"
+          />
+        </>
       )}
     </Screen>
   );
@@ -76,8 +83,8 @@ const styles = StyleSheet.create({
   note: {
     ...rtlText,
     fontFamily: font.regular,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 16,
+    lineHeight: 24,
     color: colors.muted,
     marginBottom: 16,
   },
@@ -87,5 +94,8 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.text,
     marginBottom: 12,
+  },
+  gap: {
+    height: 12,
   },
 });

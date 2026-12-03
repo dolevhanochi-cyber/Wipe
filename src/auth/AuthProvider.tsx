@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import {
   createContext,
@@ -5,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -19,6 +21,8 @@ import { fetchProfile } from '@/lib/profile';
 import { getSupabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/types';
 
+type Access = 'signed-out' | 'recovery' | 'signed-in';
+
 type AuthContextValue = {
   ready: boolean;
   configStatus: SupabaseConfigStatus;
@@ -26,54 +30,122 @@ type AuthContextValue = {
   profile: Profile | null;
   preview: boolean;
   isAuthed: boolean;
-  pendingRecovery: boolean;
-  clearRecovery: () => void;
+  isRecovery: boolean;
+  needsAvatar: boolean;
   enterPreview: () => void;
-  adoptSession: (session: Session | null) => void;
+  adoptSession: (session: Session | null, options?: { needsAvatar?: boolean }) => void;
+  finishAvatar: () => void;
+  finishRecovery: () => void;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const RECOVERY_KEY = 'wipe-password-recovery';
 
 function recoveryLinkOnWeb(): boolean {
-  return (
-    Platform.OS === 'web' &&
-    typeof window !== 'undefined' &&
-    window.location.hash.includes('type=recovery')
-  );
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+  const hash = window.location.hash;
+  if (hash.includes('type=recovery')) return true;
+  const onReset = window.location.pathname.includes('reset-password');
+  if (!onReset) return false;
+  return hash.includes('access_token') || window.location.search.includes('code=');
+}
+
+function readWebRecovery(): boolean {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+  try {
+    if (window.sessionStorage.getItem(RECOVERY_KEY) === '1') return true;
+  } catch {
+    // Private mode can block sessionStorage. The URL check still applies.
+  }
+  return recoveryLinkOnWeb();
+}
+
+function persistRecovery(active: boolean) {
+  if (Platform.OS === 'web') {
+    try {
+      if (active) window.sessionStorage.setItem(RECOVERY_KEY, '1');
+      else window.sessionStorage.removeItem(RECOVERY_KEY);
+    } catch {
+      // Ignore storage failures. The in-memory lock still applies this session.
+    }
+    return;
+  }
+  if (active) void AsyncStorage.setItem(RECOVERY_KEY, '1');
+  else void AsyncStorage.removeItem(RECOVERY_KEY);
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const configStatus = getSupabaseConfigStatus();
+  // Read the recovery link before the Supabase client can strip the URL hash.
+  const [access, setAccess] = useState<Access>(() => {
+    const pending = readWebRecovery();
+    if (pending) persistRecovery(true);
+    return pending ? 'recovery' : 'signed-out';
+  });
+  const recoveryLock = useRef(access === 'recovery');
   const supabase = configStatus === 'ready' ? getSupabase() : null;
   const [ready, setReady] = useState(supabase === null);
   const [session, setSession] = useState<Session | null>(null);
   const [loadedProfile, setLoadedProfile] = useState<Profile | null>(null);
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
-  const [pendingRecovery, setPendingRecovery] = useState(recoveryLinkOnWeb);
-  const userId = session?.user.id ?? null;
+  const [needsAvatar, setNeedsAvatar] = useState(false);
+  const userId = access === 'recovery' ? null : (session?.user.id ?? null);
   const profile = userId !== null && profileUserId === userId ? loadedProfile : null;
 
   useEffect(() => {
     if (!supabase) return undefined;
-
     let active = true;
-    supabase.auth.getSession().then(({ data }) => {
+    let unsubscribe = () => {
+      /* replaced once the auth listener is attached */
+    };
+
+    const apply = (next: Session | null, event?: string) => {
       if (!active) return;
-      setSession(data.session);
-      setReady(true);
-    });
-    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        recoveryLock.current = true;
+        persistRecovery(true);
+      }
+      if (event === 'SIGNED_OUT') {
+        recoveryLock.current = false;
+        persistRecovery(false);
+        setSession(null);
+        setNeedsAvatar(false);
+        setAccess('signed-out');
+        setReady(true);
+        return;
+      }
       setSession(next);
       setReady(true);
-      if (event === 'PASSWORD_RECOVERY') setPendingRecovery(true);
-    });
+      if (recoveryLock.current) {
+        setAccess('recovery');
+        return;
+      }
+      setAccess(next ? 'signed-in' : 'signed-out');
+    };
+
+    void (async () => {
+      if (Platform.OS !== 'web') {
+        const stored = await AsyncStorage.getItem(RECOVERY_KEY);
+        if (!active) return;
+        if (stored === '1') recoveryLock.current = true;
+      } else if (recoveryLinkOnWeb()) {
+        recoveryLock.current = true;
+        persistRecovery(true);
+      }
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!active) return;
+      apply(sessionData.session);
+      const { data } = supabase.auth.onAuthStateChange((event, next) => apply(next, event));
+      unsubscribe = () => data.subscription.unsubscribe();
+      if (!active) unsubscribe();
+    })();
 
     return () => {
       active = false;
-      data.subscription.unsubscribe();
+      unsubscribe();
     };
   }, [supabase]);
 
@@ -96,9 +168,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfileUserId(userId);
   }, [userId]);
 
-  const adoptSession = useCallback((next: Session | null) => {
+  const adoptSession = useCallback((next: Session | null, options?: { needsAvatar?: boolean }) => {
+    recoveryLock.current = false;
+    persistRecovery(false);
     setSession(next);
     setReady(true);
+    setAccess(next ? 'signed-in' : 'signed-out');
+    setNeedsAvatar(Boolean(options?.needsAvatar));
+  }, []);
+
+  const finishAvatar = useCallback(() => setNeedsAvatar(false), []);
+
+  const finishRecovery = useCallback(() => {
+    recoveryLock.current = false;
+    persistRecovery(false);
+    setAccess('signed-in');
   }, []);
 
   const enterPreview = useCallback(() => {
@@ -107,28 +191,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    recoveryLock.current = false;
+    persistRecovery(false);
     setPreview(false);
-    const supabase = getSupabase();
-    if (supabase) await supabase.auth.signOut();
+    setNeedsAvatar(false);
+    const client = getSupabase();
+    if (client) await client.auth.signOut();
     setSession(null);
     setLoadedProfile(null);
     setProfileUserId(null);
+    setAccess('signed-out');
   }, []);
-
-  const clearRecovery = useCallback(() => setPendingRecovery(false), []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       ready,
       configStatus,
-      session,
+      session: access === 'recovery' ? null : session,
       profile,
       preview,
-      isAuthed: Boolean(session) || preview,
-      pendingRecovery,
-      clearRecovery,
+      isAuthed: access === 'signed-in' || preview,
+      isRecovery: access === 'recovery',
+      needsAvatar,
       enterPreview,
       adoptSession,
+      finishAvatar,
+      finishRecovery,
       refreshProfile,
       signOut,
     }),
@@ -136,12 +224,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ready,
       configStatus,
       session,
+      access,
       profile,
       preview,
-      pendingRecovery,
-      clearRecovery,
+      needsAvatar,
       enterPreview,
       adoptSession,
+      finishAvatar,
+      finishRecovery,
       refreshProfile,
       signOut,
     ],

@@ -13,9 +13,10 @@ export function getSupabaseConfigStatus(
   url = process.env.EXPO_PUBLIC_SUPABASE_URL,
   key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
 ): SupabaseConfigStatus {
+  const trimmedKey = key?.trim() ?? '';
+  if (isSecretKey(trimmedKey)) return 'service_role';
   const resolved = resolveSupabaseUrl(url);
-  if (!isUsableUrl(resolved) || !isUsableKey(key)) return 'missing';
-  if (isServiceRoleKey(key.trim())) return 'service_role';
+  if (!isUsableUrl(resolved) || !isUsableKey(trimmedKey)) return 'missing';
   return 'ready';
 }
 
@@ -28,7 +29,7 @@ export function isSupabaseConfigured(
 
 export function configMessage(status: SupabaseConfigStatus): string {
   if (status === 'service_role') {
-    return 'המפתח שהוגדר הוא המפתח הסודי (service_role). אסור לשים אותו באפליקציה או בגיט. השתמשו רק במפתח anon הציבורי.';
+    return 'המפתח שהוגדר הוא מפתח סודי של השרת. אסור לשים אותו באפליקציה או בגיט. השתמשו רק במפתח הציבורי.';
   }
   return 'החיבור לשרת עדיין לא מוגדר. חסר מפתח Supabase ציבורי (EXPO_PUBLIC_SUPABASE_ANON_KEY). מוסיפים אותו לקובץ .env המקומי או למשתני הסביבה של Cloudflare Pages. בלי המפתח אי אפשר להירשם או להיכנס.';
 }
@@ -42,17 +43,17 @@ function isUsableUrl(url: string): boolean {
   }
 }
 
-function isUsableKey(key: string | undefined): key is string {
-  const trimmed = key?.trim() ?? '';
-  if (trimmed.length < 20) return false;
-  if (/your-anon|placeholder|changeme|xxxx+/i.test(trimmed)) return false;
+function isUsableKey(key: string): boolean {
+  if (key.length < 20) return false;
+  if (/your-anon|placeholder|changeme|xxxx+/i.test(key)) return false;
   return true;
 }
 
-function isServiceRoleKey(key: string): boolean {
+function isSecretKey(key: string): boolean {
+  if (/^sb_secret_/i.test(key)) return true;
+  if (/service_role/i.test(key) && !key.startsWith('eyJ')) return true;
   const payload = decodeJwtPayload(key);
-  if (payload?.role === 'service_role') return true;
-  return /service_role/i.test(key) && !key.startsWith('eyJ');
+  return payload?.role === 'service_role';
 }
 
 function decodeJwtPayload(key: string): { role?: string } | null {

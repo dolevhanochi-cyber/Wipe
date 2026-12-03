@@ -4,7 +4,8 @@ import { Heebo_400Regular } from '@expo-google-fonts/heebo/400Regular';
 import { Heebo_500Medium } from '@expo-google-fonts/heebo/500Medium';
 import { Heebo_700Bold } from '@expo-google-fonts/heebo/700Bold';
 import { useFonts } from 'expo-font';
-import { DefaultTheme, Stack, ThemeProvider, useRouter } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import type { Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -13,6 +14,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { colors } from '@/constants/theme';
+import { authGate } from '@/lib/auth-gate';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -54,9 +56,9 @@ export default function RootLayout() {
 }
 
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
-  const { ready, isAuthed, pendingRecovery, clearRecovery } = useAuth();
-  const router = useRouter();
+  const { ready, isAuthed, isRecovery } = useAuth();
   const appReady = fontsReady && ready;
+  const gate = authGate({ signedIn: isAuthed, recovery: isRecovery });
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
@@ -67,12 +69,6 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   useEffect(() => {
     if (appReady) SplashScreen.hideAsync().catch(() => undefined);
   }, [appReady]);
-
-  useEffect(() => {
-    if (!pendingRecovery || !isAuthed) return;
-    router.replace('/reset-password');
-    clearRecovery();
-  }, [pendingRecovery, isAuthed, router, clearRecovery]);
 
   if (!appReady) {
     return <View style={styles.boot} />;
@@ -87,10 +83,13 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        <Stack.Protected guard={isAuthed} redirectTo="/welcome">
+        <Stack.Protected guard={gate.showApp} redirectTo={gate.appRedirect as Href}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
-        <Stack.Protected guard={!isAuthed} redirectTo="/">
+        <Stack.Protected guard={gate.showRecovery} redirectTo={gate.recoveryRedirect as Href}>
+          <Stack.Screen name="reset-password" />
+        </Stack.Protected>
+        <Stack.Protected guard={gate.showAuthScreens} redirectTo={gate.authScreensRedirect as Href}>
           <Stack.Screen name="welcome" />
           <Stack.Screen name="sign-up" />
           <Stack.Screen name="login" />

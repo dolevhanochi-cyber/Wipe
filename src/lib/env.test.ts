@@ -35,11 +35,17 @@ describe('supabase config', () => {
     expect(getSupabaseConfigStatus(SUPABASE_URL_DEFAULT, anonLike)).toBe('ready');
   });
 
-  test('refuses a service_role key even when it looks long enough', () => {
+  test('refuses a service_role key and the newer sb_secret key', () => {
     const serviceRole = jwt({ role: 'service_role', ref: 'zzrmqcyciiucdwgyehfn' });
     expect(getSupabaseConfigStatus(SUPABASE_URL_DEFAULT, serviceRole)).toBe('service_role');
     expect(isSupabaseConfigured(SUPABASE_URL_DEFAULT, serviceRole)).toBe(false);
+    expect(
+      getSupabaseConfigStatus(SUPABASE_URL_DEFAULT, 'sb_secret_abcdefghijklmnopqrstuvwxyz'),
+    ).toBe('service_role');
     expect(getSupabaseConfigStatus(SUPABASE_URL_DEFAULT, jwt({ role: 'anon' }))).toBe('ready');
+    expect(
+      getSupabaseConfigStatus(SUPABASE_URL_DEFAULT, 'sb_publishable_abcdefghijklmnopqrstuvwxyz'),
+    ).toBe('ready');
   });
 
   test('rejects a URL that is not http(s)', () => {

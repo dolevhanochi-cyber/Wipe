@@ -65,7 +65,7 @@ Config: `supabase/config.toml` (`project_id` is that ref). Email confirmation is
 2. Go to **Project Settings → API Keys**: https://supabase.com/dashboard/project/zzrmqcyciiucdwgyehfn/settings/api-keys
 3. Copy the **anon** public key. If the dashboard only shows the newer keys, copy the **publishable** key. Either one goes in `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
 4. The project URL is already filled in `.env.example`. It is also the default in the app if that variable is empty.
-5. Do **not** copy the secret / `service_role` key.
+5. Do **not** copy the secret key (`service_role` or `sb_secret_...`). The app refuses both.
 
 ### Turn off email confirmation
 
@@ -75,18 +75,21 @@ There is no custom SMTP domain yet, so sign-up must create a session immediately
 2. Turn **Confirm email** off.
 3. Save.
 
-If confirmation stays on, the app tells the user in Hebrew that no session was created.
+If confirmation stays on, sign-up does not open the app. The screen asks the person to check their email. It does not mention the dashboard.
 
 ### Password reset and SMTP
 
-The forgot-password screen calls `resetPasswordForEmail`. The screen says, in Hebrew, that the message is only emailed once SMTP is configured. Until then the form is still there, but no mail goes out.
+The forgot-password screen calls `resetPasswordForEmail` and only tells the person that a link is sent if the account exists. Mail is delivered only after SMTP is configured in the Supabase dashboard (Authentication → Emails). That setup note stays here, not in the app.
 
-When SMTP exists, add redirect URLs under **Authentication → URL Configuration**:
+Under **Authentication → URL Configuration** (https://supabase.com/dashboard/project/zzrmqcyciiucdwgyehfn/auth/url-configuration), set:
 
-- `http://localhost:8081/**` for local Expo web
-- the Cloudflare Pages origin, with `/**`, once the site has a URL
+- Site URL: the deployed origin, for example `https://<project>.pages.dev`
+- Redirect URLs:
+  - `http://localhost:8081/**` for local Expo web
+  - `https://<project>.pages.dev/**` once Cloudflare Pages has a URL
+  - the same origins with `/reset-password` if the wildcard is not used
 
-The reset link lands on `/reset-password`.
+The reset link must land on `/reset-password`. Until a new password is saved, that recovery session cannot open the rest of the app. Cancel signs out.
 
 ### Apply the migrations
 

@@ -1,7 +1,7 @@
 import type { Href } from 'expo-router';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -11,14 +11,20 @@ import { colors, font, rtlText } from '@/constants/theme';
 import { uploadAvatar } from '@/lib/auth-actions';
 
 export default function AvatarScreen() {
-  const { session, refreshProfile } = useAuth();
+  const { session, refreshProfile, needsAvatar, finishAvatar } = useAuth();
   const [uri, setUri] = useState<string | null>(null);
   const [mimeType, setMimeType] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
-  function skip() {
-    router.replace('/' as Href);
+  useEffect(() => {
+    if (leaving && !needsAvatar) router.replace('/' as Href);
+  }, [leaving, needsAvatar]);
+
+  function leave() {
+    finishAvatar();
+    setLeaving(true);
   }
 
   async function pick() {
@@ -54,7 +60,7 @@ export default function AvatarScreen() {
       return;
     }
     await refreshProfile();
-    router.replace('/' as Href);
+    leave();
   }
 
   return (
@@ -84,7 +90,7 @@ export default function AvatarScreen() {
           <View style={styles.gap} />
         </>
       ) : null}
-      <Button label="דילוג" variant="secondary" onPress={skip} testID="avatar-skip" />
+      <Button label="דילוג" variant="secondary" onPress={leave} testID="avatar-skip" />
     </Screen>
   );
 }

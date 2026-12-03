@@ -1,9 +1,35 @@
 import { usernameCharsetMessage } from '@/lib/validation';
 
+const usernameTakenMessage = 'שם המשתמש תפוס';
+const rateLimitMessage = 'נשלחו יותר מדי בקשות. נסו שוב בעוד כמה דקות.';
+const fileTooLargeMessage = 'התמונה גדולה מדי. בחרו תמונה של עד 5MB.';
+const emailFailedMessage = 'לא הצלחנו לשלוח את האימייל. נסו שוב מאוחר יותר.';
+
 export function mapAuthError(error: unknown): string {
-  const { message, code } = readError(error);
+  const { message, code, status } = readError(error);
   const text = message.toLowerCase();
   const normalized = code.toLowerCase();
+
+  if (
+    status === 429 ||
+    normalized === 'over_email_send_rate_limit' ||
+    normalized === 'over_request_rate_limit' ||
+    text.includes('rate limit') ||
+    text.includes('too many requests')
+  ) {
+    return rateLimitMessage;
+  }
+
+  if (
+    status === 413 ||
+    text.includes('payload too large') ||
+    text.includes('maximum allowed size') ||
+    text.includes('exceeded the maximum') ||
+    text.includes('entity too large') ||
+    text.includes('file size limit')
+  ) {
+    return fileTooLargeMessage;
+  }
 
   if (
     normalized === 'invalid_credentials' ||
@@ -34,9 +60,10 @@ export function mapAuthError(error: unknown): string {
     text.includes('username_taken') ||
     text.includes('duplicate key') ||
     text.includes('profiles_username_lower') ||
+    text.includes('database error saving new user') ||
     normalized === '23505'
   ) {
-    return 'שם המשתמש תפוס';
+    return usernameTakenMessage;
   }
 
   if (
@@ -47,8 +74,17 @@ export function mapAuthError(error: unknown): string {
     return 'הטבלאות עדיין לא הותקנו ב-Supabase. צריך להריץ את המיגרציות ואז לנסות שוב.';
   }
 
-  if (text.includes('smtp') || text.includes('error sending') || text.includes('recovery email')) {
-    return 'לא הצלחנו לשלוח אימייל. איפוס הסיסמה יישלח רק אחרי שמגדירים SMTP ב-Supabase.';
+  if (
+    text.includes('smtp') ||
+    text.includes('error sending') ||
+    text.includes('recovery email') ||
+    text.includes('error sending confirmation')
+  ) {
+    return emailFailedMessage;
+  }
+
+  if (text.includes('auth session missing') || text.includes('session not found')) {
+    return 'הקישור לאיפוס לא בתוקף. בקשו קישור חדש.';
   }
 
   if (
@@ -67,14 +103,32 @@ export function mapAuthError(error: unknown): string {
   return 'משהו השתבש. נסו שוב.';
 }
 
-function readError(error: unknown): { message: string; code: string } {
-  if (typeof error === 'string') return { message: error, code: '' };
+function readError(error: unknown): { message: string; code: string; status: number | null } {
+  if (typeof error === 'string') return { message: error, code: '', status: null };
   if (typeof error === 'object' && error !== null) {
-    const record = error as { message?: unknown; code?: unknown };
+    const record = error as {
+      message?: unknown;
+      code?: unknown;
+      details?: unknown;
+      hint?: unknown;
+      status?: unknown;
+      statusCode?: unknown;
+    };
+    const parts = [record.message, record.details, record.hint].filter(
+      (part): part is string => typeof part === 'string',
+    );
+    const rawStatus = record.status ?? record.statusCode;
+    const status =
+      typeof rawStatus === 'number'
+        ? rawStatus
+        : typeof rawStatus === 'string' && rawStatus.trim() !== ''
+          ? Number(rawStatus)
+          : null;
     return {
-      message: typeof record.message === 'string' ? record.message : '',
+      message: parts.join(' '),
       code: typeof record.code === 'string' ? record.code : '',
+      status: Number.isFinite(status) ? status : null,
     };
   }
-  return { message: '', code: '' };
+  return { message: '', code: '', status: null };
 }

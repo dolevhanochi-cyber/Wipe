@@ -17,8 +17,10 @@ import {
 export type ActionFailure = { ok: false; message: string };
 export type SessionSuccess = { ok: true; session: Session };
 
-const confirmationMessage =
-  'החשבון נוצר, אבל אין סשן פעיל. כבו את אימות האימייל ב-Supabase (Confirm email) כדי שההרשמה תכניס ישר.';
+const confirmEmailMessage = 'נשלח אימייל לאישור החשבון. בדקו את תיבת הדואר.';
+const loginNeedsConfirmMessage = 'צריך לאשר את האימייל לפני הכניסה. בדקו את תיבת הדואר.';
+const avatarTooLargeMessage = 'התמונה גדולה מדי. בחרו תמונה של עד 5MB.';
+const AVATAR_LIMIT_BYTES = 5 * 1024 * 1024;
 
 function missingConfig(): ActionFailure {
   return { ok: false, message: configMessage(getSupabaseConfigStatus()) };
@@ -52,7 +54,7 @@ export async function signUp(input: SignUpInput): Promise<SessionSuccess | Actio
   });
 
   if (error) return { ok: false, message: mapAuthError(error) };
-  if (!data.session) return { ok: false, message: confirmationMessage };
+  if (!data.session) return { ok: false, message: confirmEmailMessage };
   return { ok: true, session: data.session };
 }
 
@@ -74,7 +76,7 @@ export async function signIn(
   });
 
   if (error) return { ok: false, message: mapAuthError(error) };
-  if (!data.session) return { ok: false, message: confirmationMessage };
+  if (!data.session) return { ok: false, message: loginNeedsConfirmMessage };
   return { ok: true, session: data.session };
 }
 
@@ -120,15 +122,26 @@ export async function uploadAvatar(
 
   try {
     const type = mimeType && mimeType.startsWith('image/') ? mimeType : 'image/jpeg';
-    const ext = type.includes('png') ? 'png' : type.includes('webp') ? 'webp' : 'jpg';
-    const path = `${userId}/avatar.${ext}`;
     const response = await fetch(uri);
     const buffer = await response.arrayBuffer();
+    if (buffer.byteLength > AVATAR_LIMIT_BYTES) {
+      return { ok: false, message: avatarTooLargeMessage };
+    }
+    // One object per user. Older uploads used avatar.jpg / avatar.png.
+    const path = `${userId}/avatar`;
     const { error: uploadError } = await supabase.storage.from('avatars').upload(path, buffer, {
       contentType: type,
       upsert: true,
     });
     if (uploadError) return { ok: false, message: mapAuthError(uploadError) };
+    await supabase.storage
+      .from('avatars')
+      .remove([
+        `${userId}/avatar.jpg`,
+        `${userId}/avatar.jpeg`,
+        `${userId}/avatar.png`,
+        `${userId}/avatar.webp`,
+      ]);
 
     const { data } = supabase.storage.from('avatars').getPublicUrl(path);
     const avatarUrl = `${data.publicUrl}?v=${Date.now()}`;

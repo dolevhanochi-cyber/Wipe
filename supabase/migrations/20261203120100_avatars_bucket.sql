@@ -1,5 +1,6 @@
--- Public avatars bucket. Files live at {user_id}/avatar.{ext}.
--- Users can write only inside their own folder. Anyone can read.
+-- Public avatars bucket. Each user has one object at {user_id}/avatar.
+-- The bucket is public, so a known object URL can be read.
+-- There is no select policy: that would also allow listing every file.
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
@@ -14,12 +15,6 @@ set
   public = excluded.public,
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
-
-create policy avatars_public_read
-  on storage.objects
-  for select
-  to anon, authenticated
-  using (bucket_id = 'avatars');
 
 create policy avatars_insert_own
   on storage.objects

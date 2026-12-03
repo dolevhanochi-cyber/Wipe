@@ -118,8 +118,12 @@ create policy profiles_update_own
   using (auth.uid() = id)
   with check (auth.uid() = id);
 
+revoke all on table public.profiles from public, anon, authenticated;
 grant select on table public.profiles to anon, authenticated;
 grant insert, update on table public.profiles to authenticated;
+
+revoke all on function public.username_is_valid(text) from public, anon, authenticated;
+revoke all on function public.set_updated_at() from public, anon, authenticated;
 
 create or replace function public.username_available(candidate text)
 returns boolean
@@ -135,6 +139,7 @@ as $$
   );
 $$;
 
+revoke all on function public.username_available(text) from public, anon, authenticated;
 grant execute on function public.username_available(text) to anon, authenticated;
 
 comment on table public.profiles is

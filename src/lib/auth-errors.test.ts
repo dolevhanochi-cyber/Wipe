@@ -15,7 +15,16 @@ describe('mapAuthError', () => {
       /מיגרציות/,
     );
     expect(mapAuthError(new Error('Failed to fetch'))).toMatch(/אין חיבור/);
-    expect(mapAuthError({ message: 'Error sending recovery email' })).toMatch(/SMTP/);
+    expect(mapAuthError({ message: 'Error sending recovery email' })).toBe(
+      'לא הצלחנו לשלוח את האימייל. נסו שוב מאוחר יותר.',
+    );
+    expect(mapAuthError({ status: 429, code: 'over_email_send_rate_limit' })).toMatch(
+      /יותר מדי בקשות/,
+    );
+    expect(
+      mapAuthError({ statusCode: '413', message: 'The object exceeded the maximum allowed size' }),
+    ).toMatch(/5MB/);
+    expect(mapAuthError({ message: 'Database error saving new user' })).toBe('שם המשתמש תפוס');
     expect(mapAuthError({ message: 'something unexpected' })).toBe('משהו השתבש. נסו שוב.');
   });
 });

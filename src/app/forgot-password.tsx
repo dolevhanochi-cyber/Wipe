@@ -37,10 +37,7 @@ export default function ForgotPasswordScreen() {
       <BackLink href="/login" />
       <Text style={styles.title}>שכחתי סיסמה</Text>
       <ConfigNotice />
-      <Text style={styles.note}>
-        איפוס הסיסמה נשלח באימייל רק אחרי שמגדירים SMTP ב-Supabase. כרגע אין שרת דואר מותאם, אז
-        הקישור לא יישלח בפועל עד אז.
-      </Text>
+      <Text style={styles.note}>נשלח קישור לאיפוס הסיסמה אם החשבון קיים.</Text>
       <TextField
         label="אימייל"
         value={email}
@@ -52,11 +49,7 @@ export default function ForgotPasswordScreen() {
         textContentType="emailAddress"
         testID="forgot-email"
       />
-      {sent ? (
-        <Text style={styles.sent}>
-          אם החשבון קיים והדואר מוגדר, נשלח קישור לאיפוס. בלי SMTP האימייל לא יוצא.
-        </Text>
-      ) : null}
+      {sent ? <Text style={styles.sent}>אם החשבון קיים, נשלח קישור לאיפוס הסיסמה.</Text> : null}
       <Button label="שליחת קישור" onPress={onSubmit} loading={submitting} testID="forgot-submit" />
     </Screen>
   );
