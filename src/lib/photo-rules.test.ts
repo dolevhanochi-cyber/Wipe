@@ -2,7 +2,9 @@ import {
   STAGE_RULES,
   deletionDeadline,
   formatRemaining,
+  feedCardHeight,
   likesUntilGoal,
+  missingToFirstGoal,
   mixFeed,
   progressToNext,
   resizeToMaxEdge,
@@ -25,6 +27,12 @@ describe('photo rules', () => {
     expect(likesUntilGoal('new', 63)).toBe(-37);
     expect(likesUntilGoal('silver', 300)).toBe(0);
     expect(likesUntilGoal('star', 1000)).toBeNull();
+    expect(missingToFirstGoal('new', 63)).toBe(-37);
+    expect(missingToFirstGoal('new', 100)).toBeNull();
+    expect(missingToFirstGoal('silver', 150)).toBeNull();
+    expect(missingToFirstGoal('gold', 400)).toBeNull();
+    expect(missingToFirstGoal('star', 1000)).toBeNull();
+    expect(feedCardHeight(844, 0, 0)).toBe(724);
   });
 
   test('progress bar targets the next goal and never reports a negative remainder', () => {

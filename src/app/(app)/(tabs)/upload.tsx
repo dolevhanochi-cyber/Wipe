@@ -66,7 +66,8 @@ export default function UploadScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.title}>העלאת תמונה</Text>
       <Text style={styles.note}>
-        יש 24 שעות להגיע ל-100 wipe ups. התמונה נשמרת כ-JPEG עד 1600 פיקסלים.
+        יש <Ltr>24</Ltr> שעות להגיע ל-<Ltr>100</Ltr> <Ltr>wipe ups</Ltr>. התמונה נשמרת כ-
+        <Ltr>JPEG</Ltr> עד <Ltr>1600</Ltr> פיקסלים.
       </Text>
       {!configured ? (
         <Text style={styles.error}>{configMessage(getSupabaseConfigStatus())}</Text>
@@ -94,7 +95,9 @@ export default function UploadScreen() {
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {success ? (
-        <Text style={styles.success}>התמונה עלתה. יש 24 שעות להגיע ל-100 wipe ups.</Text>
+        <Text style={styles.success}>
+          התמונה עלתה. יש <Ltr>24</Ltr> שעות להגיע ל-<Ltr>100</Ltr> <Ltr>wipe ups</Ltr>.
+        </Text>
       ) : null}
       <Button
         label="העלה"
@@ -104,6 +107,10 @@ export default function UploadScreen() {
       />
     </ScrollView>
   );
+}
+
+function Ltr({ children }: { children: string }) {
+  return <Text style={styles.ltr}>{`\u2066${children}\u2069`}</Text>;
 }
 
 const styles = StyleSheet.create({
@@ -127,6 +134,10 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: colors.muted,
+  },
+  ltr: {
+    writingDirection: 'ltr',
+    direction: 'ltr',
   },
   actions: {
     gap: 10,

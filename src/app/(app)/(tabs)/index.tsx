@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { PhotoCard } from '@/components/feed/PhotoCard';
 import { colors, font, rtlText } from '@/constants/theme';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { castVote, loadFeed, type FeedPhoto } from '@/lib/feed';
+import { FEED_TAB_ICON, FEED_TAB_PADDING } from '@/lib/photo-rules';
 import type { VoteValue } from '@/lib/votes';
 
 export default function HomeScreen() {
@@ -17,6 +19,8 @@ export default function HomeScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const insets = useSafeAreaInsets();
+  const tabBarHeight = FEED_TAB_PADDING + FEED_TAB_ICON + Math.max(insets.bottom, FEED_TAB_PADDING);
   const configured = getSupabaseConfigStatus() === 'ready';
   const visiblePhotos = userId ? photos : [];
 
@@ -81,7 +85,7 @@ export default function HomeScreen() {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
     >
       {!configured ? (

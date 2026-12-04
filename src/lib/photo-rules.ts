@@ -46,6 +46,27 @@ export function likesUntilGoal(stage: PhotoStage, likes: number): number | null 
   return null;
 }
 
+/** New photos only: likes still needed to reach 100, as a negative number. Null once that goal is met. */
+export function missingToFirstGoal(stage: PhotoStage, likes: number): number | null {
+  if (stage !== 'new') return null;
+  const missing = STAGE_RULES.newLikeGoal - Math.max(0, likes);
+  return missing > 0 ? -missing : null;
+}
+
+export const FEED_TOP_BAR = 56;
+export const FEED_TAB_ICON = 48;
+export const FEED_TAB_PADDING = 8;
+
+/** Height of one feed card so the votes sit above the tab bar. */
+export function feedCardHeight(
+  windowHeight: number,
+  topInset: number,
+  bottomInset: number,
+): number {
+  const tabBar = FEED_TAB_PADDING + FEED_TAB_ICON + Math.max(bottomInset, FEED_TAB_PADDING);
+  return Math.max(320, Math.round(windowHeight - topInset - FEED_TOP_BAR - tabBar));
+}
+
 /** Progress toward the next stage. Star is complete and has no bar. Ratio stays within 0..1. */
 export function progressToNext(
   stage: PhotoStage,

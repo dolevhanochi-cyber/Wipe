@@ -1,12 +1,15 @@
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, font, rtlText } from '@/constants/theme';
 import type { FeedPhoto } from '@/lib/feed';
 import { photoUrl } from '@/lib/feed';
 import {
   deletionDeadline,
+  feedCardHeight,
   formatRemaining,
+  missingToFirstGoal,
   progressToNext,
   stageBadge,
   type PhotoStage,
@@ -21,14 +24,18 @@ type Props = {
 };
 
 export function PhotoCard({ photo, nowMs, busy, onVote }: Props) {
+  const { height: windowHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const cardHeight = feedCardHeight(windowHeight, insets.top, insets.bottom);
   const deadline = deletionDeadline(photo);
   const remaining = deadline ? formatRemaining(deadline.at, nowMs) : null;
   const progress = progressToNext(photo.stage, photo.likes_count);
+  const missing = missingToFirstGoal(photo.stage, photo.likes_count);
   const downAllowed = photo.stage !== 'gold' && photo.stage !== 'star';
   const uri = photoUrl(photo.storage_path);
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { height: cardHeight }]}>
       <View style={styles.header}>
         {photo.avatar_url ? (
           <Image source={{ uri: photo.avatar_url }} style={styles.avatar} />
@@ -40,18 +47,23 @@ export function PhotoCard({ photo, nowMs, busy, onVote }: Props) {
         <Text style={styles.username}>{photo.username}</Text>
         <Text style={styles.badge}>{stageBadge(photo.stage)}</Text>
       </View>
-      {uri ? (
-        <Image source={{ uri }} style={styles.photo} contentFit="cover" />
-      ) : (
-        <View style={styles.photo} />
-      )}
+      <View style={styles.photoSlot}>
+        {uri ? <Image source={{ uri }} style={styles.photo} contentFit="cover" /> : null}
+      </View>
       <View style={styles.meta}>
+        {missing !== null ? (
+          <Text style={styles.missing}>{`\u2066\u200E${missing}\u2069`}</Text>
+        ) : null}
         {remaining ? (
           <Text style={[styles.timer, deadline?.danger && styles.danger]}>
             {deadline?.danger ? `בסכנת מחיקה · ${remaining}` : remaining}
           </Text>
         ) : null}
-        {photo.caption ? <Text style={styles.caption}>{photo.caption}</Text> : null}
+        {photo.caption ? (
+          <Text style={styles.caption} numberOfLines={2}>
+            {photo.caption}
+          </Text>
+        ) : null}
       </View>
       <View style={styles.actions}>
         <VoteButton
@@ -135,7 +147,7 @@ function VoteButton({
 
 const styles = StyleSheet.create({
   card: {
-    paddingBottom: 28,
+    paddingBottom: 8,
   },
   header: {
     flexDirection: 'row',
@@ -166,15 +178,30 @@ const styles = StyleSheet.create({
   badge: {
     fontSize: 22,
   },
-  photo: {
-    width: '100%',
-    aspectRatio: 4 / 5,
+  photoSlot: {
+    flex: 1,
+    minHeight: 80,
     backgroundColor: colors.surfaceMuted,
+  },
+  photo: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
   },
   meta: {
     paddingHorizontal: 16,
     paddingTop: 12,
     gap: 6,
+  },
+  missing: {
+    writingDirection: 'ltr',
+    direction: 'ltr',
+    alignSelf: 'flex-start',
+    fontFamily: font.bold,
+    fontSize: 22,
+    color: colors.text,
   },
   timer: {
     ...rtlText,
