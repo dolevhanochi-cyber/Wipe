@@ -87,5 +87,29 @@ for (const url of [...urls].sort()) {
   }
 }
 
+const bundle = (await Promise.all(scripts.map(async (file) => readFile(file, 'utf8')))).join('\n');
+
+const tabMarks = {
+  home: 'M3.5 10.5 12 3.5l8.5 7V20',
+  discover: 'M15.6 8.4l-2.1 5.1',
+  stars: 'M12 3.2l2.7 5.5 6 .9',
+  notifications: 'M6 9a6 6 0 0 1 12 0c0 6.5 2.5 8.5',
+  profile: 'M3.3 7.4V17.4C3.3 19.2',
+};
+
+for (const [name, mark] of Object.entries(tabMarks)) {
+  if (!bundle.includes(mark)) {
+    console.error(`verify:export: tab icon ${name} is missing from the bundle`);
+    failed += 1;
+  } else {
+    console.log(`ok tab ${name}`);
+  }
+}
+
+if (bundle.includes('notifications-poop') || /tabbar\/[^"'\\\s]*@[23]x/.test(bundle)) {
+  console.error('verify:export: unapproved or multi-scale tab icon shipped');
+  failed += 1;
+}
+
 if (failed > 0) process.exit(1);
-console.log(`verify:export: all ${FACES.length} overlay faces exist in dist`);
+console.log(`verify:export: all ${FACES.length} overlay faces and 5 tab icons are in the bundle`);

@@ -3,16 +3,19 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useLocale } from '@/components/i18n/LocaleProvider';
-import { NavIcon, type NavIconName } from '@/components/shell/NavIcon';
+import { TabBarIcon } from '@/components/shell/TabBarIcon';
 import { colors, font } from '@/constants/theme';
 
 const ORDER = ['index', 'discover', 'stars', 'notifications', 'profile'] as const;
 
-const ICONS: Record<(typeof ORDER)[number], { icon: NavIconName; labelKey: string }> = {
+const ICONS: Record<
+  (typeof ORDER)[number],
+  { icon: 'home' | 'discover' | 'stars' | 'notifications' | 'profile'; labelKey: string }
+> = {
   index: { icon: 'home', labelKey: 'nav.home' },
-  discover: { icon: 'compass', labelKey: 'nav.discover' },
-  stars: { icon: 'star', labelKey: 'nav.stars' },
-  notifications: { icon: 'bell', labelKey: 'nav.notifications' },
+  discover: { icon: 'discover', labelKey: 'nav.discover' },
+  stars: { icon: 'stars', labelKey: 'nav.stars' },
+  notifications: { icon: 'notifications', labelKey: 'nav.notifications' },
   profile: { icon: 'profile', labelKey: 'nav.profile' },
 };
 
@@ -55,7 +58,7 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
             onPress={onPress}
             style={styles.item}
           >
-            <NavIcon name={meta.icon} active={focused} />
+            <TabBarIcon name={meta.icon} active={focused} />
             <Text style={[styles.label, { fontFamily: family }, focused && styles.labelActive]}>
               {label}
             </Text>
