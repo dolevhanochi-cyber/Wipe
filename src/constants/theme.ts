@@ -13,8 +13,7 @@ export const font = {
 } as const;
 
 export const rtlText = {
-  writingDirection: 'rtl' as const,
-  textAlign: 'right' as const,
+  textAlign: 'auto' as const,
 };
 
 export const ltrRow = {

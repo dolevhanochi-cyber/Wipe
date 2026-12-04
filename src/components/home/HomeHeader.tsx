@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useLocale } from '@/components/i18n/LocaleProvider';
 import { colors, font } from '@/constants/theme';
 import type { FeedPhoto } from '@/lib/feed';
 import { missingToNextLabel } from '@/lib/photo-rules';
@@ -21,6 +22,9 @@ export function HomeHeader({
   onTab: (tab: HomeTab) => void;
 }) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
+  const heading = locale === 'en' ? font.englishBold : font.heading;
+  const body = locale === 'en' ? font.english : font.regular;
   const stars = photos.filter((photo) => photo.stage === 'star').slice(0, 8);
   const mine = photos.find((photo) => viewerId && photo.owner_id === viewerId) ?? null;
   const missing = mine ? missingToNextLabel(mine.stage, mine.likes_count) : null;
@@ -28,13 +32,13 @@ export function HomeHeader({
   return (
     <View style={styles.wrap}>
       <View style={styles.starsHead}>
-        <Text style={styles.section}>{t('home.stars_title')}</Text>
+        <Text style={[styles.section, { fontFamily: heading }]}>{t('home.stars_title')}</Text>
         <Pressable accessibilityRole="button" onPress={() => router.push('/stars' as Href)}>
           <Text style={styles.link}>{t('home.stars_all')}</Text>
         </Pressable>
       </View>
       {stars.length === 0 ? (
-        <Text style={styles.empty}>{t('stars.empty')}</Text>
+        <Text style={[styles.empty, { fontFamily: body }]}>{t('stars.empty')}</Text>
       ) : (
         <ScrollView
           horizontal
@@ -50,13 +54,13 @@ export function HomeHeader({
       )}
       {mine ? (
         <View style={styles.mine}>
-          <Text style={styles.mineTitle}>{t('home.mine_title')}</Text>
+          <Text style={[styles.mineTitle, { fontFamily: heading }]}>{t('home.mine_title')}</Text>
           {mine.privateUnavailable ? (
-            <Text style={styles.mineBody}>{t('err.private_counts')}</Text>
+            <Text style={[styles.mineBody, { fontFamily: body }]}>{t('err.private_counts')}</Text>
           ) : missing ? (
-            <Text style={styles.mineBody}>{missing}</Text>
+            <Text style={[styles.mineBody, { fontFamily: body }]}>{missing}</Text>
           ) : (
-            <Text style={styles.mineBody}>{t('common.only_you_card')}</Text>
+            <Text style={[styles.mineBody, { fontFamily: body }]}>{t('common.only_you_card')}</Text>
           )}
         </View>
       ) : null}
@@ -69,7 +73,9 @@ export function HomeHeader({
             onPress={() => onTab(item)}
             style={[styles.tab, tab === item && styles.tabOn]}
           >
-            <Text style={[styles.tabLabel, tab === item && styles.tabLabelOn]}>
+            <Text
+              style={[styles.tabLabel, { fontFamily: body }, tab === item && styles.tabLabelOn]}
+            >
               {t(`home.tab_${item}`)}
             </Text>
           </Pressable>

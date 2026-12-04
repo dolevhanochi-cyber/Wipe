@@ -12,7 +12,7 @@ import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import type { Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { I18nManager, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -23,10 +23,7 @@ import { authGate } from '@/lib/auth-gate';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-if (!I18nManager.isRTL) {
-  I18nManager.allowRTL(true);
-  I18nManager.forceRTL(true);
-}
+I18nManager.allowRTL(true);
 
 const navigationTheme = {
   ...DefaultTheme,
@@ -56,13 +53,20 @@ export default function RootLayout() {
       <ThemeProvider value={navigationTheme}>
         <AuthProvider>
           <LocaleProvider>
-            <View style={styles.frame}>
+            <LocaleFrame>
               <RootNavigator fontsReady={fontsLoaded || Boolean(fontError)} />
-            </View>
+            </LocaleFrame>
           </LocaleProvider>
         </AuthProvider>
       </ThemeProvider>
     </GestureHandlerRootView>
+  );
+}
+
+function LocaleFrame({ children }: { children: ReactNode }) {
+  const { locale } = useLocale();
+  return (
+    <View style={[styles.frame, { direction: locale === 'he' ? 'rtl' : 'ltr' }]}>{children}</View>
   );
 }
 
