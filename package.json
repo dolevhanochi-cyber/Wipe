@@ -62,6 +62,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "export:web": "expo export -p web",
+    "verify:export": "expo export -p web && node scripts/verify-overlay-export.mjs",
     "icons": "node scripts/generate-icons.mjs"
   },
   "jest": {
