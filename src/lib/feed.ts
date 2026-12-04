@@ -1,5 +1,5 @@
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
-import { mixFeed, type PhotoStage } from '@/lib/photo-rules';
+import { mixFeed, PUBLIC_PHOTO_FIELDS, photoShowsCounts, type PhotoStage } from '@/lib/photo-rules';
 import { preparePhotoJpeg, PhotoPrepareError } from '@/lib/prepare-photo';
 import { getSupabase } from '@/lib/supabase';
 import { canCastVote, applyCounters, type VoteValue } from '@/lib/votes';
@@ -10,8 +10,8 @@ export type FeedPhoto = {
   storage_path: string;
   caption: string | null;
   stage: PhotoStage;
-  likes_count: number;
-  downs_count: number;
+  likes_count: number | null;
+  downs_count: number | null;
   stage_reached_at: string;
   expires_at: string | null;
   grace_until: string | null;
@@ -29,16 +29,14 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
 
   const { data, error } = await supabase
     .from('photos')
-    .select(
-      'id, owner_id, storage_path, caption, stage, likes_count, downs_count, stage_reached_at, expires_at, grace_until, created_at',
-    )
+    .select(PUBLIC_PHOTO_FIELDS.join(', '))
     .is('deleted_at', null)
     .neq('owner_id', userId)
     .order('created_at', { ascending: false })
     .limit(40);
   if (error) throw error;
 
-  const rows = (data ?? []) as PhotoRow[];
+  const rows = (data ?? []) as unknown as PhotoRow[];
   const ownerIds = [...new Set(rows.map((row) => row.owner_id))];
   const profiles = new Map<string, { username: string; avatar_url: string | null }>();
   if (ownerIds.length > 0) {
@@ -67,12 +65,32 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
     }
   }
 
-  return mixFeed(rows).map((row) => ({
-    ...row,
-    username: profiles.get(row.owner_id)?.username ?? 'משתמש',
-    avatar_url: profiles.get(row.owner_id)?.avatar_url ?? null,
-    my_vote: mine.get(row.id) ?? null,
-  }));
+  const counts = new Map<string, { likes_count: number; downs_count: number }>();
+  const ownIds = rows.filter((row) => photoShowsCounts(userId, row.owner_id)).map((row) => row.id);
+  if (ownIds.length > 0) {
+    const { data: owned, error: countsError } = await supabase
+      .from('photo_counts')
+      .select('photo_id, likes_count, downs_count')
+      .in('photo_id', ownIds);
+    if (countsError) throw countsError;
+    for (const count of owned ?? []) {
+      const row = count as { photo_id: string; likes_count: number; downs_count: number };
+      counts.set(row.photo_id, { likes_count: row.likes_count, downs_count: row.downs_count });
+    }
+  }
+
+  return mixFeed(rows).map((row) => {
+    const owned = photoShowsCounts(userId, row.owner_id);
+    const tally = counts.get(row.id);
+    return {
+      ...row,
+      likes_count: owned ? (tally?.likes_count ?? 0) : null,
+      downs_count: owned ? (tally?.downs_count ?? 0) : null,
+      username: profiles.get(row.owner_id)?.username ?? 'משתמש',
+      avatar_url: profiles.get(row.owner_id)?.avatar_url ?? null,
+      my_vote: mine.get(row.id) ?? null,
+    };
+  });
 }
 
 export async function castVote(
@@ -101,6 +119,9 @@ export async function castVote(
     throw new Error('לא הצלחנו לשמור את ההצבעה. נסו שוב.');
   }
 
+  if (photo.likes_count === null || photo.downs_count === null) {
+    return { ...photo, my_vote: value };
+  }
   const counts = applyCounters(photo.likes_count, photo.downs_count, photo.my_vote, value);
   return { ...photo, likes_count: counts.likes, downs_count: counts.downs, my_vote: value };
 }

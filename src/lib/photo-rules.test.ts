@@ -8,6 +8,8 @@ import {
   mixFeed,
   progressToNext,
   resizeToMaxEdge,
+  photoShowsCounts,
+  PUBLIC_PHOTO_FIELDS,
   stageBadge,
   wipeDownShouldStartGrace,
 } from './photo-rules';
@@ -20,10 +22,15 @@ describe('photo rules', () => {
   });
 
   test('badges and the count until the next goal', () => {
-    expect(stageBadge('new')).toBe('🧻');
-    expect(stageBadge('silver')).toBe('🥈');
-    expect(stageBadge('gold')).toBe('🥇');
-    expect(stageBadge('star')).toBe('⭐');
+    expect(stageBadge('new')).toBe('חדשה');
+    expect(stageBadge('silver')).toBe('כסף');
+    expect(stageBadge('gold')).toBe('זהב');
+    expect(stageBadge('star')).toBe('כוכב');
+    expect(photoShowsCounts('owner', 'owner')).toBe(true);
+    expect(photoShowsCounts('viewer', 'owner')).toBe(false);
+    expect(photoShowsCounts(null, 'owner')).toBe(false);
+    expect(PUBLIC_PHOTO_FIELDS).not.toContain('likes_count');
+    expect(PUBLIC_PHOTO_FIELDS).not.toContain('downs_count');
     expect(likesUntilGoal('new', 63)).toBe(-37);
     expect(likesUntilGoal('silver', 300)).toBe(0);
     expect(likesUntilGoal('star', 1000)).toBeNull();

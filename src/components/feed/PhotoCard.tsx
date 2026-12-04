@@ -29,8 +29,12 @@ export function PhotoCard({ photo, nowMs, busy, onVote }: Props) {
   const cardHeight = feedCardHeight(windowHeight, insets.top, insets.bottom);
   const deadline = deletionDeadline(photo);
   const remaining = deadline ? formatRemaining(deadline.at, nowMs) : null;
-  const progress = progressToNext(photo.stage, photo.likes_count);
-  const missingLabel = missingToNextLabel(photo.stage, photo.likes_count);
+  const likes = photo.likes_count;
+  const downs = photo.downs_count;
+  const showCounts = likes !== null && downs !== null;
+  const progress = likes !== null && downs !== null ? progressToNext(photo.stage, likes) : null;
+  const missingLabel =
+    likes !== null && downs !== null ? missingToNextLabel(photo.stage, likes) : null;
   const downAllowed = photo.stage !== 'gold' && photo.stage !== 'star';
   const uri = photoUrl(photo.storage_path);
 
@@ -78,31 +82,37 @@ export function PhotoCard({ photo, nowMs, busy, onVote }: Props) {
           />
         ) : null}
       </View>
-      <View style={styles.progressBlock}>
-        <Text style={styles.countNumber}>{progress.likes}</Text>
-        {missingLabel ? <Text style={styles.missing}>{missingLabel}</Text> : null}
-        {progress.target !== null ? (
-          <View style={styles.track}>
-            <View
-              style={[
-                styles.fill,
-                {
-                  width: `${Math.round(progress.ratio * 100)}%`,
-                  backgroundColor: fillColor(photo.stage),
-                },
-              ]}
-            />
-          </View>
-        ) : null}
-      </View>
-      <View style={styles.countLine}>
-        <Text style={styles.countNumber}>{photo.likes_count}</Text>
-        <Text style={styles.countLabel}>wipe up</Text>
-      </View>
-      <View style={styles.countLine}>
-        <Text style={styles.countNumber}>{photo.downs_count}</Text>
-        <Text style={styles.countLabel}>wipe down</Text>
-      </View>
+      {showCounts && progress ? (
+        <View style={styles.progressBlock}>
+          <Text style={styles.countNumber}>{progress.likes}</Text>
+          {missingLabel ? <Text style={styles.missing}>{missingLabel}</Text> : null}
+          {progress.target !== null ? (
+            <View style={styles.track}>
+              <View
+                style={[
+                  styles.fill,
+                  {
+                    width: `${Math.round(progress.ratio * 100)}%`,
+                    backgroundColor: fillColor(photo.stage),
+                  },
+                ]}
+              />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+      {showCounts ? (
+        <View style={styles.countLine}>
+          <Text style={styles.countNumber}>{likes}</Text>
+          <Text style={styles.countLabel}>wipe up</Text>
+        </View>
+      ) : null}
+      {showCounts ? (
+        <View style={styles.countLine}>
+          <Text style={styles.countNumber}>{downs}</Text>
+          <Text style={styles.countLabel}>wipe down</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -174,7 +184,9 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   badge: {
-    fontSize: 22,
+    fontFamily: font.bold,
+    fontSize: 14,
+    color: colors.text,
   },
   photoSlot: {
     flex: 1,

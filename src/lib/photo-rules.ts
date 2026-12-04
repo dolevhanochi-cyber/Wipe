@@ -14,11 +14,28 @@ export const STAGE_RULES = {
 } as const;
 
 const STAGE_BADGE: Record<PhotoStage, string> = {
-  new: '🧻',
-  silver: '🥈',
-  gold: '🥇',
-  star: '⭐',
+  new: 'חדשה',
+  silver: 'כסף',
+  gold: 'זהב',
+  star: 'כוכב',
 };
+
+/** Columns safe to return to someone who does not own the photo. No vote counts. */
+export const PUBLIC_PHOTO_FIELDS = [
+  'id',
+  'owner_id',
+  'storage_path',
+  'caption',
+  'stage',
+  'stage_reached_at',
+  'expires_at',
+  'grace_until',
+  'created_at',
+] as const;
+
+export function photoShowsCounts(viewerId: string | null, ownerId: string): boolean {
+  return viewerId !== null && viewerId === ownerId;
+}
 
 export function stageBadge(stage: PhotoStage): string {
   return STAGE_BADGE[stage];
