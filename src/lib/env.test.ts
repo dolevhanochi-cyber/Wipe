@@ -51,4 +51,18 @@ describe('supabase config', () => {
   test('rejects a URL that is not http(s)', () => {
     expect(getSupabaseConfigStatus('not a url', anonLike)).toBe('missing');
   });
+
+  test('does not read an exported shell key when the argument is explicit', () => {
+    const previous = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+    process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = anonLike;
+    try {
+      expect(getSupabaseConfigStatus(SUPABASE_URL_DEFAULT, undefined)).toBe('missing');
+      expect(getSupabaseConfigStatus(SUPABASE_URL_DEFAULT, '')).toBe('missing');
+      expect(isSupabaseConfigured(SUPABASE_URL_DEFAULT, undefined)).toBe(false);
+      expect(getSupabaseConfigStatus()).toBe('ready');
+    } finally {
+      if (previous === undefined) delete process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+      else process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = previous;
+    }
+  });
 });

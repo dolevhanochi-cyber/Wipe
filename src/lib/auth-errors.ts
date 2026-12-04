@@ -71,7 +71,10 @@ export function mapAuthError(error: unknown): string {
     text.includes('could not find the function') ||
     text.includes('schema cache')
   ) {
-    return 'הטבלאות עדיין לא הותקנו ב-Supabase. צריך להריץ את המיגרציות ואז לנסות שוב.';
+    console.warn(
+      `[wipe] Supabase schema is not ready (${code}): ${message}. Apply the SQL migrations, then try again.`,
+    );
+    return 'השירות לא זמין כרגע. נסו שוב מאוחר יותר.';
   }
 
   if (

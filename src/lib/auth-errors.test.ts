@@ -11,9 +11,12 @@ describe('mapAuthError', () => {
       mapAuthError({ code: '23505', message: 'duplicate key value violates unique constraint' }),
     ).toBe('שם המשתמש תפוס');
     expect(mapAuthError({ message: 'username_invalid' })).toBe(usernameCharsetMessage);
-    expect(mapAuthError({ code: 'PGRST202', message: 'Could not find the function' })).toMatch(
-      /מיגרציות/,
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(mapAuthError({ code: 'PGRST202', message: 'Could not find the function' })).toBe(
+      'השירות לא זמין כרגע. נסו שוב מאוחר יותר.',
     );
+    expect(warn.mock.calls.flat().join(' ')).toMatch(/Could not find the function/);
+    warn.mockRestore();
     expect(mapAuthError(new Error('Failed to fetch'))).toMatch(/אין חיבור/);
     expect(mapAuthError({ message: 'Error sending recovery email' })).toBe(
       'לא הצלחנו לשלוח את האימייל. נסו שוב מאוחר יותר.',

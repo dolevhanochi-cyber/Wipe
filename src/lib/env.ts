@@ -3,27 +3,29 @@ export const SUPABASE_URL_DEFAULT = `https://${SUPABASE_PROJECT_REF}.supabase.co
 
 export type SupabaseConfigStatus = 'ready' | 'missing' | 'service_role';
 
-export function resolveSupabaseUrl(url = process.env.EXPO_PUBLIC_SUPABASE_URL): string {
-  const trimmed = url?.trim();
+export function resolveSupabaseUrl(url?: string | null): string {
+  const value = arguments.length === 0 ? process.env.EXPO_PUBLIC_SUPABASE_URL : url;
+  const trimmed = value?.trim();
   if (!trimmed || /your-project/i.test(trimmed)) return SUPABASE_URL_DEFAULT;
   return trimmed;
 }
 
 export function getSupabaseConfigStatus(
-  url = process.env.EXPO_PUBLIC_SUPABASE_URL,
-  key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+  url?: string | null,
+  key?: string | null,
 ): SupabaseConfigStatus {
-  const trimmedKey = key?.trim() ?? '';
+  const urlValue = arguments.length === 0 ? process.env.EXPO_PUBLIC_SUPABASE_URL : url;
+  const keyValue = arguments.length < 2 ? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY : key;
+  const trimmedKey = keyValue?.trim() ?? '';
   if (isSecretKey(trimmedKey)) return 'service_role';
-  const resolved = resolveSupabaseUrl(url);
+  const resolved = resolveSupabaseUrl(urlValue);
   if (!isUsableUrl(resolved) || !isUsableKey(trimmedKey)) return 'missing';
   return 'ready';
 }
 
-export function isSupabaseConfigured(
-  url = process.env.EXPO_PUBLIC_SUPABASE_URL,
-  key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
-): boolean {
+export function isSupabaseConfigured(url?: string | null, key?: string | null): boolean {
+  if (arguments.length === 0) return getSupabaseConfigStatus() === 'ready';
+  if (arguments.length === 1) return getSupabaseConfigStatus(url) === 'ready';
   return getSupabaseConfigStatus(url, key) === 'ready';
 }
 
