@@ -1,0 +1,137 @@
+import { usernameCharsetMessage } from '@/lib/validation';
+
+const usernameTakenMessage = 'שם המשתמש תפוס';
+const rateLimitMessage = 'נשלחו יותר מדי בקשות. נסו שוב בעוד כמה דקות.';
+const fileTooLargeMessage = 'התמונה גדולה מדי. בחרו תמונה של עד 5MB.';
+const emailFailedMessage = 'לא הצלחנו לשלוח את האימייל. נסו שוב מאוחר יותר.';
+
+export function mapAuthError(error: unknown): string {
+  const { message, code, status } = readError(error);
+  const text = message.toLowerCase();
+  const normalized = code.toLowerCase();
+
+  if (
+    status === 429 ||
+    normalized === 'over_email_send_rate_limit' ||
+    normalized === 'over_request_rate_limit' ||
+    text.includes('rate limit') ||
+    text.includes('too many requests')
+  ) {
+    return rateLimitMessage;
+  }
+
+  if (
+    status === 413 ||
+    text.includes('payload too large') ||
+    text.includes('maximum allowed size') ||
+    text.includes('exceeded the maximum') ||
+    text.includes('entity too large') ||
+    text.includes('file size limit')
+  ) {
+    return fileTooLargeMessage;
+  }
+
+  if (
+    normalized === 'invalid_credentials' ||
+    text.includes('invalid login') ||
+    text.includes('invalid credentials')
+  ) {
+    return 'אימייל או סיסמה שגויים';
+  }
+
+  if (
+    normalized === 'user_already_exists' ||
+    text.includes('already registered') ||
+    text.includes('already been registered') ||
+    text.includes('user already')
+  ) {
+    return 'האימייל כבר רשום';
+  }
+
+  if (normalized === 'weak_password' || text.includes('password should be at least')) {
+    return 'הסיסמה חייבת להכיל לפחות 8 תווים';
+  }
+
+  if (text.includes('username_invalid')) {
+    return usernameCharsetMessage;
+  }
+
+  if (
+    text.includes('username_taken') ||
+    text.includes('duplicate key') ||
+    text.includes('profiles_username_lower') ||
+    text.includes('database error saving new user') ||
+    normalized === '23505'
+  ) {
+    return usernameTakenMessage;
+  }
+
+  if (
+    normalized === 'pgrst202' ||
+    text.includes('could not find the function') ||
+    text.includes('schema cache')
+  ) {
+    console.warn(
+      `[wipe] Supabase schema is not ready (${code}): ${message}. Apply the SQL migrations, then try again.`,
+    );
+    return 'השירות לא זמין כרגע. נסו שוב מאוחר יותר.';
+  }
+
+  if (
+    text.includes('smtp') ||
+    text.includes('error sending') ||
+    text.includes('recovery email') ||
+    text.includes('error sending confirmation')
+  ) {
+    return emailFailedMessage;
+  }
+
+  if (text.includes('auth session missing') || text.includes('session not found')) {
+    return 'הקישור לאיפוס לא בתוקף. בקשו קישור חדש.';
+  }
+
+  if (
+    text.includes('failed to fetch') ||
+    text.includes('network request failed') ||
+    text.includes('fetch failed') ||
+    normalized === 'network_error'
+  ) {
+    return 'אין חיבור לשרת. בדקו את הרשת ואת כתובת הפרויקט.';
+  }
+
+  if (text.includes('invalid') && text.includes('email')) {
+    return 'האימייל אינו תקין';
+  }
+
+  return 'משהו השתבש. נסו שוב.';
+}
+
+function readError(error: unknown): { message: string; code: string; status: number | null } {
+  if (typeof error === 'string') return { message: error, code: '', status: null };
+  if (typeof error === 'object' && error !== null) {
+    const record = error as {
+      message?: unknown;
+      code?: unknown;
+      details?: unknown;
+      hint?: unknown;
+      status?: unknown;
+      statusCode?: unknown;
+    };
+    const parts = [record.message, record.details, record.hint].filter(
+      (part): part is string => typeof part === 'string',
+    );
+    const rawStatus = record.status ?? record.statusCode;
+    const status =
+      typeof rawStatus === 'number'
+        ? rawStatus
+        : typeof rawStatus === 'string' && rawStatus.trim() !== ''
+          ? Number(rawStatus)
+          : null;
+    return {
+      message: parts.join(' '),
+      code: typeof record.code === 'string' ? record.code : '',
+      status: Number.isFinite(status) ? status : null,
+    };
+  }
+  return { message: '', code: '', status: null };
+}

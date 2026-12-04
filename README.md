@@ -1,1 +1,155 @@
-wipe
+# Wipe
+
+Hebrew (RTL) photo social network. This repository currently contains phases 0 and 1: the Expo app shell, the installable web PWA, and email/password auth against Supabase.
+
+Slogan: Would you wipe? / Do you like? If not – wipe.
+
+The same project is meant to ship later to iOS with Expo EAS and TestFlight. Navigation, storage, and image picking use Expo APIs that work on web and native.
+
+## Stack
+
+- Expo SDK 58, Expo Router, TypeScript, React Native Web
+- Supabase Auth, Postgres, and Storage (`@supabase/supabase-js`)
+- Static web export for Cloudflare Pages (`web.output` is `single`, an SPA)
+
+No paid services. The linked Supabase project is on the Free plan in `eu-central-1`.
+
+## Local run
+
+Requires Node `^22.13.0` (or 24+). See `.node-version`.
+
+```bash
+npm install
+cp .env.example .env
+# Paste the anon key into .env. Do not commit .env.
+npm run web
+```
+
+Other checks:
+
+```bash
+npm test
+npm run typecheck
+npm run lint
+npm run export:web
+```
+
+`npm run web` opens the dev server (usually http://localhost:8081). The production bundle is `npm run export:web`, which writes `dist/`.
+
+The app runs without a key. Sign-up and login then show a Hebrew message that the public anon key is missing, and the welcome screen offers a preview of the shell. A placeholder key such as `your-anon-key` is treated as missing. A `service_role` key is refused and is never used by the client.
+
+## Environment
+
+`.env` and `.env.local` are gitignored. Only `.env.example` is committed.
+
+| Variable                        | Value                                           |
+| ------------------------------- | ----------------------------------------------- |
+| `EXPO_PUBLIC_SUPABASE_URL`      | `https://zzrmqcyciiucdwgyehfn.supabase.co`      |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | the public anon key, or the new publishable key |
+
+Metro inlines `EXPO_PUBLIC_*` at **build** time. Cloudflare Pages must have both variables set before the build, not only at runtime.
+
+Never put the `service_role` / secret key in the app, in a committed env file, or in a client bundle. The client rejects a key whose JWT role is `service_role`.
+
+## Supabase
+
+Project ref: `zzrmqcyciiucdwgyehfn`  
+URL: https://zzrmqcyciiucdwgyehfn.supabase.co  
+Region: `eu-central-1`  
+Plan: Free  
+Config: `supabase/config.toml` (`project_id` is that ref). Email confirmation is off in the local config. The hosted project is configured in the dashboard, not by this file.
+
+### Where to copy the key
+
+1. Open the project: https://supabase.com/dashboard/project/zzrmqcyciiucdwgyehfn
+2. Go to **Project Settings → API Keys**: https://supabase.com/dashboard/project/zzrmqcyciiucdwgyehfn/settings/api-keys
+3. Copy the **anon** public key. If the dashboard only shows the newer keys, copy the **publishable** key. Either one goes in `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
+4. The project URL is already filled in `.env.example`. It is also the default in the app if that variable is empty.
+5. Do **not** copy the secret key (`service_role` or `sb_secret_...`). The app refuses both.
+
+### Turn off email confirmation
+
+There is no custom SMTP domain yet, so sign-up must create a session immediately.
+
+1. Open **Authentication → Sign In / Providers → Email**: https://supabase.com/dashboard/project/zzrmqcyciiucdwgyehfn/auth/providers
+2. Turn **Confirm email** off.
+3. Save.
+
+If confirmation stays on, sign-up does not open the app. The screen asks the person to check their email. It does not mention the dashboard.
+
+### Password reset and SMTP
+
+The forgot-password screen calls `resetPasswordForEmail` and only tells the person that a link is sent if the account exists. Mail is delivered only after SMTP is configured in the Supabase dashboard (Authentication → Emails). That setup note stays here, not in the app.
+
+Under **Authentication → URL Configuration** (https://supabase.com/dashboard/project/zzrmqcyciiucdwgyehfn/auth/url-configuration), set:
+
+- Site URL: the deployed origin, for example `https://<project>.pages.dev`
+- Redirect URLs:
+  - `http://localhost:8081/**` for local Expo web
+  - `https://<project>.pages.dev/**` once Cloudflare Pages has a URL
+  - the same origins with `/reset-password` if the wildcard is not used
+
+The reset link must land on `/reset-password`. Until a new password is saved, that recovery session cannot open the rest of the app. Cancel signs out.
+
+### Apply the migrations
+
+SQL lives in `supabase/migrations` and is **not** applied by this repository. Apply it after review, in order:
+
+1. `supabase/migrations/20261203120000_profiles.sql`
+2. `supabase/migrations/20261203120100_avatars_bucket.sql`
+
+Either paste each file into the SQL editor (https://supabase.com/dashboard/project/zzrmqcyciiucdwgyehfn/sql/new) or, with the Supabase CLI logged in:
+
+```bash
+npx supabase link --project-ref zzrmqcyciiucdwgyehfn
+npx supabase db push
+```
+
+What the SQL creates:
+
+- `public.profiles`, one row per `auth.users` id
+- case-insensitive unique username (`lower(username)`), 3–20 characters, Hebrew letters, Latin letters, digits, underscore
+- a trigger that inserts the profile from `raw_user_meta_data.username` on sign-up
+- `username_available(candidate)` for the sign-up check
+- RLS: anyone can read profiles; a user can insert and update only their own row
+- public Storage bucket `avatars`, files at `{user_id}/avatar.{ext}`, writes limited to that folder
+
+## Cloudflare Pages
+
+Do not deploy from this change. When you connect the repo:
+
+| Setting          | Value                                                       |
+| ---------------- | ----------------------------------------------------------- |
+| Root directory   | `/`                                                         |
+| Build command    | `npm ci && npx expo export -p web`                          |
+| Output directory | `dist`                                                      |
+| Node             | `22`                                                        |
+| Env              | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` |
+
+`web.output` is `single`, so the export is one `index.html` plus assets. `public/_redirects` is copied into `dist` and tells Cloudflare Pages to fall back to `index.html` for client routes (`/*  /index.html  200`). Existing files, including `/sw.js` and the icons, are served as themselves.
+
+The PWA manifest, standalone display, Hebrew RTL document, Apple touch icon, and iOS web-app meta tags are in `public/`. A small service worker caches same-origin GET responses and does not cache Supabase.
+
+## iPhone home screen
+
+Push later requires the site to be installed. The welcome screen, on web only, explains in Hebrew: in Safari, tap Share, then **Add to Home Screen**.
+
+## Logo
+
+`assets/logo/roll.svg` is a placeholder of Dolev's sketch: a standing roll seen slightly from above, hole visible, one eye open, one winking, a smile. The word Wipe is drawn above it on the welcome screen, not inside the app icon. Regenerate the PNGs with `npm run icons` after replacing the SVG.
+
+## What is still a placeholder
+
+Phases 0–1 do not include the feed, votes, search results, leaderboards, uploads, favorites, notifications, or settings. Those tabs and the plus / star screens explain what will come later. Profile can sign out. After sign-up, the optional avatar step uploads to the `avatars` bucket or can be skipped.
+
+## Scripts
+
+| Script               | What it does                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| `npm run web`        | Expo dev server for web                                                               |
+| `npm test`           | Jest tests for validation, username comparison, config checks, and Hebrew auth errors |
+| `npm run typecheck`  | `tsc --noEmit`                                                                        |
+| `npm run lint`       | `expo lint`                                                                           |
+| `npm run format`     | Prettier                                                                              |
+| `npm run export:web` | Static SPA in `dist/`                                                                 |
+| `npm run icons`      | Rasterize the logo SVG                                                                |

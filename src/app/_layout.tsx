@@ -1,0 +1,119 @@
+import '@/global.css';
+
+import { Heebo_400Regular } from '@expo-google-fonts/heebo/400Regular';
+import { Heebo_500Medium } from '@expo-google-fonts/heebo/500Medium';
+import { Heebo_700Bold } from '@expo-google-fonts/heebo/700Bold';
+import { useFonts } from 'expo-font';
+import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import type { Href } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { I18nManager, Platform, StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
+import { AuthProvider, useAuth } from '@/auth/AuthProvider';
+import { colors } from '@/constants/theme';
+import { authGate } from '@/lib/auth-gate';
+
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+if (!I18nManager.isRTL) {
+  I18nManager.allowRTL(true);
+  I18nManager.forceRTL(true);
+}
+
+const navigationTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    background: colors.background,
+    card: colors.background,
+    text: colors.text,
+    border: colors.border,
+    primary: colors.text,
+  },
+};
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    Heebo_400Regular,
+    Heebo_500Medium,
+    Heebo_700Bold,
+  });
+
+  return (
+    <GestureHandlerRootView style={styles.canvas}>
+      <ThemeProvider value={navigationTheme}>
+        <AuthProvider>
+          <View style={styles.frame}>
+            <RootNavigator fontsReady={fontsLoaded || Boolean(fontError)} />
+          </View>
+        </AuthProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
+  const { ready, isAuthed, isRecovery } = useAuth();
+  const appReady = fontsReady && ready;
+  const gate = authGate({ signedIn: isAuthed, recovery: isRecovery });
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    document.documentElement.lang = 'he';
+    document.documentElement.dir = 'rtl';
+  }, []);
+
+  useEffect(() => {
+    if (appReady) SplashScreen.hideAsync().catch(() => undefined);
+  }, [appReady]);
+
+  if (!appReady) {
+    return <View style={styles.boot} />;
+  }
+
+  return (
+    <>
+      <StatusBar style="dark" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
+        <Stack.Protected guard={gate.showApp} redirectTo={gate.appRedirect as Href}>
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        <Stack.Protected guard={gate.showRecovery} redirectTo={gate.recoveryRedirect as Href}>
+          <Stack.Screen name="reset-password" />
+        </Stack.Protected>
+        <Stack.Protected guard={gate.showAuthScreens} redirectTo={gate.authScreensRedirect as Href}>
+          <Stack.Screen name="welcome" />
+          <Stack.Screen name="sign-up" />
+          <Stack.Screen name="login" />
+          <Stack.Screen name="forgot-password" />
+        </Stack.Protected>
+      </Stack>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  canvas: {
+    flex: 1,
+    backgroundColor: colors.canvas,
+  },
+  frame: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
+    backgroundColor: colors.background,
+  },
+  boot: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+});
