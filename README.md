@@ -101,6 +101,7 @@ SQL lives in `supabase/migrations` and is **not** applied by this repository. Ap
 4. `supabase/migrations/20261204130000_photos.sql`
 5. `supabase/migrations/20261204130100_photos_bucket.sql`
 6. `supabase/migrations/20261204140000_votes.sql`
+7. `supabase/migrations/20261204150000_qa_fixes.sql`
 
 Either paste each file into the SQL editor (https://supabase.com/dashboard/project/zzrmqcyciiucdwgyehfn/sql/new) or, with the Supabase CLI logged in:
 

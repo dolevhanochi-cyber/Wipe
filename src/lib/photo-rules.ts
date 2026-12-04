@@ -46,6 +46,22 @@ export function likesUntilGoal(stage: PhotoStage, likes: number): number | null 
   return null;
 }
 
+/** Progress toward the next stage. Star is complete and has no bar. Ratio stays within 0..1. */
+export function progressToNext(
+  stage: PhotoStage,
+  likes: number,
+): { likes: number; target: number | null; ratio: number } {
+  const safeLikes = Math.max(0, likes);
+  if (stage === 'star') return { likes: safeLikes, target: null, ratio: 1 };
+  const target =
+    stage === 'new'
+      ? STAGE_RULES.newLikeGoal
+      : stage === 'silver'
+        ? STAGE_RULES.silverLikeGoal
+        : STAGE_RULES.starLikeGoal;
+  return { likes: safeLikes, target, ratio: Math.min(1, safeLikes / target) };
+}
+
 /** Later job: downs beating likes, with at least 20 downs, opens a 2h grace. Not gold or star. */
 export function wipeDownShouldStartGrace(stage: PhotoStage, likes: number, downs: number): boolean {
   if (stage === 'gold' || stage === 'star') return false;

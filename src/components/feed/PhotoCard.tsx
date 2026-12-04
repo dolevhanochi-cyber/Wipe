@@ -4,7 +4,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, font, rtlText } from '@/constants/theme';
 import type { FeedPhoto } from '@/lib/feed';
 import { photoUrl } from '@/lib/feed';
-import { deletionDeadline, formatRemaining, likesUntilGoal, stageBadge } from '@/lib/photo-rules';
+import {
+  deletionDeadline,
+  formatRemaining,
+  progressToNext,
+  stageBadge,
+  type PhotoStage,
+} from '@/lib/photo-rules';
 import type { VoteValue } from '@/lib/votes';
 
 type Props = {
@@ -17,8 +23,7 @@ type Props = {
 export function PhotoCard({ photo, nowMs, busy, onVote }: Props) {
   const deadline = deletionDeadline(photo);
   const remaining = deadline ? formatRemaining(deadline.at, nowMs) : null;
-  const deficit = likesUntilGoal(photo.stage, photo.likes_count);
-  const showDeficit = deficit !== null && deficit < 0;
+  const progress = progressToNext(photo.stage, photo.likes_count);
   const downAllowed = photo.stage !== 'gold' && photo.stage !== 'star';
   const uri = photoUrl(photo.storage_path);
 
@@ -41,7 +46,6 @@ export function PhotoCard({ photo, nowMs, busy, onVote }: Props) {
         <View style={styles.photo} />
       )}
       <View style={styles.meta}>
-        {showDeficit ? <Text style={styles.deficit}>{deficit}</Text> : null}
         {remaining ? (
           <Text style={[styles.timer, deadline?.danger && styles.danger]}>
             {deadline?.danger ? `בסכנת מחיקה · ${remaining}` : remaining}
@@ -65,11 +69,39 @@ export function PhotoCard({ photo, nowMs, busy, onVote }: Props) {
           />
         ) : null}
       </View>
-      <Text style={styles.counts}>
-        {photo.likes_count} wipe up · {photo.downs_count} wipe down
-      </Text>
+      <View style={styles.progressBlock}>
+        <Text style={styles.countNumber}>{progress.likes}</Text>
+        {progress.target !== null ? (
+          <View style={styles.track}>
+            <View
+              style={[
+                styles.fill,
+                {
+                  width: `${Math.round(progress.ratio * 100)}%`,
+                  backgroundColor: fillColor(photo.stage),
+                },
+              ]}
+            />
+          </View>
+        ) : null}
+      </View>
+      <View style={styles.countLine}>
+        <Text style={styles.countNumber}>{photo.likes_count}</Text>
+        <Text style={styles.countLabel}>wipe up</Text>
+      </View>
+      <View style={styles.countLine}>
+        <Text style={styles.countNumber}>{photo.downs_count}</Text>
+        <Text style={styles.countLabel}>wipe down</Text>
+      </View>
     </View>
   );
+}
+
+function fillColor(stage: PhotoStage): string {
+  if (stage === 'silver') return colors.stage.silver;
+  if (stage === 'gold') return colors.stage.gold;
+  if (stage === 'star') return colors.stage.star;
+  return colors.stage.fresh;
 }
 
 function VoteButton({
@@ -144,12 +176,6 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     gap: 6,
   },
-  deficit: {
-    ...rtlText,
-    fontFamily: font.bold,
-    fontSize: 22,
-    color: colors.text,
-  },
   timer: {
     ...rtlText,
     fontFamily: font.medium,
@@ -199,10 +225,41 @@ const styles = StyleSheet.create({
   disabled: {
     opacity: 0.45,
   },
-  counts: {
-    ...rtlText,
+  progressBlock: {
+    direction: 'ltr',
     paddingHorizontal: 16,
-    paddingTop: 10,
+    paddingTop: 12,
+    gap: 8,
+  },
+  track: {
+    direction: 'ltr',
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.surfaceMuted,
+    overflow: 'hidden',
+  },
+  fill: {
+    height: '100%',
+    borderRadius: 4,
+  },
+  countLine: {
+    direction: 'ltr',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingTop: 6,
+  },
+  countNumber: {
+    writingDirection: 'ltr',
+    direction: 'ltr',
+    fontFamily: font.bold,
+    fontSize: 16,
+    color: colors.text,
+  },
+  countLabel: {
+    writingDirection: 'ltr',
+    direction: 'ltr',
     fontFamily: font.regular,
     fontSize: 14,
     color: colors.muted,

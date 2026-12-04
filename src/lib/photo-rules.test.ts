@@ -4,6 +4,7 @@ import {
   formatRemaining,
   likesUntilGoal,
   mixFeed,
+  progressToNext,
   resizeToMaxEdge,
   stageBadge,
   wipeDownShouldStartGrace,
@@ -24,6 +25,15 @@ describe('photo rules', () => {
     expect(likesUntilGoal('new', 63)).toBe(-37);
     expect(likesUntilGoal('silver', 300)).toBe(0);
     expect(likesUntilGoal('star', 1000)).toBeNull();
+  });
+
+  test('progress bar targets the next goal and never reports a negative remainder', () => {
+    expect(progressToNext('new', 40)).toEqual({ likes: 40, target: 100, ratio: 0.4 });
+    expect(progressToNext('silver', 0)).toEqual({ likes: 0, target: 300, ratio: 0 });
+    expect(progressToNext('gold', 250)).toEqual({ likes: 250, target: 1000, ratio: 0.25 });
+    expect(progressToNext('new', -10)).toEqual({ likes: 0, target: 100, ratio: 0 });
+    expect(progressToNext('silver', 900).ratio).toBe(1);
+    expect(progressToNext('star', 1000)).toEqual({ likes: 1000, target: null, ratio: 1 });
   });
 
   test('wipe down opens a grace window only for new and silver', () => {

@@ -17,6 +17,22 @@ export function canCastVote(input: {
   return null;
 }
 
+export type VoteOp = 'INSERT' | 'UPDATE' | 'DELETE';
+
+/** Mirrors public.vote_counters: a repeated upsert is an UPDATE with the same value. */
+export function afterVoteCounters(
+  likes: number,
+  downs: number,
+  op: VoteOp,
+  from: VoteValue | null,
+  to: VoteValue | null,
+): { likes: number; downs: number } {
+  if (op === 'INSERT') return applyCounters(likes, downs, null, to);
+  if (op === 'DELETE') return applyCounters(likes, downs, from, null);
+  if (from === to) return { likes, downs };
+  return applyCounters(likes, downs, from, to);
+}
+
 export function applyCounters(
   likes: number,
   downs: number,
