@@ -21,6 +21,7 @@ import {
   swipeIntensity,
   swipeTiltDeg,
 } from '@/lib/swipe';
+import { feedCardAcceptsVote } from '@/lib/feed-visibility';
 import { openUndo, type UndoWindow } from '@/lib/undo-window';
 import { canCastVote, type VoteValue } from '@/lib/votes';
 
@@ -47,6 +48,8 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
   const progress = ownerView ? progressToNext(photo.stage, photo.likes_count) : null;
   const missingLabel = ownerView ? missingToNextLabel(photo.stage, photo.likes_count) : null;
   const downAllowed = photo.stage !== 'gold' && photo.stage !== 'star';
+  const voting = !ownerView && feedCardAcceptsVote(viewerId, photo.owner_id);
+  const votingRef = useRef(voting);
   const uri = photoUrl(photo.storage_path);
   const [dx, setDx] = useState(0);
   const [cardWidth, setCardWidth] = useState(320);
@@ -60,6 +63,10 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
   const crossed = useRef({ light: false, commit: false });
 
   useEffect(() => {
+    votingRef.current = voting;
+  }, [voting]);
+
+  useEffect(() => {
     if (!undoWindow) return undefined;
     const remaining = undoWindow.deadlineMs - Date.now();
     const timer = setTimeout(() => setUndoWindow(null), Math.max(0, remaining));
@@ -67,19 +74,21 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
   }, [undoWindow]);
 
   const responder = useRef(
-    // The refs are read only after a touch moves, not while painting.
-    // eslint-disable-next-line react-hooks/refs -- gesture callbacks run after the press
     PanResponder.create({
       onStartShouldSetPanResponderCapture: (event) => {
         originX.current = event.nativeEvent.pageX;
         return false;
       },
       onMoveShouldSetPanResponder: (_, gesture) =>
-        Math.abs(gesture.dx) > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
+        votingRef.current &&
+        Math.abs(gesture.dx) > 8 &&
+        Math.abs(gesture.dx) > Math.abs(gesture.dy),
       onPanResponderGrant: () => {
+        if (!votingRef.current) return;
         crossed.current = { light: false, commit: false };
       },
       onPanResponderMove: (event) => {
+        if (!votingRef.current) return;
         const next = swipeDxFromPage(
           event.nativeEvent.pageX,
           originX.current ?? event.nativeEvent.pageX,
@@ -97,10 +106,12 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
         }
         if (fraction < 0.1) crossed.current = { light: false, commit: false };
       },
-      onPanResponderRelease: (event) =>
+      onPanResponderRelease: (event) => {
+        if (!votingRef.current) return;
         finishDrag(
           swipeDxFromPage(event.nativeEvent.pageX, originX.current ?? event.nativeEvent.pageX),
-        ),
+        );
+      },
       onPanResponderTerminate: () => {
         dxRef.current = 0;
         setDx(0);
@@ -109,7 +120,7 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
   ).current;
 
   function commitVote(value: VoteValue) {
-    if (busy) return;
+    if (busy || !votingRef.current) return;
     const blocked = canCastVote({
       voterId: viewerId ?? '',
       ownerId: photo.owner_id,
@@ -127,6 +138,7 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
   }
 
   function finishDrag(gestureDx: number) {
+    if (!votingRef.current) return;
     const blockedLeft = !downAllowed && gestureDx < 0;
     if (blockedLeft) {
       buzz(false);
@@ -196,14 +208,21 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
       </View>
       <View
         style={styles.photoSlot}
-        onTouchStart={(event) => {
-          originX.current = event.nativeEvent.pageX;
-        }}
-        onPointerDown={(event) => {
-          originX.current = event.nativeEvent.pageX;
-        }}
-        // eslint-disable-next-line react-hooks/refs -- pan handlers are attached, not read
-        {...responder.panHandlers}
+        onTouchStart={
+          voting
+            ? (event) => {
+                originX.current = event.nativeEvent.pageX;
+              }
+            : undefined
+        }
+        onPointerDown={
+          voting
+            ? (event) => {
+                originX.current = event.nativeEvent.pageX;
+              }
+            : undefined
+        }
+        {...(voting ? responder.panHandlers : {})}
       >
         {uri ? (
           <Image pointerEvents="none" source={{ uri }} style={styles.photo} contentFit="cover" />

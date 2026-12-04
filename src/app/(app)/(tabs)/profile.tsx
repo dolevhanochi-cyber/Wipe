@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { colors, font, rtlText } from '@/constants/theme';
 import { adminBadgeLabel } from '@/lib/admin';
 import { castVote, clearVote, loadOwnPhotos, type FeedPhoto } from '@/lib/feed';
+import { subscribePhotoRefresh } from '@/lib/photo-refresh';
 import type { VoteValue } from '@/lib/votes';
 
 export default function ProfileScreen() {
@@ -17,23 +18,33 @@ export default function ProfileScreen() {
   const username = profile?.username ?? (preview ? 'תצוגה מקדימה' : 'פרופיל');
   const badge = adminBadgeLabel(Boolean(profile?.is_admin));
   const [ownPhotos, setOwnPhotos] = useState<FeedPhoto[]>([]);
+  const [galleryError, setGalleryError] = useState<string | null>(null);
+  const [galleryLoaded, setGalleryLoaded] = useState(false);
   const [nowMs] = useState(() => Date.now());
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  useEffect(() => {
+  const reloadGallery = useCallback(() => {
     if (!userId) return undefined;
     let active = true;
     loadOwnPhotos(userId)
       .then((next) => {
-        if (active) setOwnPhotos(next);
+        if (!active) return;
+        setOwnPhotos(next);
+        setGalleryError(null);
+        setGalleryLoaded(true);
       })
       .catch(() => {
-        if (active) setOwnPhotos([]);
+        if (!active) return;
+        setGalleryError('לא הצלחנו לטעון את התמונות. נסו שוב.');
       });
     return () => {
       active = false;
     };
   }, [userId]);
+
+  useFocusEffect(reloadGallery);
+
+  useEffect(() => subscribePhotoRefresh(() => void reloadGallery()), [reloadGallery]);
 
   async function onVote(photo: FeedPhoto, value: VoteValue) {
     if (!userId || busyId) return;
@@ -81,36 +92,48 @@ export default function ProfileScreen() {
       </Text>
       <Button label="יציאה" variant="secondary" onPress={() => void signOut()} testID="sign-out" />
       <Text style={styles.section}>בדרך</Text>
-      {ownPhotos.length === 0 ? (
-        <Text style={styles.empty}>אין תמונות בדרך כרגע</Text>
-      ) : (
-        ownPhotos.map((photo) => (
-          <PhotoCard
-            key={photo.id}
-            photo={{ ...photo, username }}
-            viewerId={userId}
-            nowMs={nowMs}
-            busy={busyId === photo.id}
-            ownerView
-            onVote={(value) => void onVote(photo, value)}
-            onUndo={(previous) => {
-              if (!userId || busyId) return;
-              setBusyId(photo.id);
-              const request = previous
-                ? castVote(photo, previous, userId)
-                : clearVote(photo, userId);
-              request
-                .then((updated) => {
-                  setOwnPhotos((current) =>
-                    current.map((item) => (item.id === updated.id ? updated : item)),
-                  );
-                })
-                .catch(() => undefined)
-                .finally(() => setBusyId(null));
-            }}
+      {galleryError ? (
+        <View style={styles.galleryError}>
+          <Text style={styles.error}>{galleryError}</Text>
+          <Button
+            label="נסו שוב"
+            variant="secondary"
+            onPress={() => void reloadGallery()}
+            testID="own-photos-retry"
           />
-        ))
-      )}
+        </View>
+      ) : null}
+      {!galleryError && galleryLoaded && ownPhotos.length === 0 ? (
+        <Text style={styles.empty}>אין תמונות בדרך כרגע</Text>
+      ) : null}
+      {ownPhotos.length === 0
+        ? null
+        : ownPhotos.map((photo) => (
+            <PhotoCard
+              key={photo.id}
+              photo={{ ...photo, username }}
+              viewerId={userId}
+              nowMs={nowMs}
+              busy={busyId === photo.id}
+              ownerView
+              onVote={(value) => void onVote(photo, value)}
+              onUndo={(previous) => {
+                if (!userId || busyId) return;
+                setBusyId(photo.id);
+                const request = previous
+                  ? castVote(photo, previous, userId)
+                  : clearVote(photo, userId);
+                request
+                  .then((updated) => {
+                    setOwnPhotos((current) =>
+                      current.map((item) => (item.id === updated.id ? updated : item)),
+                    );
+                  })
+                  .catch(() => undefined)
+                  .finally(() => setBusyId(null));
+              }}
+            />
+          ))}
     </ScrollView>
   );
 }
@@ -138,6 +161,17 @@ const styles = StyleSheet.create({
     fontFamily: font.regular,
     fontSize: 16,
     color: colors.muted,
+  },
+  galleryError: {
+    marginTop: 8,
+    gap: 12,
+  },
+  error: {
+    ...rtlText,
+    fontFamily: font.bold,
+    fontSize: 16,
+    lineHeight: 24,
+    color: colors.danger,
   },
   avatar: {
     width: 88,

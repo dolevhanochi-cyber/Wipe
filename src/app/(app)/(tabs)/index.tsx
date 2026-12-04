@@ -1,12 +1,23 @@
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
+import {
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { PhotoCard } from '@/components/feed/PhotoCard';
+import { Button } from '@/components/ui/Button';
 import { colors, font, rtlText } from '@/constants/theme';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { castVote, clearVote, loadFeed, type FeedPhoto } from '@/lib/feed';
+import { feedCardAcceptsVote } from '@/lib/feed-visibility';
+import { subscribePhotoRefresh } from '@/lib/photo-refresh';
 import { FEED_TAB_ICON, FEED_TAB_PADDING, photoDetailVisibility } from '@/lib/photo-rules';
 import type { VoteValue } from '@/lib/votes';
 
@@ -32,25 +43,35 @@ export default function HomeScreen() {
     setLoaded(true);
   }, [userId]);
 
-  useEffect(() => {
-    if (!userId) return undefined;
-    let active = true;
-    loadFeed(userId)
-      .then((next) => {
-        if (!active) return;
-        setPhotos(next);
-        setError(null);
-        setLoaded(true);
-      })
-      .catch(() => {
-        if (!active) return;
-        setError('לא הצלחנו לטעון את הפיד. נסו שוב.');
-        setLoaded(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [userId]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return undefined;
+      let active = true;
+      loadFeed(userId)
+        .then((next) => {
+          if (!active) return;
+          setPhotos(next);
+          setError(null);
+          setLoaded(true);
+        })
+        .catch(() => {
+          if (!active) return;
+          setError('לא הצלחנו לטעון את הפיד. נסו שוב.');
+          setLoaded(true);
+        });
+      return () => {
+        active = false;
+      };
+    }, [userId]),
+  );
+
+  useEffect(
+    () =>
+      subscribePhotoRefresh(() => {
+        void refresh().catch(() => setError('לא הצלחנו לטעון את הפיד. נסו שוב.'));
+      }),
+    [refresh],
+  );
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 30000);
@@ -69,7 +90,7 @@ export default function HomeScreen() {
   }, [refresh]);
 
   async function onVote(photo: FeedPhoto, value: VoteValue) {
-    if (!userId) return;
+    if (!userId || !feedCardAcceptsVote(userId, photo.owner_id)) return;
     setBusyId(photo.id);
     setError(null);
     try {
@@ -94,10 +115,20 @@ export default function HomeScreen() {
       {preview && !userId ? (
         <Text style={styles.note}>הפיד יופיע אחרי שמתחברים עם חשבון אמיתי.</Text>
       ) : null}
-      {error ? <Text style={styles.note}>{error}</Text> : null}
+      {error ? (
+        <View style={styles.feedError}>
+          <Text style={[styles.note, styles.noteFlush]}>{error}</Text>
+          <Button
+            label="נסו שוב"
+            variant="secondary"
+            onPress={() => void onRefresh()}
+            testID="feed-retry"
+          />
+        </View>
+      ) : null}
       {!loaded && userId ? <ActivityIndicator color={colors.text} style={styles.spinner} /> : null}
       {loaded && configured && userId && visiblePhotos.length === 0 && !error ? (
-        <Text style={styles.empty}>עדיין אין תמונות של אחרים.</Text>
+        <Text style={styles.empty}>עדיין אין תמונות בפיד.</Text>
       ) : null}
       {visiblePhotos.map((photo) => (
         <PhotoCard
@@ -109,7 +140,7 @@ export default function HomeScreen() {
           ownerView={photoDetailVisibility(userId, photo.owner_id).showDowns}
           onVote={(value) => void onVote(photo, value)}
           onUndo={(previous) => {
-            if (!userId || busyId) return;
+            if (!userId || busyId || !feedCardAcceptsVote(userId, photo.owner_id)) return;
             setBusyId(photo.id);
             const request = previous ? castVote(photo, previous, userId) : clearVote(photo, userId);
             request
@@ -141,6 +172,14 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     paddingBottom: 24,
+  },
+  feedError: {
+    marginHorizontal: 16,
+    marginTop: 16,
+    gap: 12,
+  },
+  noteFlush: {
+    margin: 0,
   },
   note: {
     ...rtlText,

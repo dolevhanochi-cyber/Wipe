@@ -1,10 +1,6 @@
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
-import {
-  mixFeed,
-  photoDetailVisibility,
-  PUBLIC_PHOTO_FIELDS,
-  type PhotoStage,
-} from '@/lib/photo-rules';
+import { feedPrivateIds, requirePrivateCounts, withFeedVisibility } from '@/lib/feed-visibility';
+import { mixFeed, PUBLIC_PHOTO_FIELDS, type PhotoStage } from '@/lib/photo-rules';
 import { preparePhotoJpeg, PhotoPrepareError } from '@/lib/prepare-photo';
 import { getSupabase } from '@/lib/supabase';
 import { canCastVote, applyCounters, type VoteValue } from '@/lib/votes';
@@ -36,7 +32,6 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
     .from('photos')
     .select(PUBLIC_PHOTO_FIELDS.join(', '))
     .is('deleted_at', null)
-    .neq('owner_id', userId)
     .order('created_at', { ascending: false })
     .limit(40);
   if (error) throw error;
@@ -70,41 +65,24 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
     }
   }
 
-  const ownPrivate = new Map<string, { downs_count: number; grace_until: string | null }>();
-  const ownIds = rows
-    .filter((row) => photoDetailVisibility(userId, row.owner_id).showDowns)
-    .map((row) => row.id);
+  const ownIds = feedPrivateIds(rows, userId);
+  let ownPrivate = new Map<string, { downs_count: number; grace_until: string | null }>();
   if (ownIds.length > 0) {
     const { data: owned, error: privateError } = await supabase
       .from('photo_private')
       .select('photo_id, downs_count, grace_until')
       .in('photo_id', ownIds);
-    // The private table arrives with 20261204170300. Until then the feed still loads.
-    if (privateError) {
-      if (!isMissingRelation(privateError)) throw privateError;
-    } else {
-      for (const count of owned ?? []) {
-        const row = count as {
-          photo_id: string;
-          downs_count: number;
-          grace_until: string | null;
-        };
-        ownPrivate.set(row.photo_id, {
-          downs_count: row.downs_count,
-          grace_until: row.grace_until,
-        });
-      }
-    }
+    ownPrivate = requirePrivateCounts(
+      privateError,
+      (owned ?? []) as { photo_id: string; downs_count: number; grace_until: string | null }[],
+    );
   }
 
   return mixFeed(rows).map((row) => {
-    const owner = photoDetailVisibility(userId, row.owner_id);
     const hidden = ownPrivate.get(row.id);
     return {
       ...row,
-      likes_count: row.likes_count ?? 0,
-      downs_count: owner.showDowns ? (hidden?.downs_count ?? 0) : null,
-      grace_until: owner.showDanger ? (hidden?.grace_until ?? null) : null,
+      ...withFeedVisibility(userId, row, hidden),
       username: profiles.get(row.owner_id)?.username ?? 'משתמש',
       avatar_url: profiles.get(row.owner_id)?.avatar_url ?? null,
       my_vote: mine.get(row.id) ?? null,
@@ -211,16 +189,6 @@ export function photoUrl(path: string): string | null {
   return supabase.storage.from('photos').getPublicUrl(path).data.publicUrl;
 }
 
-function isMissingRelation(error: { message?: string; code?: string }): boolean {
-  const text = `${error.code ?? ''} ${error.message ?? ''}`.toLowerCase();
-  return (
-    text.includes('pgrst205') ||
-    text.includes('schema cache') ||
-    text.includes('does not exist') ||
-    text.includes('photo_private')
-  );
-}
-
 export async function loadOwnPhotos(userId: string): Promise<FeedPhoto[]> {
   const supabase = getSupabase();
   if (!supabase) return [];
@@ -233,22 +201,16 @@ export async function loadOwnPhotos(userId: string): Promise<FeedPhoto[]> {
   if (error) throw error;
   const rows = (data ?? []) as unknown as PhotoRow[];
   const ids = rows.map((row) => row.id);
-  const ownPrivate = new Map<string, { downs_count: number; grace_until: string | null }>();
+  let ownPrivate = new Map<string, { downs_count: number; grace_until: string | null }>();
   if (ids.length > 0) {
     const { data: owned, error: privateError } = await supabase
       .from('photo_private')
       .select('photo_id, downs_count, grace_until')
       .in('photo_id', ids);
-    if (!privateError) {
-      for (const count of owned ?? []) {
-        const row = count as {
-          photo_id: string;
-          downs_count: number;
-          grace_until: string | null;
-        };
-        ownPrivate.set(row.photo_id, row);
-      }
-    }
+    ownPrivate = requirePrivateCounts(
+      privateError,
+      (owned ?? []) as { photo_id: string; downs_count: number; grace_until: string | null }[],
+    );
   }
   return rows.map((row) => {
     const hidden = ownPrivate.get(row.id);
