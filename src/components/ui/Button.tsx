@@ -27,7 +27,9 @@ export function Button({
       accessibilityRole="button"
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
-      onPress={onPress}
+      onPress={() => {
+        onPress();
+      }}
       testID={testID}
       style={({ pressed }) => [
         styles.base,

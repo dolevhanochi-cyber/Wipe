@@ -1,7 +1,7 @@
 import type { Href } from 'expo-router';
 import { Link, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { ConfigNotice } from '@/components/ConfigNotice';
@@ -11,6 +11,7 @@ import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
 import { colors, font, rtlText } from '@/constants/theme';
 import { signIn } from '@/lib/auth-actions';
+import { mapAuthError } from '@/lib/auth-errors';
 import { hasErrors, validateLogin, type LoginErrors } from '@/lib/validation';
 
 export default function LoginScreen() {
@@ -30,17 +31,28 @@ export default function LoginScreen() {
     const nextErrors = validateLogin({ email, password });
     setErrors(nextErrors);
     setFormError(null);
-    if (hasErrors(nextErrors)) return;
-
-    setSubmitting(true);
-    const result = await signIn(email, password);
-    setSubmitting(false);
-    if (!result.ok) {
-      setFormError(result.message);
+    if (hasErrors(nextErrors)) {
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        const field = nextErrors.email ? 'login-email' : 'login-password';
+        document.querySelector(`[data-testid="${field}"]`)?.scrollIntoView({ block: 'center' });
+      }
       return;
     }
-    adoptSession(result.session);
-    setContinueHome(true);
+
+    setSubmitting(true);
+    try {
+      const result = await signIn(email, password);
+      if (!result.ok) {
+        setFormError(result.message);
+        return;
+      }
+      adoptSession(result.session);
+      setContinueHome(true);
+    } catch (error) {
+      setFormError(mapAuthError(error));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -74,7 +86,14 @@ export default function LoginScreen() {
         <Text style={styles.forgotText}>שכחתי סיסמה</Text>
       </Link>
       {formError ? <Text style={styles.formError}>{formError}</Text> : null}
-      <Button label="כניסה" onPress={onSubmit} loading={submitting} testID="login-submit" />
+      <Button
+        label="כניסה"
+        onPress={() => {
+          void onSubmit();
+        }}
+        loading={submitting}
+        testID="login-submit"
+      />
       <Link href={'/sign-up' as Href} style={styles.switchLink}>
         <Text style={styles.forgotText}>אין חשבון? הרשמה</Text>
       </Link>

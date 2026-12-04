@@ -1,4 +1,5 @@
 import {
+  firstInvalidSignUpField,
   hasErrors,
   normalizeUsername,
   usernamesEqual,
@@ -18,10 +19,17 @@ describe('username', () => {
     expect(validateUsername('abc')).toBeNull();
   });
 
-  test('allows Hebrew, Latin, digits and underscore only', () => {
+  test('allows Hebrew, Latin, digits, underscore and a single dot', () => {
     expect(validateUsername('דולב')).toBeNull();
     expect(validateUsername('משתמש_1')).toBeNull();
     expect(validateUsername('Wipe_user')).toBeNull();
+    expect(validateUsername('dolev.h')).toBeNull();
+    expect(validateUsername('a.b.c')).toBeNull();
+    expect(validateUsername('dlv_hawk')).toBeNull();
+    expect(validateUsername('.dolev')).toMatch(/נקודה/);
+    expect(validateUsername('dolev.')).toMatch(/נקודה/);
+    expect(validateUsername('do..lev')).toMatch(/נקודות/);
+    expect(validateUsername('a b')).toMatch(/קו תחתון/);
     expect(validateUsername('שם משתמש')).toMatch(/קו תחתון/);
     expect(validateUsername('wipe!')).toMatch(/קו תחתון/);
     expect(validateUsername('אבג\u05B0')).toMatch(/קו תחתון/);
@@ -79,5 +87,21 @@ describe('email and password', () => {
       'יש להזין סיסמה',
     );
     expect(hasErrors(validateLogin({ email: 'dolev@example.com', password: 'x' }))).toBe(false);
+  });
+
+  test('submit with invalid fields returns errors instead of failing silently', () => {
+    const errors = validateSignUp({
+      username: 'do..lev',
+      email: 'not-an-email',
+      password: 'short',
+      confirmPassword: 'other',
+    });
+    expect(hasErrors(errors)).toBe(true);
+    expect(errors.username).toBeTruthy();
+    expect(errors.email).toBeTruthy();
+    expect(errors.password).toBeTruthy();
+    expect(errors.confirmPassword).toBeTruthy();
+    expect(firstInvalidSignUpField(errors)).toBe('username');
+    expect(firstInvalidSignUpField({})).toBeNull();
   });
 });

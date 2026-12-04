@@ -1,7 +1,7 @@
 import type { Href } from 'expo-router';
 import { Link } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { Platform, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { ConfigNotice } from '@/components/ConfigNotice';
@@ -11,7 +11,8 @@ import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
 import { colors, font, rtlText } from '@/constants/theme';
 import { signUp } from '@/lib/auth-actions';
-import { hasErrors, validateSignUp, type SignUpErrors } from '@/lib/validation';
+import { mapAuthError } from '@/lib/auth-errors';
+import { firstInvalidSignUpField, validateSignUp, type SignUpErrors } from '@/lib/validation';
 
 export default function SignUpScreen() {
   const { adoptSession } = useAuth();
@@ -22,25 +23,54 @@ export default function SignUpScreen() {
   const [errors, setErrors] = useState<SignUpErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const usernameRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const confirmRef = useRef<ComponentRef<typeof TextInput>>(null);
+
+  function reveal(field: NonNullable<ReturnType<typeof firstInvalidSignUpField>>) {
+    const input = {
+      username: usernameRef,
+      email: emailRef,
+      password: passwordRef,
+      confirmPassword: confirmRef,
+    }[field].current;
+    input?.focus();
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document
+        .querySelector(`[data-testid="signup-${field}"]`)
+        ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }
 
   async function onSubmit() {
     const nextErrors = validateSignUp({ username, email, password, confirmPassword });
     setErrors(nextErrors);
     setFormError(null);
-    if (hasErrors(nextErrors)) return;
-
-    setSubmitting(true);
-    const result = await signUp({ username, email, password, confirmPassword });
-    setSubmitting(false);
-    if (!result.ok) {
-      setFormError(result.message);
+    const first = firstInvalidSignUpField(nextErrors);
+    if (first) {
+      reveal(first);
       return;
     }
-    adoptSession(result.session, { needsAvatar: true });
+
+    setSubmitting(true);
+    try {
+      const result = await signUp({ username, email, password, confirmPassword });
+      if (!result.ok) {
+        setFormError(result.message);
+        return;
+      }
+      adoptSession(result.session, { needsAvatar: true });
+    } catch (error) {
+      setFormError(mapAuthError(error));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
-    <Screen>
+    <Screen ref={scrollRef}>
       <BackLink />
       <Text style={styles.title}>הרשמה</Text>
       <ConfigNotice />
@@ -51,6 +81,7 @@ export default function SignUpScreen() {
         error={errors.username}
         autoComplete="username"
         textContentType="username"
+        ref={usernameRef}
         testID="signup-username"
       />
       <TextField
@@ -62,6 +93,7 @@ export default function SignUpScreen() {
         keyboardType="email-address"
         autoComplete="email"
         textContentType="emailAddress"
+        ref={emailRef}
         testID="signup-email"
       />
       <TextField
@@ -73,6 +105,7 @@ export default function SignUpScreen() {
         secureTextEntry
         autoComplete="password-new"
         textContentType="newPassword"
+        ref={passwordRef}
         testID="signup-password"
       />
       <TextField
@@ -84,10 +117,18 @@ export default function SignUpScreen() {
         secureTextEntry
         autoComplete="password-new"
         textContentType="newPassword"
+        ref={confirmRef}
         testID="signup-confirm"
       />
       {formError ? <Text style={styles.formError}>{formError}</Text> : null}
-      <Button label="הרשמה" onPress={onSubmit} loading={submitting} testID="signup-submit" />
+      <Button
+        label="הרשמה"
+        onPress={() => {
+          void onSubmit();
+        }}
+        loading={submitting}
+        testID="signup-submit"
+      />
       <Link href={'/login' as Href} style={styles.link}>
         <Text style={styles.linkText}>יש כבר חשבון? כניסה</Text>
       </Link>
