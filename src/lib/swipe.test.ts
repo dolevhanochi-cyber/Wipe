@@ -1,7 +1,22 @@
-import { rubberBandDx, swipeDecision, swipeIntensity, swipeTiltDeg } from './swipe';
+import {
+  rubberBandDx,
+  swipeDecision,
+  swipeDxFromPage,
+  swipeIntensity,
+  swipeTiltDeg,
+} from './swipe';
 
 describe('physical swipe voting', () => {
   const width = 300;
+
+  test('dx is measured from the first touch, so a 36% release still commits', () => {
+    const origin = 40;
+    const dx = swipeDxFromPage(origin + 0.36 * width, origin);
+    expect(dx).toBeCloseTo(0.36 * width);
+    expect(swipeDecision(dx, width)).toBe('like');
+    const claimedLate = dx - 12;
+    expect(swipeDecision(claimedLate, width)).toBeNull();
+  });
 
   test('a 36% touch swipe from the start commits, and 34% does not', () => {
     expect(swipeDecision(0.36 * width, width)).toBe('like');

@@ -14,7 +14,13 @@ import {
   stageBadge,
   type PhotoStage,
 } from '@/lib/photo-rules';
-import { rubberBandDx, swipeDecision, swipeIntensity, swipeTiltDeg } from '@/lib/swipe';
+import {
+  rubberBandDx,
+  swipeDecision,
+  swipeDxFromPage,
+  swipeIntensity,
+  swipeTiltDeg,
+} from '@/lib/swipe';
 import { canCastVote, type VoteValue } from '@/lib/votes';
 
 const upRoll = require('@/assets/brand/buttons/btn-up.webp');
@@ -49,6 +55,7 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
   const reduced = prefersReducedMotion();
   const dxRef = useRef(0);
   const widthRef = useRef(320);
+  const originX = useRef<number | null>(null);
   const crossed = useRef({ light: false, commit: false });
 
   useEffect(() => {
@@ -61,13 +68,20 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
     // The refs are read only after a touch moves, not while painting.
     // eslint-disable-next-line react-hooks/refs -- gesture callbacks run after the press
     PanResponder.create({
+      onStartShouldSetPanResponderCapture: (event) => {
+        originX.current = event.nativeEvent.pageX;
+        return false;
+      },
       onMoveShouldSetPanResponder: (_, gesture) =>
         Math.abs(gesture.dx) > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
       onPanResponderGrant: () => {
         crossed.current = { light: false, commit: false };
       },
-      onPanResponderMove: (_, gesture) => {
-        const next = gesture.dx;
+      onPanResponderMove: (event) => {
+        const next = swipeDxFromPage(
+          event.nativeEvent.pageX,
+          originX.current ?? event.nativeEvent.pageX,
+        );
         dxRef.current = next;
         setDx(next);
         const fraction = Math.abs(next) / widthRef.current;
@@ -81,7 +95,10 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
         }
         if (fraction < 0.1) crossed.current = { light: false, commit: false };
       },
-      onPanResponderRelease: (_, gesture) => finishDrag(gesture.dx),
+      onPanResponderRelease: (event) =>
+        finishDrag(
+          swipeDxFromPage(event.nativeEvent.pageX, originX.current ?? event.nativeEvent.pageX),
+        ),
       onPanResponderTerminate: () => {
         dxRef.current = 0;
         setDx(0);
@@ -174,16 +191,17 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
       </View>
       <View
         style={styles.photoSlot}
+        onTouchStart={(event) => {
+          originX.current = event.nativeEvent.pageX;
+        }}
+        onPointerDown={(event) => {
+          originX.current = event.nativeEvent.pageX;
+        }}
         // eslint-disable-next-line react-hooks/refs -- pan handlers are attached, not read
         {...responder.panHandlers}
       >
         {uri ? (
-          <Image
-            pointerEvents="none"
-            source={{ uri }}
-            style={styles.photo}
-            contentFit="cover"
-          />
+          <Image pointerEvents="none" source={{ uri }} style={styles.photo} contentFit="cover" />
         ) : null}
         <View style={styles.badgeOnPhoto} pointerEvents="none">
           <StagePill stage={photo.stage} />
@@ -198,7 +216,9 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
         ) : null}
         {blockedLeft ? (
           <View pointerEvents="none" style={styles.lock}>
-            <LockIcon />
+            <View style={styles.lockPlate}>
+              <LockIcon />
+            </View>
           </View>
         ) : null}
       </View>
@@ -212,31 +232,33 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
           {photo.caption}
         </Text>
       ) : null}
-      <View style={styles.actions}>
-        {downAllowed ? (
-          <RollButton
-            label="Wipe down"
-            source={downRoll}
-            size={direction === 'down' && intensity > 0 ? Math.max(72, activeSize) : 72}
-            selected={photo.my_vote === 'down'}
-            disabled={busy}
-            onPress={() => commitVote('down')}
-          />
-        ) : (
-          <View style={styles.rollSpacer} />
-        )}
-        <View style={styles.likeCluster}>
-          <Text style={styles.likeCount}>{photo.likes_count}</Text>
-          <RollButton
-            label="Wipe up"
-            source={upRoll}
-            size={direction === 'like' && intensity > 0 ? Math.max(72, activeSize) : 72}
-            selected={photo.my_vote === 'like'}
-            disabled={busy}
-            onPress={() => commitVote('like')}
-          />
+      {ownerView ? null : (
+        <View style={styles.actions}>
+          {downAllowed ? (
+            <RollButton
+              label="Wipe down"
+              source={downRoll}
+              size={direction === 'down' && intensity > 0 ? Math.max(72, activeSize) : 72}
+              selected={photo.my_vote === 'down'}
+              disabled={busy}
+              onPress={() => commitVote('down')}
+            />
+          ) : (
+            <View style={styles.rollSpacer} />
+          )}
+          <View style={styles.likeCluster}>
+            <Text style={styles.likeCount}>{photo.likes_count}</Text>
+            <RollButton
+              label="Wipe up"
+              source={upRoll}
+              size={direction === 'like' && intensity > 0 ? Math.max(72, activeSize) : 72}
+              selected={photo.my_vote === 'like'}
+              disabled={busy}
+              onPress={() => commitVote('like')}
+            />
+          </View>
         </View>
-      </View>
+      )}
       {ownerView && progress ? (
         <View style={styles.progressBlock}>
           {missingLabel ? <Text style={styles.missing}>{missingLabel}</Text> : null}
@@ -356,17 +378,8 @@ function prefersReducedMotion(): boolean {
 function LockIcon() {
   return (
     <Svg width={28} height={28} viewBox="0 0 24 24" fill="none">
-      <Path
-        d="M7 10V8a5 5 0 0 1 10 0v2"
-        stroke="#FFC928"
-        strokeWidth={1.6}
-        strokeLinecap="round"
-      />
-      <Path
-        d="M6 10h12v9a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-9z"
-        stroke="#FFC928"
-        strokeWidth={1.6}
-      />
+      <Path d="M7 10V8a5 5 0 0 1 10 0v2" stroke="#FFC928" strokeWidth={1.6} strokeLinecap="round" />
+      <Path d="M6 10h12v9a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-9z" stroke="#FFC928" strokeWidth={1.6} />
     </Svg>
   );
 }
@@ -433,7 +446,14 @@ const styles = StyleSheet.create({
     left: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    opacity: 0.7,
+  },
+  lockPlate: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(11, 20, 36, 0.88)',
   },
   rollSelected: {
     borderWidth: 3,

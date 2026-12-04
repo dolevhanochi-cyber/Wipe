@@ -3,7 +3,15 @@ export const SWIPE_COMMIT = 0.35;
 export const SWIPE_MAX_TILT_DEG = 12;
 export const SWIPE_BLOCKED_DRAG = 0.08;
 
-/** Positive dx is gesture.dx from the touch start. Right is like. */
+/**
+ * Distance from the first touch, not from when the responder is claimed.
+ * Positive pageX movement is toward the right edge, which is a like.
+ */
+export function swipeDxFromPage(pageX: number, originPageX: number): number {
+  return pageX - originPageX;
+}
+
+/** Positive dx is a physical move toward the right edge. Right is like. */
 export function swipeFraction(dx: number, cardWidth: number): number {
   if (cardWidth <= 0) return 0;
   return dx / cardWidth;

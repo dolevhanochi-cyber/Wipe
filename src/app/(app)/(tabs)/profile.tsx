@@ -77,8 +77,7 @@ export default function ProfileScreen() {
       ) : null}
       {session?.user.email ? <Text style={styles.email}>{session.user.email}</Text> : null}
       <Text style={styles.body}>
-        הגלריה, התמונות בדרך, הפעמון וההגדרות יגיעו בשלב הבא. התראות יופיעו כאן, ונקודה על כפתור
-        הפרופיל כשיש חדשות.
+        הפעמון וההגדרות יגיעו בשלב הבא. התראות יופיעו כאן, ונקודה על כפתור הפרופיל כשיש חדשות.
       </Text>
       <Button label="יציאה" variant="secondary" onPress={() => void signOut()} testID="sign-out" />
       <Text style={styles.section}>בדרך</Text>
