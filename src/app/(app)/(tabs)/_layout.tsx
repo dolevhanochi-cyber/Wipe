@@ -16,6 +16,8 @@ export default function TabLayout() {
       <Tabs.Screen name="search" options={{ title: 'חיפוש' }} />
       <Tabs.Screen name="leaderboard" options={{ title: 'לוחות מובילים' }} />
       <Tabs.Screen name="profile" options={{ title: 'פרופיל' }} />
+      <Tabs.Screen name="upload" options={{ title: 'העלאה' }} />
+      <Tabs.Screen name="favorites" options={{ title: 'מועדפים' }} />
     </Tabs>
   );
 }

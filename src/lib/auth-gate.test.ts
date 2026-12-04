@@ -25,6 +25,15 @@ describe('auth gate', () => {
     expect(gate.authScreensRedirect).toBe('/');
   });
 
+  test('keeps an expired reset link on the reset screen and lets them ask again', () => {
+    const gate = authGate({ signedIn: false, recovery: false, linkError: true });
+    expect(gate.showRecovery).toBe(true);
+    expect(gate.showAuthScreens).toBe(true);
+    expect(gate.showApp).toBe(false);
+    expect(gate.appRedirect).toBe('/reset-password');
+    expect(gate.recoveryRedirect).toBe('/welcome');
+  });
+
   test('opens the avatar step after sign-up until that step is done', () => {
     expect(shouldOpenAvatar(true, '/')).toBe(true);
     expect(shouldOpenAvatar(true, '/avatar')).toBe(false);

@@ -1,6 +1,9 @@
+import { SlowConnectionError } from '@/lib/request-timeout';
 import { usernameCharsetMessage } from '@/lib/validation';
 
 const usernameTakenMessage = 'שם המשתמש תפוס';
+const usernameRejectedMessage = 'שם המשתמש תפוס או לא תקין';
+export const slowConnectionMessage = 'החיבור איטי. נסו שוב.';
 const rateLimitMessage = 'נשלחו יותר מדי בקשות. נסו שוב בעוד כמה דקות.';
 const fileTooLargeMessage = 'התמונה גדולה מדי. בחרו תמונה של עד 5MB.';
 const emailFailedMessage = 'לא הצלחנו לשלוח את האימייל. נסו שוב מאוחר יותר.';
@@ -9,6 +12,17 @@ export function mapAuthError(error: unknown): string {
   const { message, code, status } = readError(error);
   const text = message.toLowerCase();
   const normalized = code.toLowerCase();
+
+  if (
+    error instanceof SlowConnectionError ||
+    (error instanceof Error && error.name === 'AbortError') ||
+    text === 'slow-connection' ||
+    text.includes('aborted') ||
+    text.includes('abort') ||
+    normalized === 'aborterror'
+  ) {
+    return slowConnectionMessage;
+  }
 
   if (
     status === 429 ||
@@ -60,10 +74,21 @@ export function mapAuthError(error: unknown): string {
     text.includes('username_taken') ||
     text.includes('duplicate key') ||
     text.includes('profiles_username_lower') ||
-    text.includes('database error saving new user') ||
     normalized === '23505'
   ) {
     return usernameTakenMessage;
+  }
+
+  if (
+    text.includes('database error saving new user') ||
+    (status === 500 &&
+      (normalized === 'unexpected_failure' ||
+        text.includes('database error') ||
+        text.includes('saving new user') ||
+        text.includes('signup') ||
+        text.includes('sign up')))
+  ) {
+    return usernameRejectedMessage;
   }
 
   if (

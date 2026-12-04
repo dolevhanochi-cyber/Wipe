@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { forwardRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, font, rtlText } from '@/constants/theme';
@@ -16,18 +16,21 @@ type Props = {
   testID?: string;
 };
 
-export function TextField({
-  label,
-  value,
-  onChangeText,
-  error,
-  secureTextEntry = false,
-  latin = false,
-  keyboardType = 'default',
-  autoComplete = 'off',
-  textContentType = 'none',
-  testID,
-}: Props) {
+export const TextField = forwardRef<ComponentRef<typeof TextInput>, Props>(function TextField(
+  {
+    label,
+    value,
+    onChangeText,
+    error,
+    secureTextEntry = false,
+    latin = false,
+    keyboardType = 'default',
+    autoComplete = 'off',
+    textContentType = 'none',
+    testID,
+  },
+  ref,
+) {
   const [focused, setFocused] = useState(false);
 
   return (
@@ -42,15 +45,25 @@ export function TextField({
         textContentType={textContentType}
         autoCapitalize="none"
         autoCorrect={false}
+        ref={ref}
         testID={testID}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={[styles.input, latin ? styles.latin : styles.rtl, focused && styles.focused]}
         placeholderTextColor={colors.faint}
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text style={styles.error} testID={testID ? `${testID}-error` : undefined}>
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
+});
+
+export function FormErrorSummary({ visible }: { visible: boolean }) {
+  if (!visible) return null;
+  return <Text style={styles.summary}>יש שגיאות בטופס, בדקו את השדות</Text>;
 }
 
 const styles = StyleSheet.create({
@@ -88,8 +101,16 @@ const styles = StyleSheet.create({
   error: {
     ...rtlText,
     marginTop: 6,
-    fontFamily: font.medium,
+    fontFamily: font.bold,
     fontSize: 13,
-    color: colors.text,
+    color: colors.danger,
+  },
+  summary: {
+    ...rtlText,
+    marginBottom: 12,
+    fontFamily: font.bold,
+    fontSize: 14,
+    lineHeight: 21,
+    color: colors.danger,
   },
 });

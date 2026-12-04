@@ -56,9 +56,13 @@ export default function RootLayout() {
 }
 
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
-  const { ready, isAuthed, isRecovery } = useAuth();
+  const { ready, isAuthed, isRecovery, resetLinkError } = useAuth();
   const appReady = fontsReady && ready;
-  const gate = authGate({ signedIn: isAuthed, recovery: isRecovery });
+  const gate = authGate({
+    signedIn: isAuthed,
+    recovery: isRecovery,
+    linkError: Boolean(resetLinkError),
+  });
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;

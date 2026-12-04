@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
 
 import { getSupabaseConfigStatus, resolveSupabaseUrl } from '@/lib/env';
+import { fetchWithTimeout } from '@/lib/fetch-timeout';
 
 const memory = new Map<string, string>();
 
@@ -55,6 +56,7 @@ export function getSupabase(): SupabaseClient | null {
   const url = resolveSupabaseUrl();
   const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? '';
   client = createClient(url, key, {
+    global: { fetch: fetchWithTimeout },
     auth: {
       storage: Platform.OS === 'web' ? webStorage : AsyncStorage,
       autoRefreshToken: true,

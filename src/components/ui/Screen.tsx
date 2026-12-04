@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { forwardRef, type ComponentRef, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -17,7 +17,10 @@ type Props = {
   contentStyle?: StyleProp<ViewStyle>;
 };
 
-export function Screen({ children, edges = ['top', 'bottom'], contentStyle }: Props) {
+export const Screen = forwardRef<ComponentRef<typeof ScrollView>, Props>(function Screen(
+  { children, edges = ['top', 'bottom'], contentStyle },
+  ref,
+) {
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
       <KeyboardAvoidingView
@@ -25,7 +28,9 @@ export function Screen({ children, edges = ['top', 'bottom'], contentStyle }: Pr
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
+          ref={ref}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="none"
           contentContainerStyle={[styles.content, contentStyle]}
         >
           {children}
@@ -33,7 +38,7 @@ export function Screen({ children, edges = ['top', 'bottom'], contentStyle }: Pr
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
-}
+});
 
 const styles = StyleSheet.create({
   safe: {

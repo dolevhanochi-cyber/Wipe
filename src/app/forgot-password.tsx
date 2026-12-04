@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 
 import { ConfigNotice } from '@/components/ConfigNotice';
 import { BackLink } from '@/components/ui/BackLink';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
-import { TextField } from '@/components/ui/TextField';
+import { FormErrorSummary, TextField } from '@/components/ui/TextField';
 import { colors, font, rtlText } from '@/constants/theme';
 import { sendPasswordReset } from '@/lib/auth-actions';
+import { mapAuthError } from '@/lib/auth-errors';
+import { raceWithTimeout } from '@/lib/request-timeout';
 import { validateEmail } from '@/lib/validation';
 
 export default function ForgotPasswordScreen() {
@@ -20,16 +22,26 @@ export default function ForgotPasswordScreen() {
     const emailError = validateEmail(email);
     setError(emailError);
     setSent(false);
-    if (emailError) return;
-
-    setSubmitting(true);
-    const result = await sendPasswordReset(email);
-    setSubmitting(false);
-    if (!result.ok) {
-      setError(result.message);
+    if (emailError) {
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        document.querySelector('[data-testid="forgot-email"]')?.scrollIntoView({ block: 'center' });
+      }
       return;
     }
-    setSent(true);
+
+    setSubmitting(true);
+    try {
+      const result = await raceWithTimeout(sendPasswordReset(email));
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      setSent(true);
+    } catch (error) {
+      setError(mapAuthError(error));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -37,7 +49,6 @@ export default function ForgotPasswordScreen() {
       <BackLink href="/login" />
       <Text style={styles.title}>שכחתי סיסמה</Text>
       <ConfigNotice />
-      <Text style={styles.note}>נשלח קישור לאיפוס הסיסמה אם החשבון קיים.</Text>
       <TextField
         label="אימייל"
         value={email}
@@ -49,8 +60,16 @@ export default function ForgotPasswordScreen() {
         textContentType="emailAddress"
         testID="forgot-email"
       />
-      {sent ? <Text style={styles.sent}>אם החשבון קיים, נשלח קישור לאיפוס הסיסמה.</Text> : null}
-      <Button label="שליחת קישור" onPress={onSubmit} loading={submitting} testID="forgot-submit" />
+      {sent ? <Text style={styles.sent}>נשלח לך קישור לאיפוס אם החשבון קיים</Text> : null}
+      <FormErrorSummary visible={Boolean(error)} />
+      <Button
+        label="שליחת קישור"
+        onPress={() => {
+          void onSubmit();
+        }}
+        loading={submitting}
+        testID="forgot-submit"
+      />
     </Screen>
   );
 }
@@ -61,14 +80,6 @@ const styles = StyleSheet.create({
     fontFamily: font.bold,
     fontSize: 32,
     color: colors.text,
-    marginBottom: 16,
-  },
-  note: {
-    ...rtlText,
-    fontFamily: font.regular,
-    fontSize: 14,
-    lineHeight: 21,
-    color: colors.muted,
     marginBottom: 16,
   },
   sent: {

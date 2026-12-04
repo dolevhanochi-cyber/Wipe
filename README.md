@@ -97,6 +97,16 @@ SQL lives in `supabase/migrations` and is **not** applied by this repository. Ap
 
 1. `supabase/migrations/20261203120000_profiles.sql`
 2. `supabase/migrations/20261203120100_avatars_bucket.sql`
+3. `supabase/migrations/20261204120000_function_search_path.sql`
+4. `supabase/migrations/20261204130000_photos.sql`
+5. `supabase/migrations/20261204130100_photos_bucket.sql`
+6. `supabase/migrations/20261204140000_votes.sql`
+7. `supabase/migrations/20261204150000_qa_fixes.sql`
+8. `supabase/migrations/20261204160000_username_dots.sql`
+9. `supabase/migrations/20261204170000_username_case.sql`
+10. `supabase/migrations/20261204170100_admins.sql`
+11. `supabase/migrations/20261204170200_reports.sql`
+12. `supabase/migrations/20261204170300_hide_vote_counts.sql`
 
 Either paste each file into the SQL editor (https://supabase.com/dashboard/project/zzrmqcyciiucdwgyehfn/sql/new) or, with the Supabase CLI logged in:
 
@@ -108,11 +118,22 @@ npx supabase db push
 What the SQL creates:
 
 - `public.profiles`, one row per `auth.users` id
-- case-insensitive unique username (`lower(username)`), 3–20 characters, Hebrew letters, Latin letters, digits, underscore
+- username stored as typed (trimmed), unique on `lower(username)`, 3–20 characters, Hebrew letters, Latin letters, digits, underscore, and a single dot. `Wipe` and `wipe` are the same name. Existing mixed-case rows are not renamed
 - a trigger that inserts the profile from `raw_user_meta_data.username` on sign-up
 - `username_available(candidate)` for the sign-up check
 - RLS: anyone can read profiles; a user can insert and update only their own row
-- public Storage bucket `avatars`, files at `{user_id}/avatar.{ext}`, writes limited to that folder
+- public Storage bucket `avatars`, one object at `{user_id}/avatar`, writes limited to that folder
+
+Later migrations add photos and votes. Apply them in filename order after the profile migration. They are not applied from this repository.
+
+- `20261204120000_function_search_path.sql` locks `search_path` on the profile helpers
+- `20261204130000_photos.sql` creates `photos` (`new` for 24 hours, counters, `expires_at`, `grace_until`, `stage_reached_at`)
+- `20261204130100_photos_bucket.sql` creates the public `photos` bucket. Known object URLs can be read. There is no list policy
+- `20261204140000_votes.sql` creates one changeable vote per person per photo, blocks votes on your own photo, and maintains the counters
+
+A later job can promote stages (100 likes to silver, 300 to gold, 1000 to star) and open a 2 hour grace when wipe downs pass likes and there are at least 20. That job is not in these files.
+
+`20261204170000_username_case.sql` keeps the typed username and the case-insensitive unique index. It does not rename existing rows. `20261204170100_admins.sql` adds `public.admins` with no policies and `public.is_admin()`. Insert an admin row from the dashboard. The migration does not seed one. `20261204170200_reports.sql` adds `public.reports`. A signed-in user can insert a report only as themselves. Only an admin can read or update reports. `is_admin(uid)` stays read-only, and the file drops any policy on `public.admins`, so a user cannot grant themselves the role. The app calls that function. There is no admin column on `profiles`. `20261204170300_hide_vote_counts.sql` moves like and wipe-down totals to `public.photo_counts`, which only the photo owner can select. `select *` on `public.photos` still works and returns the stage and the timer, not the counts. Votes stay visible only to the person who cast them. `supabase/tests/photo_counts_rls.sql` checks anon, another user, and the owner.
 
 ## Cloudflare Pages
 
@@ -132,7 +153,7 @@ The PWA manifest, standalone display, Hebrew RTL document, Apple touch icon, and
 
 ## iPhone home screen
 
-Push later requires the site to be installed. The welcome screen, on web only, explains in Hebrew: in Safari, tap Share, then **Add to Home Screen**.
+Push later requires the site to be installed. The welcome screen explains that only in iOS Safari, and only before the app is installed: in Safari, tap Share, then **Add to Home Screen**.
 
 ## Logo
 
@@ -140,7 +161,7 @@ Push later requires the site to be installed. The welcome screen, on web only, e
 
 ## What is still a placeholder
 
-Phases 0–1 do not include the feed, votes, search results, leaderboards, uploads, favorites, notifications, or settings. Those tabs and the plus / star screens explain what will come later. Profile can sign out. After sign-up, the optional avatar step uploads to the `avatars` bucket or can be skipped.
+Search, leaderboards, favorites, notifications, settings, and the stage clock are not built. The home feed shows other people's photos and accepts wipe up or wipe down. Upload takes a gallery or camera photo. Profile can sign out. The logo is still a stand-in for Dolev's sketch.
 
 ## Scripts
 

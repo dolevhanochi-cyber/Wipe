@@ -1,12 +1,16 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import type { Href } from 'expo-router';
+import { router } from 'expo-router';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
 import { colors, font, rtlText } from '@/constants/theme';
+import { adminBadgeLabel } from '@/lib/admin';
 
 export default function ProfileScreen() {
-  const { session, profile, preview, signOut } = useAuth();
+  const { session, profile, preview, isAdmin, signOut } = useAuth();
   const username = profile?.username ?? (preview ? 'תצוגה מקדימה' : 'פרופיל');
+  const badge = adminBadgeLabel(isAdmin);
 
   return (
     <View style={styles.screen}>
@@ -17,7 +21,24 @@ export default function ProfileScreen() {
           <Text style={styles.avatarLetter}>{username.slice(0, 1)}</Text>
         </View>
       )}
-      <Text style={styles.username}>{username}</Text>
+      <View style={styles.nameRow}>
+        <Text style={styles.username}>{username}</Text>
+        {badge ? (
+          <Text style={styles.badge} testID="admin-badge">
+            {badge}
+          </Text>
+        ) : null}
+      </View>
+      {isAdmin ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/admin' as Href)}
+          style={styles.adminLink}
+          testID="admin-entry"
+        >
+          <Text style={styles.adminLinkText}>ניהול</Text>
+        </Pressable>
+      ) : null}
       {session?.user.email ? <Text style={styles.email}>{session.user.email}</Text> : null}
       <Text style={styles.body}>
         הגלריה, התמונות בדרך, הפעמון וההגדרות יגיעו בשלב הבא. התראות יופיעו כאן, ונקודה על כפתור
@@ -56,11 +77,37 @@ const styles = StyleSheet.create({
     fontSize: 32,
     color: colors.text,
   },
+  nameRow: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   username: {
     ...rtlText,
-    marginTop: 14,
     fontFamily: font.bold,
     fontSize: 28,
+    color: colors.text,
+  },
+  badge: {
+    ...rtlText,
+    fontFamily: font.bold,
+    fontSize: 13,
+    color: colors.text,
+    borderWidth: 1,
+    borderColor: colors.text,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  adminLink: {
+    alignSelf: 'flex-start',
+    marginTop: 8,
+  },
+  adminLinkText: {
+    ...rtlText,
+    fontFamily: font.medium,
+    fontSize: 15,
     color: colors.text,
   },
   email: {

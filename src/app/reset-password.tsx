@@ -1,3 +1,5 @@
+import type { Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -9,7 +11,7 @@ import { colors, font, rtlText } from '@/constants/theme';
 import { updatePassword } from '@/lib/auth-actions';
 
 export default function ResetPasswordScreen() {
-  const { finishRecovery, signOut } = useAuth();
+  const { finishRecovery, signOut, resetLinkError } = useAuth();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +28,22 @@ export default function ResetPasswordScreen() {
       return;
     }
     setDone(true);
+  }
+
+  if (resetLinkError) {
+    return (
+      <Screen>
+        <Text style={styles.title}>הקישור לא בתוקף</Text>
+        <Text style={styles.note} testID="reset-link-error">
+          {resetLinkError}
+        </Text>
+        <Button
+          label="בקשת קישור חדש"
+          onPress={() => router.replace('/forgot-password' as Href)}
+          testID="reset-request-new"
+        />
+      </Screen>
+    );
   }
 
   return (

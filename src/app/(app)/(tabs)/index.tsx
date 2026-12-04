@@ -1,12 +1,114 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, font } from '@/constants/theme';
+import { useAuth } from '@/auth/AuthProvider';
+import { PhotoCard } from '@/components/feed/PhotoCard';
+import { colors, font, rtlText } from '@/constants/theme';
+import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
+import { castVote, loadFeed, type FeedPhoto } from '@/lib/feed';
+import { FEED_TAB_ICON, FEED_TAB_PADDING } from '@/lib/photo-rules';
+import type { VoteValue } from '@/lib/votes';
 
 export default function HomeScreen() {
+  const { session, preview } = useAuth();
+  const userId = session?.user.id ?? null;
+  const [photos, setPhotos] = useState<FeedPhoto[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const insets = useSafeAreaInsets();
+  const tabBarHeight = FEED_TAB_PADDING + FEED_TAB_ICON + Math.max(insets.bottom, FEED_TAB_PADDING);
+  const configured = getSupabaseConfigStatus() === 'ready';
+  const visiblePhotos = userId ? photos : [];
+
+  const refresh = useCallback(async () => {
+    if (!userId) return;
+    const next = await loadFeed(userId);
+    setPhotos(next);
+    setError(null);
+    setLoaded(true);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return undefined;
+    let active = true;
+    loadFeed(userId)
+      .then((next) => {
+        if (!active) return;
+        setPhotos(next);
+        setError(null);
+        setLoaded(true);
+      })
+      .catch(() => {
+        if (!active) return;
+        setError('לא הצלחנו לטעון את הפיד. נסו שוב.');
+        setLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await refresh();
+    } catch {
+      setError('לא הצלחנו לטעון את הפיד. נסו שוב.');
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refresh]);
+
+  async function onVote(photo: FeedPhoto, value: VoteValue) {
+    if (!userId) return;
+    setBusyId(photo.id);
+    setError(null);
+    try {
+      const updated = await castVote(photo, value, userId);
+      setPhotos((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+    } catch (voteError) {
+      setError(voteError instanceof Error ? voteError.message : 'לא הצלחנו לשמור את ההצבעה.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
-    <View style={styles.screen} accessibilityLabel="פיד">
-      <Text style={styles.hint}>התמונות יופיעו כאן</Text>
-    </View>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight }]}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
+    >
+      {!configured ? (
+        <Text style={styles.note}>{configMessage(getSupabaseConfigStatus())}</Text>
+      ) : null}
+      {preview && !userId ? (
+        <Text style={styles.note}>הפיד יופיע אחרי שמתחברים עם חשבון אמיתי.</Text>
+      ) : null}
+      {error ? <Text style={styles.note}>{error}</Text> : null}
+      {!loaded && userId ? <ActivityIndicator color={colors.text} style={styles.spinner} /> : null}
+      {loaded && configured && userId && visiblePhotos.length === 0 && !error ? (
+        <Text style={styles.empty}>עדיין אין תמונות של אחרים.</Text>
+      ) : null}
+      {visiblePhotos.map((photo) => (
+        <PhotoCard
+          key={photo.id}
+          photo={photo}
+          nowMs={nowMs}
+          busy={busyId === photo.id}
+          onVote={(value) => void onVote(photo, value)}
+        />
+      ))}
+    </ScrollView>
   );
 }
 
@@ -14,14 +116,28 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 24,
   },
-  hint: {
+  content: {
+    flexGrow: 1,
+    paddingBottom: 24,
+  },
+  note: {
+    ...rtlText,
+    margin: 16,
+    fontFamily: font.regular,
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.text,
+  },
+  empty: {
+    ...rtlText,
+    marginTop: 80,
+    textAlign: 'center',
     fontFamily: font.regular,
     fontSize: 16,
     color: colors.faint,
-    writingDirection: 'rtl',
+  },
+  spinner: {
+    marginTop: 40,
   },
 });

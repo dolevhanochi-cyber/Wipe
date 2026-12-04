@@ -2,12 +2,13 @@ export const USERNAME_MIN = 3;
 export const USERNAME_MAX = 20;
 
 // Hebrew letters alef (U+05D0) through tav (U+05EA), including final forms.
-// This matches public.username_is_valid in the profiles migration.
-const USERNAME_PATTERN = /^[A-Za-z0-9_\u05D0-\u05EA]{3,20}$/u;
+// Dots are allowed, but not at either end and not twice in a row.
+// No lookbehind: old Safari rejects it. This matches public.username_is_valid.
+const USERNAME_CHAR = /^[A-Za-z0-9_\u05D0-\u05EA]$/u;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const usernameCharsetMessage =
-  'שם המשתמש יכול להכיל אותיות בעברית או באנגלית, מספרים וקו תחתון בלבד';
+  'שם המשתמש יכול להכיל אותיות בעברית או באנגלית, מספרים, קו תחתון ונקודה';
 
 export type SignUpInput = {
   username: string;
@@ -41,8 +42,21 @@ export function validateUsername(value: string): string | null {
   if (!username) return 'יש להזין שם משתמש';
   if (username.length < USERNAME_MIN) return 'שם המשתמש חייב להכיל לפחות 3 תווים';
   if (username.length > USERNAME_MAX) return 'שם המשתמש יכול להכיל עד 20 תווים';
-  if (!USERNAME_PATTERN.test(username)) return usernameCharsetMessage;
+  if (username.startsWith('.')) return 'שם המשתמש לא יכול להתחיל בנקודה';
+  if (username.endsWith('.')) return 'שם המשתמש לא יכול להסתיים בנקודה';
+  if (username.includes('..')) return 'שם המשתמש לא יכול להכיל שתי נקודות ברצף';
+  for (const character of username) {
+    if (character !== '.' && !USERNAME_CHAR.test(character)) return usernameCharsetMessage;
+  }
   return null;
+}
+
+const SIGN_UP_FIELDS = ['username', 'email', 'password', 'confirmPassword'] as const;
+
+export function firstInvalidSignUpField(
+  errors: SignUpErrors,
+): (typeof SIGN_UP_FIELDS)[number] | null {
+  return SIGN_UP_FIELDS.find((field) => errors[field]) ?? null;
 }
 
 export function validateEmail(value: string): string | null {
