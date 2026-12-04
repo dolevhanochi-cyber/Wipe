@@ -21,6 +21,7 @@ import {
   swipeIntensity,
   swipeTiltDeg,
 } from '@/lib/swipe';
+import { openUndo, type UndoWindow } from '@/lib/undo-window';
 import { canCastVote, type VoteValue } from '@/lib/votes';
 
 const upRoll = require('@/assets/brand/buttons/btn-up.webp');
@@ -49,7 +50,7 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
   const uri = photoUrl(photo.storage_path);
   const [dx, setDx] = useState(0);
   const [cardWidth, setCardWidth] = useState(320);
-  const [undo, setUndo] = useState(false);
+  const [undoWindow, setUndoWindow] = useState<UndoWindow | null>(null);
   const [flyX, setFlyX] = useState(0);
   const undoPrevious = useRef<VoteValue | null>(null);
   const reduced = prefersReducedMotion();
@@ -59,10 +60,11 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
   const crossed = useRef({ light: false, commit: false });
 
   useEffect(() => {
-    if (!undo) return undefined;
-    const timer = setTimeout(() => setUndo(false), 5000);
+    if (!undoWindow) return undefined;
+    const remaining = undoWindow.deadlineMs - Date.now();
+    const timer = setTimeout(() => setUndoWindow(null), Math.max(0, remaining));
     return () => clearTimeout(timer);
-  }, [undo]);
+  }, [undoWindow]);
 
   const responder = useRef(
     // The refs are read only after a touch moves, not while painting.
@@ -115,9 +117,13 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
       value,
     });
     if (blocked) return;
-    undoPrevious.current = photo.my_vote;
+    armUndo(photo.my_vote);
     onVote(value);
-    setUndo(true);
+  }
+
+  function armUndo(previous: VoteValue | null) {
+    undoPrevious.current = previous;
+    setUndoWindow(openUndo(Date.now()));
   }
 
   function finishDrag(gestureDx: number) {
@@ -145,9 +151,8 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
         () => {
           setFlyX(0);
           setDx(0);
-          undoPrevious.current = previous;
+          armUndo(previous);
           onVote(decision);
-          setUndo(true);
         },
         reduced ? 0 : 220,
       );
@@ -280,13 +285,13 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
           </Text>
         </View>
       ) : null}
-      {undo ? (
+      {undoWindow ? (
         <Pressable
           accessibilityRole="button"
           disabled={busy}
           onPress={() => {
             if (busy) return;
-            setUndo(false);
+            setUndoWindow(null);
             onUndo(undoPrevious.current);
           }}
           style={[styles.undo, busy && styles.disabled]}
@@ -390,6 +395,12 @@ function buzz(strong: boolean) {
   }
 }
 
+const noTextSelect = {
+  userSelect: 'none' as const,
+  WebkitUserSelect: 'none',
+  WebkitTouchCallout: 'none',
+};
+
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
@@ -398,6 +409,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     overflow: 'hidden',
     boxShadow: '0 12px 32px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.4)',
+    ...noTextSelect,
   },
   header: {
     flexDirection: 'row',
@@ -429,6 +441,7 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     backgroundColor: colors.elevated,
     touchAction: 'pan-y',
+    ...noTextSelect,
   },
   photo: {
     position: 'absolute',

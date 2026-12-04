@@ -111,9 +111,7 @@ export default function HomeScreen() {
           onUndo={(previous) => {
             if (!userId || busyId) return;
             setBusyId(photo.id);
-            const request = previous
-              ? castVote(photo, previous, userId)
-              : clearVote(photo, userId);
+            const request = previous ? castVote(photo, previous, userId) : clearVote(photo, userId);
             request
               .then((updated) => {
                 setPhotos((current) =>

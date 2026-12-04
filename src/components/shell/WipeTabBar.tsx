@@ -6,13 +6,15 @@ import { colors, ltrRow } from '@/constants/theme';
 
 const ORDER = ['index', 'search', 'leaderboard', 'profile'] as const;
 
-const ICONS: Record<(typeof ORDER)[number], { icon: 'home' | 'search' | 'board' | 'profile'; label: string }> =
-  {
-    index: { icon: 'home', label: 'בית' },
-    search: { icon: 'search', label: 'חיפוש' },
-    leaderboard: { icon: 'board', label: 'לוחות מובילים' },
-    profile: { icon: 'profile', label: 'פרופיל' },
-  };
+const ICONS: Record<
+  (typeof ORDER)[number],
+  { icon: 'home' | 'search' | 'board' | 'profile'; label: string }
+> = {
+  index: { icon: 'home', label: 'בית' },
+  search: { icon: 'search', label: 'חיפוש' },
+  leaderboard: { icon: 'board', label: 'לוחות מובילים' },
+  profile: { icon: 'profile', label: 'פרופיל' },
+};
 
 export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const activeKey = state.routes[state.index]?.key;
