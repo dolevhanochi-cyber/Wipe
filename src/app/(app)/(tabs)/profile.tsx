@@ -1,19 +1,55 @@
 import type { Href } from 'expo-router';
 import { router } from 'expo-router';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { PhotoCard } from '@/components/feed/PhotoCard';
 import { Button } from '@/components/ui/Button';
 import { colors, font, rtlText } from '@/constants/theme';
 import { adminBadgeLabel } from '@/lib/admin';
+import { castVote, clearVote, loadOwnPhotos, type FeedPhoto } from '@/lib/feed';
+import type { VoteValue } from '@/lib/votes';
 
 export default function ProfileScreen() {
   const { session, profile, preview, isAdmin, signOut } = useAuth();
+  const userId = session?.user.id ?? null;
   const username = profile?.username ?? (preview ? 'תצוגה מקדימה' : 'פרופיל');
   const badge = adminBadgeLabel(Boolean(profile?.is_admin));
+  const [ownPhotos, setOwnPhotos] = useState<FeedPhoto[]>([]);
+  const [nowMs] = useState(() => Date.now());
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!userId) return undefined;
+    let active = true;
+    loadOwnPhotos(userId)
+      .then((next) => {
+        if (active) setOwnPhotos(next);
+      })
+      .catch(() => {
+        if (active) setOwnPhotos([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  async function onVote(photo: FeedPhoto, value: VoteValue) {
+    if (!userId || busyId) return;
+    setBusyId(photo.id);
+    try {
+      const updated = await castVote(photo, value, userId);
+      setOwnPhotos((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+    } catch {
+      // Own photos cannot be voted. The card snaps back.
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   return (
-    <View style={styles.screen}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       {profile?.avatar_url ? (
         <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
       ) : (
@@ -45,7 +81,38 @@ export default function ProfileScreen() {
         הפרופיל כשיש חדשות.
       </Text>
       <Button label="יציאה" variant="secondary" onPress={() => void signOut()} testID="sign-out" />
-    </View>
+      <Text style={styles.section}>בדרך</Text>
+      {ownPhotos.length === 0 ? (
+        <Text style={styles.empty}>אין תמונות בדרך כרגע</Text>
+      ) : (
+        ownPhotos.map((photo) => (
+          <PhotoCard
+            key={photo.id}
+            photo={{ ...photo, username }}
+            viewerId={userId}
+            nowMs={nowMs}
+            busy={busyId === photo.id}
+            ownerView
+            onVote={(value) => void onVote(photo, value)}
+            onUndo={(previous) => {
+              if (!userId || busyId) return;
+              setBusyId(photo.id);
+              const request = previous
+                ? castVote(photo, previous, userId)
+                : clearVote(photo, userId);
+              request
+                .then((updated) => {
+                  setOwnPhotos((current) =>
+                    current.map((item) => (item.id === updated.id ? updated : item)),
+                  );
+                })
+                .catch(() => undefined)
+                .finally(() => setBusyId(null));
+            }}
+          />
+        ))
+      )}
+    </ScrollView>
   );
 }
 
@@ -53,8 +120,25 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  content: {
     paddingHorizontal: 24,
     paddingTop: 28,
+    paddingBottom: 32,
+  },
+  section: {
+    ...rtlText,
+    marginTop: 28,
+    fontFamily: font.heading,
+    fontSize: 24,
+    color: colors.text,
+  },
+  empty: {
+    ...rtlText,
+    marginTop: 8,
+    fontFamily: font.regular,
+    fontSize: 16,
+    color: colors.muted,
   },
   avatar: {
     width: 88,

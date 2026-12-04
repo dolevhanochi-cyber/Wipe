@@ -21,7 +21,7 @@ The card and the matching roll react while the finger is down. Intensity follows
 | Dead / cancel | \|dx\| < 10% | No vote yet. Both rolls at rest. If the user had started a drag and comes back into this zone, the reaction eases off. Releasing here **cancels**. |
 | Light reaction | 10–22% | The matching roll starts to react: a small smile+wink (right) or a slight disgusted face (left). Soft glow. Card tilts a little (~4°). A faint "Wipe up" / "Wipe down" label appears on the photo. |
 | Medium reaction | 22–35% | Intensity scales **linearly** with distance. The roll grows, the glow strengthens, the face reads clearly, the card tilts more (~8°). Label is solid. |
-| Commit zone | ≥ 35% | Full reaction: biggest roll, strong glow, fullest face (like: broad smile + wink; unlike: full disgusted face). Card tilt ~12–14°. Bold label. **Releasing here commits** the vote. Dragging farther can keep the same full state (clamp at 100% visual intensity). |
+| Commit zone | ≥ 35% | Full reaction: biggest roll, strong glow, fullest face (like: broad smile + wink; unlike: full disgusted face). Card tilt 12° (max). Bold label. **Releasing here commits** the vote. Dragging farther can keep the same full state (clamp at 100% visual intensity). |
 
 Suggested constants (easy to tune):
 
@@ -37,12 +37,12 @@ Returning the finger to the center (back under 10%) cancels; releasing there mus
 
 - The card leaves in the swipe direction (short ease), the next photo comes in.
 - A small **undo** control appears for a few seconds (suggested 4–5s): Hebrew "ביטול", with an option to also show on the following card. Undo restores the photo and clears that vote.
-- Decision 16a: other people see the like count and not wipe-downs, the progress bar, or the red danger state. The owner sees everything.
+- The 2-hour wipe-down rule and like counts still follow the spec: other people never see numbers; the owner does.
 
 ## Motion
 
 - Follow the finger 1:1 horizontally, with a little vertical resistance.
-- Tilt: `rotateZ = clamp(dx / cardWidth, -1, 1) * 14deg` (right tilt for a like).
+- Tilt: `rotateZ = clamp(dx / (0.35 * cardWidth), -1, 1) * 12deg` (right tilt for a like). Max 12° is reached at the 35% commit threshold and then held (≈4° at 10%, ≈8° at 22%), matching the table. (Fixed Dec 4 2026: the old formula gave only ~5° at commit.)
 - Respect "reduce motion": drop the tilt and scale, keep the label and a static full-size roll at the commit threshold, and keep tap fallback.
 
 ## Haptics (when the OS allows it)
@@ -54,3 +54,11 @@ A light tick when crossing 10%, a slightly stronger one when crossing 35%.
 In the feed card, the **up (like) roll sits on the RIGHT** and the **down (unlike) roll sits on the LEFT**. This matches both RTL reading and the swipe directions: dragging toward the right-hand roll is a like; dragging toward the left-hand roll is an unlike.
 
 Tap fallback is the same: tap the right-hand gold/winking roll to like, tap the left-hand gray/disgusted roll to unlike.
+
+
+## Gold and star photos: swipe left (no wipe down)
+Gold (and star) photos can't get a wipe down, and the down roll is not shown under them.
+- Dragging left gives rubber-band resistance: the card moves at most ~8% of its width and does not tilt.
+- No "Wipe down" label and no roll reaction. A small gold lock icon (#FFC928) appears faintly in the middle of the photo, with no text.
+- On release the card springs back to center, and no vote is sent. A light haptic if available.
+- Swiping right (like) works as usual. The server also rejects a wipe down on gold, regardless of the UI.

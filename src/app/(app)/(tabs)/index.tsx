@@ -108,16 +108,25 @@ export default function HomeScreen() {
           busy={busyId === photo.id}
           ownerView={photoDetailVisibility(userId, photo.owner_id).showDowns}
           onVote={(value) => void onVote(photo, value)}
-          onUndo={() => {
-            if (!userId) return;
+          onUndo={(previous) => {
+            if (!userId || busyId) return;
             setBusyId(photo.id);
-            clearVote(photo, userId)
+            const request = previous
+              ? castVote(photo, previous, userId)
+              : clearVote(photo, userId);
+            request
               .then((updated) => {
                 setPhotos((current) =>
                   current.map((item) => (item.id === updated.id ? updated : item)),
                 );
               })
-              .catch(() => setError('לא הצלחנו לבטל את ההצבעה. נסו שוב.'))
+              .catch((undoError) => {
+                setError(
+                  undoError instanceof Error
+                    ? undoError.message
+                    : 'לא הצלחנו לבטל את ההצבעה. נסו שוב.',
+                );
+              })
               .finally(() => setBusyId(null));
           }}
         />

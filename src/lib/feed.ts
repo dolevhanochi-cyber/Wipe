@@ -79,17 +79,21 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
       .from('photo_private')
       .select('photo_id, downs_count, grace_until')
       .in('photo_id', ownIds);
-    if (privateError) throw privateError;
-    for (const count of owned ?? []) {
-      const row = count as {
-        photo_id: string;
-        downs_count: number;
-        grace_until: string | null;
-      };
-      ownPrivate.set(row.photo_id, {
-        downs_count: row.downs_count,
-        grace_until: row.grace_until,
-      });
+    // The private table arrives with 20261204170300. Until then the feed still loads.
+    if (privateError) {
+      if (!isMissingRelation(privateError)) throw privateError;
+    } else {
+      for (const count of owned ?? []) {
+        const row = count as {
+          photo_id: string;
+          downs_count: number;
+          grace_until: string | null;
+        };
+        ownPrivate.set(row.photo_id, {
+          downs_count: row.downs_count,
+          grace_until: row.grace_until,
+        });
+      }
     }
   }
 
@@ -205,6 +209,59 @@ export function photoUrl(path: string): string | null {
   const supabase = getSupabase();
   if (!supabase) return null;
   return supabase.storage.from('photos').getPublicUrl(path).data.publicUrl;
+}
+
+function isMissingRelation(error: { message?: string; code?: string }): boolean {
+  const text = `${error.code ?? ''} ${error.message ?? ''}`.toLowerCase();
+  return (
+    text.includes('pgrst205') ||
+    text.includes('schema cache') ||
+    text.includes('does not exist') ||
+    text.includes('photo_private')
+  );
+}
+
+export async function loadOwnPhotos(userId: string): Promise<FeedPhoto[]> {
+  const supabase = getSupabase();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('photos')
+    .select(PUBLIC_PHOTO_FIELDS.join(', '))
+    .eq('owner_id', userId)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  const rows = (data ?? []) as unknown as PhotoRow[];
+  const ids = rows.map((row) => row.id);
+  const ownPrivate = new Map<string, { downs_count: number; grace_until: string | null }>();
+  if (ids.length > 0) {
+    const { data: owned, error: privateError } = await supabase
+      .from('photo_private')
+      .select('photo_id, downs_count, grace_until')
+      .in('photo_id', ids);
+    if (!privateError) {
+      for (const count of owned ?? []) {
+        const row = count as {
+          photo_id: string;
+          downs_count: number;
+          grace_until: string | null;
+        };
+        ownPrivate.set(row.photo_id, row);
+      }
+    }
+  }
+  return rows.map((row) => {
+    const hidden = ownPrivate.get(row.id);
+    return {
+      ...row,
+      likes_count: row.likes_count ?? 0,
+      downs_count: hidden?.downs_count ?? 0,
+      grace_until: hidden?.grace_until ?? null,
+      username: '',
+      avatar_url: null,
+      my_vote: null,
+    };
+  });
 }
 
 function newPhotoId(): string {

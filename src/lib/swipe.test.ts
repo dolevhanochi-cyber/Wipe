@@ -1,16 +1,29 @@
-import { swipeDecision, swipeIntensity, swipeTiltDeg } from './swipe';
+import { rubberBandDx, swipeDecision, swipeIntensity, swipeTiltDeg } from './swipe';
 
 describe('physical swipe voting', () => {
   const width = 300;
 
-  test('right commits a like and left commits an unlike only past 35%', () => {
-    expect(swipeDecision(30, width)).toBeNull();
-    expect(swipeDecision(104, width)).toBeNull();
-    expect(swipeDecision(105, width)).toBe('like');
-    expect(swipeDecision(-105, width)).toBe('down');
-    expect(swipeIntensity(20, width)).toBe(0);
-    expect(swipeIntensity(105, width)).toBe(1);
-    expect(swipeTiltDeg(width, width, false)).toBe(14);
-    expect(swipeTiltDeg(150, width, true)).toBe(0);
+  test('a 36% touch swipe from the start commits, and 34% does not', () => {
+    expect(swipeDecision(0.36 * width, width)).toBe('like');
+    expect(swipeDecision(-0.36 * width, width)).toBe('down');
+    expect(swipeDecision(0.34 * width, width)).toBeNull();
+    expect(swipeDecision(-0.34 * width, width)).toBeNull();
+    expect(swipeIntensity(0.1 * width, width)).toBe(0);
+    expect(swipeIntensity(0.35 * width, width)).toBe(1);
+  });
+
+  test('tilt reaches about 4° at 10%, 8° at 22%, and 12° from 35%', () => {
+    expect(swipeTiltDeg(0.1 * width, width, false)).toBeCloseTo(3.43, 1);
+    expect(swipeTiltDeg(0.22 * width, width, false)).toBeCloseTo(7.54, 1);
+    expect(swipeTiltDeg(0.35 * width, width, false)).toBe(12);
+    expect(swipeTiltDeg(width, width, false)).toBe(12);
+    expect(swipeTiltDeg(0.35 * width, width, true)).toBe(0);
+  });
+
+  test('a left drag on a photo that cannot be wiped down stops at 8%', () => {
+    expect(rubberBandDx(-0.5 * width, width, false)).toBe(-0.08 * width);
+    expect(rubberBandDx(-0.02 * width, width, false)).toBe(-0.02 * width);
+    expect(rubberBandDx(0.4 * width, width, false)).toBe(0.4 * width);
+    expect(rubberBandDx(-0.5 * width, width, true)).toBe(-0.5 * width);
   });
 });

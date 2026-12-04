@@ -211,4 +211,51 @@ begin
 end;
 $$;
 
+reset role;
+
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"11111111-1111-4111-8111-111111111111"}',
+  true
+);
+set local role authenticated;
+
+insert into public.photos (owner_id, storage_path)
+values (
+  '11111111-1111-4111-8111-111111111111',
+  '11111111-1111-4111-8111-111111111111/gold.jpg'
+);
+
+reset role;
+
+update public.photos
+set stage = 'gold'
+where storage_path = '11111111-1111-4111-8111-111111111111/gold.jpg';
+
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"22222222-2222-4222-8222-222222222222"}',
+  true
+);
+set local role authenticated;
+
+do $$
+begin
+  begin
+    insert into public.votes (photo_id, user_id, value)
+    select id, '22222222-2222-4222-8222-222222222222', 'down'
+    from public.photos
+    where storage_path = '11111111-1111-4111-8111-111111111111/gold.jpg';
+    raise exception 'a wipe down on gold was accepted';
+  exception
+    when others then
+      if sqlerrm not like '%vote_down_closed%' then
+        raise;
+      end if;
+  end;
+end;
+$$;
+
 rollback;

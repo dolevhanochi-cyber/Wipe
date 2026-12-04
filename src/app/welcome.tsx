@@ -24,7 +24,7 @@ export default function WelcomeScreen() {
       <View style={styles.hero}>
         <Wordmark width={168} />
         <Image
-          source={require('@/assets/brand/mascot-dark.png')}
+          source={require('@/assets/brand/mascot.webp')}
           style={styles.mascot}
           contentFit="contain"
         />

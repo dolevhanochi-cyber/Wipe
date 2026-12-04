@@ -6,6 +6,10 @@
 -- grace deadline) is granted to anon or authenticated.
 -- Votes stay selectable only by the person who cast them.
 -- A voter may delete their own vote so the app can undo.
+-- Share locks stop a vote or a new photo from landing between the copy
+-- and the trigger swap. The closing recount repairs anything that still slipped.
+
+lock table public.photos, public.votes in share row exclusive mode;
 
 create table public.photo_private (
   photo_id uuid primary key references public.photos (id) on delete cascade,
@@ -220,6 +224,35 @@ create policy votes_delete_own
   using (user_id = (select auth.uid()));
 
 grant delete on table public.votes to authenticated;
+
+insert into public.photo_private (photo_id)
+select id
+from public.photos
+on conflict (photo_id) do nothing;
+
+update public.photos as photo
+set likes_count = tallies.likes
+from (
+  select
+    item.id,
+    coalesce(sum((vote.value = 'like')::integer), 0)::integer as likes
+  from public.photos as item
+  left join public.votes as vote on vote.photo_id = item.id
+  group by item.id
+) as tallies
+where photo.id = tallies.id;
+
+update public.photo_private as hidden
+set downs_count = tallies.downs
+from (
+  select
+    item.id,
+    coalesce(sum((vote.value = 'down')::integer), 0)::integer as downs
+  from public.photos as item
+  left join public.votes as vote on vote.photo_id = item.id
+  group by item.id
+) as tallies
+where hidden.photo_id = tallies.id;
 
 comment on table public.photo_private is
   'Wipe-down total and grace deadline. Selectable only by the photo owner.';

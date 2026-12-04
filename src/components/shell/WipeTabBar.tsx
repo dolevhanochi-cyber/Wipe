@@ -1,16 +1,17 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { NavIcon } from '@/components/shell/NavIcon';
 import { colors, ltrRow } from '@/constants/theme';
 
 const ORDER = ['index', 'search', 'leaderboard', 'profile'] as const;
 
-const ICONS: Record<(typeof ORDER)[number], { emoji: string; label: string; featured?: boolean }> =
+const ICONS: Record<(typeof ORDER)[number], { icon: 'home' | 'search' | 'board' | 'profile'; label: string }> =
   {
-    index: { emoji: '🏠', label: 'בית' },
-    search: { emoji: '🔍', label: 'חיפוש' },
-    leaderboard: { emoji: '🧻', label: 'לוחות מובילים', featured: true },
-    profile: { emoji: '👤', label: 'פרופיל' },
+    index: { icon: 'home', label: 'בית' },
+    search: { icon: 'search', label: 'חיפוש' },
+    leaderboard: { icon: 'board', label: 'לוחות מובילים' },
+    profile: { icon: 'profile', label: 'פרופיל' },
   };
 
 export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
@@ -44,7 +45,7 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
             style={styles.item}
           >
             <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
-              <Text style={[styles.emoji, meta.featured && styles.featured]}>{meta.emoji}</Text>
+              <NavIcon name={meta.icon} active={focused} />
             </View>
           </Pressable>
         );
@@ -76,11 +77,5 @@ const styles = StyleSheet.create({
   },
   iconWrapActive: {
     backgroundColor: colors.surfaceMuted,
-  },
-  emoji: {
-    fontSize: 24,
-  },
-  featured: {
-    fontSize: 30,
   },
 });

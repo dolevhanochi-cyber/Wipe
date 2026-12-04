@@ -5,7 +5,7 @@ export const colors = {
   elevated: '#1C2A40',
   text: '#F7F2E8',
   muted: '#A8B4C8',
-  faint: '#6A7686',
+  faint: '#A8B4C8',
   border: '#2C3D59',
   surfaceMuted: '#1C2A40',
   gold: '#FFC928',

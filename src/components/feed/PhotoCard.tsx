@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { colors, font, rtlText } from '@/constants/theme';
 import type { FeedPhoto } from '@/lib/feed';
@@ -13,11 +14,11 @@ import {
   stageBadge,
   type PhotoStage,
 } from '@/lib/photo-rules';
-import { swipeDecision, swipeIntensity, swipeTiltDeg } from '@/lib/swipe';
+import { rubberBandDx, swipeDecision, swipeIntensity, swipeTiltDeg } from '@/lib/swipe';
 import { canCastVote, type VoteValue } from '@/lib/votes';
 
-const upRoll = require('@/assets/brand/buttons/btn-up-dark.png');
-const downRoll = require('@/assets/brand/buttons/btn-down-dark.png');
+const upRoll = require('@/assets/brand/buttons/btn-up.webp');
+const downRoll = require('@/assets/brand/buttons/btn-down.webp');
 
 type Props = {
   photo: FeedPhoto;
@@ -26,7 +27,7 @@ type Props = {
   busy: boolean;
   ownerView: boolean;
   onVote: (value: VoteValue) => void;
-  onUndo: () => void;
+  onUndo: (previous: VoteValue | null) => void;
 };
 
 export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onUndo }: Props) {
@@ -43,9 +44,9 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
   const [dx, setDx] = useState(0);
   const [cardWidth, setCardWidth] = useState(320);
   const [undo, setUndo] = useState(false);
+  const [flyX, setFlyX] = useState(0);
+  const undoPrevious = useRef<VoteValue | null>(null);
   const reduced = prefersReducedMotion();
-  const originX = useRef(0);
-  const tracking = useRef(false);
   const dxRef = useRef(0);
   const widthRef = useRef(320);
   const crossed = useRef({ light: false, commit: false });
@@ -61,13 +62,12 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
     // eslint-disable-next-line react-hooks/refs -- gesture callbacks run after the press
     PanResponder.create({
       onMoveShouldSetPanResponder: (_, gesture) =>
-        Math.abs(gesture.dx) > 10 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
-      onPanResponderGrant: (event) => {
-        originX.current = event.nativeEvent.pageX;
+        Math.abs(gesture.dx) > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
+      onPanResponderGrant: () => {
         crossed.current = { light: false, commit: false };
       },
-      onPanResponderMove: (event) => {
-        const next = event.nativeEvent.pageX - originX.current;
+      onPanResponderMove: (_, gesture) => {
+        const next = gesture.dx;
         dxRef.current = next;
         setDx(next);
         const fraction = Math.abs(next) / widthRef.current;
@@ -81,7 +81,7 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
         }
         if (fraction < 0.1) crossed.current = { light: false, commit: false };
       },
-      onPanResponderRelease: () => finishDrag(),
+      onPanResponderRelease: (_, gesture) => finishDrag(gesture.dx),
       onPanResponderTerminate: () => {
         dxRef.current = 0;
         setDx(0);
@@ -89,8 +89,29 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
     }),
   ).current;
 
-  function finishDrag() {
-    const decision = swipeDecision(dxRef.current, widthRef.current);
+  function commitVote(value: VoteValue) {
+    if (busy) return;
+    const blocked = canCastVote({
+      voterId: viewerId ?? '',
+      ownerId: photo.owner_id,
+      stage: photo.stage,
+      value,
+    });
+    if (blocked) return;
+    undoPrevious.current = photo.my_vote;
+    onVote(value);
+    setUndo(true);
+  }
+
+  function finishDrag(gestureDx: number) {
+    const blockedLeft = !downAllowed && gestureDx < 0;
+    if (blockedLeft) {
+      buzz(false);
+      dxRef.current = 0;
+      setDx(0);
+      return;
+    }
+    const decision = swipeDecision(gestureDx, widthRef.current);
     const blocked =
       decision &&
       canCastVote({
@@ -100,16 +121,30 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
         value: decision,
       });
     if (decision && !blocked && !busy) {
-      onVote(decision);
-      setUndo(true);
+      const previous = photo.my_vote;
+      const travel = decision === 'like' ? widthRef.current : -widthRef.current;
+      if (!reduced) setFlyX(travel);
+      setTimeout(
+        () => {
+          setFlyX(0);
+          setDx(0);
+          undoPrevious.current = previous;
+          onVote(decision);
+          setUndo(true);
+        },
+        reduced ? 0 : 220,
+      );
+    } else {
+      setDx(0);
     }
     dxRef.current = 0;
-    setDx(0);
   }
 
-  const intensity = swipeIntensity(dx, cardWidth);
-  const direction = dx === 0 ? null : dx > 0 ? 'like' : 'down';
-  const tilt = swipeTiltDeg(dx, cardWidth, reduced);
+  const blockedLeft = !downAllowed && dx < 0;
+  const displayDx = flyX !== 0 ? flyX : rubberBandDx(dx, cardWidth, downAllowed);
+  const intensity = blockedLeft ? 0 : swipeIntensity(dx, cardWidth);
+  const direction = dx === 0 || blockedLeft ? null : dx > 0 ? 'like' : 'down';
+  const tilt = blockedLeft ? 0 : swipeTiltDeg(dx, cardWidth, reduced);
   const activeSize = reduced ? 72 : cardWidth * (0.1 + intensity * 0.22);
 
   return (
@@ -122,7 +157,9 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
       }}
       style={[
         styles.card,
-        !reduced && { transform: [{ translateX: dx * 0.35 }, { rotateZ: `${tilt}deg` }] },
+        !reduced && {
+          transform: [{ translateX: displayDx }, { rotateZ: `${tilt}deg` }],
+        },
       ]}
     >
       <View style={styles.header}>
@@ -139,38 +176,30 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
         style={styles.photoSlot}
         // eslint-disable-next-line react-hooks/refs -- pan handlers are attached, not read
         {...responder.panHandlers}
-        onPointerDown={(event) => {
-          const node = event.target as unknown as { setPointerCapture?: (id: number) => void };
-          node.setPointerCapture?.(event.nativeEvent.pointerId);
-          tracking.current = true;
-          originX.current = event.nativeEvent.pageX;
-          crossed.current = { light: false, commit: false };
-        }}
-        onPointerMove={(event) => {
-          if (!tracking.current) return;
-          const next = event.nativeEvent.pageX - originX.current;
-          if (Math.abs(next) < 8) return;
-          dxRef.current = next;
-          setDx(next);
-        }}
-        onPointerUp={() => {
-          tracking.current = false;
-          finishDrag();
-        }}
-        onPointerCancel={() => {
-          tracking.current = false;
-          dxRef.current = 0;
-          setDx(0);
-        }}
       >
-        {uri ? <Image source={{ uri }} style={styles.photo} contentFit="cover" /> : null}
-        <View style={styles.badgeOnPhoto}>
+        {uri ? (
+          <Image
+            pointerEvents="none"
+            source={{ uri }}
+            style={styles.photo}
+            contentFit="cover"
+          />
+        ) : null}
+        <View style={styles.badgeOnPhoto} pointerEvents="none">
           <StagePill stage={photo.stage} />
         </View>
         {intensity > 0 && direction ? (
-          <Text style={[styles.swipeLabel, direction === 'down' && styles.swipeLabelLeft]}>
+          <Text
+            pointerEvents="none"
+            style={[styles.swipeLabel, direction === 'down' && styles.swipeLabelLeft]}
+          >
             {direction === 'like' ? 'Wipe up' : 'Wipe down'}
           </Text>
+        ) : null}
+        {blockedLeft ? (
+          <View pointerEvents="none" style={styles.lock}>
+            <LockIcon />
+          </View>
         ) : null}
       </View>
       {remaining ? (
@@ -191,7 +220,7 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
             size={direction === 'down' && intensity > 0 ? Math.max(72, activeSize) : 72}
             selected={photo.my_vote === 'down'}
             disabled={busy}
-            onPress={() => onVote('down')}
+            onPress={() => commitVote('down')}
           />
         ) : (
           <View style={styles.rollSpacer} />
@@ -204,7 +233,7 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
             size={direction === 'like' && intensity > 0 ? Math.max(72, activeSize) : 72}
             selected={photo.my_vote === 'like'}
             disabled={busy}
-            onPress={() => onVote('like')}
+            onPress={() => commitVote('like')}
           />
         </View>
       </View>
@@ -232,8 +261,13 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
       {undo ? (
         <Pressable
           accessibilityRole="button"
-          onPress={onUndo}
-          style={styles.undo}
+          disabled={busy}
+          onPress={() => {
+            if (busy) return;
+            setUndo(false);
+            onUndo(undoPrevious.current);
+          }}
+          style={[styles.undo, busy && styles.disabled]}
           testID="vote-undo"
         >
           <Text style={styles.undoText}>ביטול ההצבעה</Text>
@@ -258,8 +292,7 @@ function StagePill({ stage }: { stage: PhotoStage }) {
         style={[
           styles.pillText,
           stage === 'new' && styles.pillTextNew,
-          stage === 'silver' && styles.pillTextSilver,
-          stage === 'gold' && styles.pillTextGold,
+          (stage === 'silver' || stage === 'gold' || stage === 'star') && styles.pillTextInk,
         ]}
       >
         {stageBadge(stage)}
@@ -293,8 +326,12 @@ function RollButton({
       style={({ pressed }) => [pressed && !disabled && styles.pressed, disabled && styles.disabled]}
     >
       <Image
+        pointerEvents="none"
         source={source}
-        style={{ width: size, height: size, borderRadius: size / 2 }}
+        style={[
+          { width: size, height: size, borderRadius: size / 2 },
+          selected && styles.rollSelected,
+        ]}
         contentFit="cover"
       />
     </Pressable>
@@ -313,6 +350,24 @@ function prefersReducedMotion(): boolean {
     typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+function LockIcon() {
+  return (
+    <Svg width={28} height={28} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M7 10V8a5 5 0 0 1 10 0v2"
+        stroke="#FFC928"
+        strokeWidth={1.6}
+        strokeLinecap="round"
+      />
+      <Path
+        d="M6 10h12v9a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-9z"
+        stroke="#FFC928"
+        strokeWidth={1.6}
+      />
+    </Svg>
   );
 }
 
@@ -368,6 +423,22 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
+    userSelect: 'none',
+  },
+  lock: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    opacity: 0.7,
+  },
+  rollSelected: {
+    borderWidth: 3,
+    borderColor: '#FFC928',
+    boxShadow: '0 0 0 4px rgba(255,201,40,0.55)',
   },
   badgeOnPhoto: {
     position: 'absolute',
@@ -394,7 +465,8 @@ const styles = StyleSheet.create({
     borderColor: colors.stage.goldOutline,
   },
   pillStar: {
-    backgroundColor: colors.stage.star,
+    backgroundColor: '#F7F2E8',
+    borderColor: '#F7F2E8',
   },
   pillText: {
     fontFamily: font.bold,
@@ -404,10 +476,7 @@ const styles = StyleSheet.create({
   pillTextNew: {
     color: colors.stage.newLabel,
   },
-  pillTextSilver: {
-    color: colors.ink,
-  },
-  pillTextGold: {
+  pillTextInk: {
     color: colors.ink,
   },
   swipeLabel: {

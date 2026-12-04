@@ -1,6 +1,8 @@
 import type { Href } from 'expo-router';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { NavIcon } from '@/components/shell/NavIcon';
 
 import { Wordmark } from '@/components/logo/Wordmark';
 import { colors, ltrRow } from '@/constants/theme';
@@ -11,13 +13,13 @@ export function TopBar() {
       <Wordmark width={92} />
       <View style={styles.actions}>
         <IconButton
-          emoji="➕"
+          icon="plus"
           label="העלאת תמונה"
           testID="topbar-upload"
           href={'/upload' as Href}
         />
         <IconButton
-          emoji="⭐"
+          icon="star"
           label="מועדפים"
           testID="topbar-favorites"
           href={'/favorites' as Href}
@@ -28,12 +30,12 @@ export function TopBar() {
 }
 
 function IconButton({
-  emoji,
+  icon,
   label,
   href,
   testID,
 }: {
-  emoji: string;
+  icon: 'plus' | 'star';
   label: string;
   href: Href;
   testID: string;
@@ -47,7 +49,7 @@ function IconButton({
       onPress={() => router.push(href)}
       style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
     >
-      <Text style={styles.emoji}>{emoji}</Text>
+      <NavIcon name={icon} />
     </Pressable>
   );
 }
