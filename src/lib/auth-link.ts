@@ -45,8 +45,15 @@ export function authCallbackErrorMessage(error: AuthCallbackError): string {
   return genericResetLinkMessage;
 }
 
+function authErrorSurface(pathname: string): boolean {
+  const path = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  return (
+    path === '/' || path === '/login' || path === '/welcome' || path.includes('reset-password')
+  );
+}
+
 export function resetLinkMessage(hash: string, search: string, pathname: string): string | null {
-  if (!pathname.includes('reset-password')) return null;
+  if (!authErrorSurface(pathname)) return null;
   const parsed = parseAuthCallbackError(hash, search);
   if (!parsed) return null;
   return authCallbackErrorMessage(parsed);

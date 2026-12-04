@@ -10,7 +10,7 @@ import { adminBadgeLabel } from '@/lib/admin';
 export default function ProfileScreen() {
   const { session, profile, preview, isAdmin, signOut } = useAuth();
   const username = profile?.username ?? (preview ? 'תצוגה מקדימה' : 'פרופיל');
-  const badge = adminBadgeLabel(isAdmin);
+  const badge = adminBadgeLabel(Boolean(profile?.is_admin));
 
   return (
     <View style={styles.screen}>

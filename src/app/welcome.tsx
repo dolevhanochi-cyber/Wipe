@@ -10,10 +10,10 @@ import { IosInstallHint } from '@/components/IosInstallHint';
 import { Wordmark } from '@/components/logo/Wordmark';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
-import { colors, font } from '@/constants/theme';
+import { colors, font, rtlText } from '@/constants/theme';
 
 export default function WelcomeScreen() {
-  const { configStatus, preview, enterPreview } = useAuth();
+  const { configStatus, preview, enterPreview, resetLinkError } = useAuth();
 
   useEffect(() => {
     if (preview) router.replace('/' as Href);
@@ -30,6 +30,11 @@ export default function WelcomeScreen() {
         />
         <Text style={styles.slogan}>Would you wipe?{'\n'}Do you like? If not – wipe.</Text>
       </View>
+      {resetLinkError ? (
+        <Text style={styles.linkError} testID="auth-link-error">
+          {resetLinkError}
+        </Text>
+      ) : null}
       <ConfigNotice />
       <Button
         label="הרשמה"
@@ -73,6 +78,14 @@ const styles = StyleSheet.create({
     width: 180,
     height: 180,
     marginTop: 8,
+  },
+  linkError: {
+    ...rtlText,
+    fontFamily: font.bold,
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.unlike,
+    marginBottom: 12,
   },
   slogan: {
     marginTop: 16,

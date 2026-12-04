@@ -13,10 +13,11 @@ export type ReportRow = {
   created_at: string;
 };
 
-export async function fetchIsAdmin(userId: string): Promise<boolean> {
+/** Caller only. The RPC is is_admin() with no user id argument. */
+export async function fetchIsAdmin(): Promise<boolean> {
   const supabase = getSupabase();
   if (!supabase) return false;
-  const { data, error } = await supabase.rpc('is_admin', { uid: userId });
+  const { data, error } = await supabase.rpc('is_admin');
   if (error) return false;
   return data === true;
 }
