@@ -1,8 +1,9 @@
+import { Asset } from 'expo-asset';
 import { Image } from 'expo-image';
 import { useEffect } from 'react';
-import { Image as NativeImage, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { overlayRoll, type OverlayFace, type OverlaySide } from '@/lib/swipe';
+import { OVERLAY_FULL_WIDTH, overlayRoll, type OverlayFace, type OverlaySide } from '@/lib/swipe';
 
 const faces: Record<OverlaySide, Record<OverlayFace, number>> = {
   like: {
@@ -25,9 +26,17 @@ let warmed = false;
 export function preloadOverlayRolls(): void {
   if (warmed) return;
   warmed = true;
-  for (const source of sources) {
-    const resolved = NativeImage.resolveAssetSource(source);
-    if (resolved?.uri) void Image.prefetch(resolved.uri);
+  try {
+    for (const source of sources) {
+      try {
+        const uri = Asset.fromModule(source).uri;
+        if (uri) void Image.prefetch(uri).catch(() => undefined);
+      } catch {
+        // One missing face must not stop the others, or the feed.
+      }
+    }
+  } catch {
+    // react-native-web has no Image.resolveAssetSource. Preload must never throw.
   }
 }
 
@@ -43,19 +52,28 @@ export function OverlayRoll({
   reducedMotion: boolean;
 }) {
   useEffect(() => {
-    preloadOverlayRolls();
+    try {
+      preloadOverlayRolls();
+    } catch {
+      // The feed still renders if a roll cannot be decoded.
+    }
   }, []);
 
   const roll = overlayRoll(dx, cardWidth, downAllowed, reducedMotion);
   if (!roll) return null;
-  const size = cardWidth * roll.widthFraction;
+  const full = Math.max(cardWidth, 0) * OVERLAY_FULL_WIDTH;
 
   return (
     <View pointerEvents="none" style={styles.wrap}>
       <Image
         pointerEvents="none"
         source={faces[roll.side][roll.face]}
-        style={{ width: size, height: size, opacity: roll.opacity }}
+        style={{
+          width: full,
+          height: full,
+          opacity: roll.opacity,
+          transform: [{ scale: roll.scale }],
+        }}
         contentFit="contain"
         transition={reducedMotion ? 0 : 110}
         accessibilityElementsHidden
