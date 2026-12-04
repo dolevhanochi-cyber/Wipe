@@ -105,6 +105,7 @@ SQL lives in `supabase/migrations` and is **not** applied by this repository. Ap
 8. `supabase/migrations/20261204160000_username_dots.sql`
 9. `supabase/migrations/20261204170000_username_case.sql`
 10. `supabase/migrations/20261204170100_admins.sql`
+11. `supabase/migrations/20261204170200_reports.sql`
 
 Either paste each file into the SQL editor (https://supabase.com/dashboard/project/zzrmqcyciiucdwgyehfn/sql/new) or, with the Supabase CLI logged in:
 
@@ -131,7 +132,7 @@ Later migrations add photos and votes. Apply them in filename order after the pr
 
 A later job can promote stages (100 likes to silver, 300 to gold, 1000 to star) and open a 2 hour grace when wipe downs pass likes and there are at least 20. That job is not in these files.
 
-`20261204170000_username_case.sql` keeps the typed username and the case-insensitive unique index. It does not rename existing rows. `20261204170100_admins.sql` adds `public.admins` with no policies and `public.is_admin()`. Insert an admin row from the dashboard. The migration does not seed one.
+`20261204170000_username_case.sql` keeps the typed username and the case-insensitive unique index. It does not rename existing rows. `20261204170100_admins.sql` adds `public.admins` with no policies and `public.is_admin()`. Insert an admin row from the dashboard. The migration does not seed one. `20261204170200_reports.sql` adds `public.reports`. A signed-in user can insert a report only as themselves. Only an admin can read or update reports. `is_admin(uid)` stays read-only, and the file drops any policy on `public.admins`, so a user cannot grant themselves the role. The app calls that function. There is no admin column on `profiles`.
 
 ## Cloudflare Pages
 

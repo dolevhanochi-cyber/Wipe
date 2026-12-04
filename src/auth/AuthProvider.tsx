@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { Platform } from 'react-native';
 
+import { fetchIsAdmin } from '@/lib/admin';
 import { resetLinkMessage } from '@/lib/auth-link';
 import {
   getSupabaseConfigStatus,
@@ -33,6 +34,8 @@ type AuthContextValue = {
   isAuthed: boolean;
   isRecovery: boolean;
   needsAvatar: boolean;
+  isAdmin: boolean;
+  adminKnown: boolean;
   resetLinkError: string | null;
   dismissResetLinkError: () => void;
   enterPreview: () => void;
@@ -112,7 +115,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
   const [needsAvatar, setNeedsAvatar] = useState(false);
+  const [adminFor, setAdminFor] = useState<string | null>(null);
+  const [adminFlag, setAdminFlag] = useState(false);
   const userId = access === 'recovery' ? null : (session?.user.id ?? null);
+  const isAdmin = userId !== null && adminFor === userId && adminFlag;
+  const adminKnown = userId === null || adminFor === userId;
   const profile = userId !== null && profileUserId === userId ? loadedProfile : null;
 
   useEffect(() => {
@@ -176,6 +183,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!active) return;
       setLoadedProfile(next);
       setProfileUserId(userId);
+    });
+    fetchIsAdmin(userId).then((next) => {
+      if (!active) return;
+      setAdminFlag(next);
+      setAdminFor(userId);
     });
     return () => {
       active = false;
@@ -242,6 +254,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthed: access === 'signed-in' || preview,
       isRecovery: access === 'recovery',
       needsAvatar,
+      isAdmin,
+      adminKnown,
       resetLinkError,
       dismissResetLinkError,
       enterPreview,
@@ -259,6 +273,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       preview,
       needsAvatar,
+      isAdmin,
+      adminKnown,
       resetLinkError,
       dismissResetLinkError,
       enterPreview,
