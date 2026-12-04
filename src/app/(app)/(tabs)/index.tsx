@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { preloadOverlayRolls } from '@/components/feed/OverlayRoll';
 import { PhotoCard } from '@/components/feed/PhotoCard';
 import { Button } from '@/components/ui/Button';
 import { colors, font, rtlText } from '@/constants/theme';
@@ -72,6 +73,10 @@ export default function HomeScreen() {
       }),
     [refresh],
   );
+
+  useEffect(() => {
+    preloadOverlayRolls();
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 30000);

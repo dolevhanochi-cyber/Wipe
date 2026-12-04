@@ -40,3 +40,73 @@ export function swipeTiltDeg(dx: number, cardWidth: number, reducedMotion: boole
   const span = SWIPE_COMMIT * cardWidth;
   return Math.max(-1, Math.min(1, dx / span)) * SWIPE_MAX_TILT_DEG;
 }
+
+export const OVERLAY_FULL_WIDTH = 0.62;
+const OVERLAY_FACE_MEDIUM = 0.2;
+
+export type OverlayFace = 'mild' | 'medium' | 'full';
+export type OverlaySide = 'like' | 'down';
+
+export type OverlayRoll = {
+  side: OverlaySide;
+  face: OverlayFace;
+  t: number;
+  scale: number;
+  opacity: number;
+  /** Share of the card width. Full strength is 62%. */
+  widthFraction: number;
+};
+
+function clamp01(value: number): number {
+  return Math.max(0, Math.min(1, value));
+}
+
+/** t = clamp01((|dx|/w - 0.10) / 0.25). Same curve as the card reaction. */
+export function overlayT(dx: number, cardWidth: number): number {
+  if (cardWidth <= 0) return 0;
+  const fraction = Math.abs(dx) / cardWidth;
+  return clamp01((fraction - SWIPE_REACT_START) / (SWIPE_COMMIT - SWIPE_REACT_START));
+}
+
+export function overlayScale(t: number, reducedMotion: boolean): number {
+  if (reducedMotion) return 1;
+  return 0.4 + 0.6 * clamp01(t);
+}
+
+export function overlayOpacity(t: number, reducedMotion: boolean): number {
+  if (reducedMotion) return t >= 1 ? 1 : 0;
+  return clamp01(clamp01(t) / 0.4);
+}
+
+export function overlayFace(dx: number, cardWidth: number, reducedMotion: boolean): OverlayFace {
+  if (reducedMotion) return 'full';
+  const fraction = cardWidth <= 0 ? 0 : Math.abs(dx) / cardWidth;
+  if (fraction >= SWIPE_COMMIT) return 'full';
+  if (fraction >= OVERLAY_FACE_MEDIUM) return 'medium';
+  return 'mild';
+}
+
+/**
+ * The roll on the photo. Null on a blocked left drag, and while it has faded out.
+ * Reduced motion skips the grow and shows only the full face from the commit line.
+ */
+export function overlayRoll(
+  dx: number,
+  cardWidth: number,
+  downAllowed: boolean,
+  reducedMotion: boolean,
+): OverlayRoll | null {
+  if (!downAllowed && dx < 0) return null;
+  const t = overlayT(dx, cardWidth);
+  const opacity = overlayOpacity(t, reducedMotion);
+  if (opacity <= 0) return null;
+  const scale = overlayScale(t, reducedMotion);
+  return {
+    side: dx >= 0 ? 'like' : 'down',
+    face: overlayFace(dx, cardWidth, reducedMotion),
+    t,
+    scale,
+    opacity,
+    widthFraction: OVERLAY_FULL_WIDTH * scale,
+  };
+}

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { OverlayRoll } from '@/components/feed/OverlayRoll';
 import { colors, font, rtlText } from '@/constants/theme';
 import type { FeedPhoto } from '@/lib/feed';
 import { photoUrl } from '@/lib/feed';
@@ -227,6 +228,12 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
         {uri ? (
           <Image pointerEvents="none" source={{ uri }} style={styles.photo} contentFit="cover" />
         ) : null}
+        <OverlayRoll
+          dx={dx}
+          cardWidth={cardWidth}
+          downAllowed={downAllowed && voting}
+          reducedMotion={reduced}
+        />
         <View style={styles.badgeOnPhoto} pointerEvents="none">
           <StagePill stage={photo.stage} />
         </View>
