@@ -1,5 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -12,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { preloadOverlayRolls } from '@/components/feed/OverlayRoll';
+import { HomeHeader, type HomeTab } from '@/components/home/HomeHeader';
 import { PhotoCard } from '@/components/feed/PhotoCard';
 import { Button } from '@/components/ui/Button';
 import { colors, font, rtlText } from '@/constants/theme';
@@ -23,6 +25,7 @@ import { FEED_TAB_ICON, FEED_TAB_PADDING, photoDetailVisibility } from '@/lib/ph
 import type { VoteValue } from '@/lib/votes';
 
 export default function HomeScreen() {
+  const { t } = useTranslation();
   const { session, preview } = useAuth();
   const userId = session?.user.id ?? null;
   const [photos, setPhotos] = useState<FeedPhoto[]>([]);
@@ -31,6 +34,7 @@ export default function HomeScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [homeTab, setHomeTab] = useState<HomeTab>('public');
   const insets = useSafeAreaInsets();
   const tabBarHeight = FEED_TAB_PADDING + FEED_TAB_ICON + Math.max(insets.bottom, FEED_TAB_PADDING);
   const configured = getSupabaseConfigStatus() === 'ready';
@@ -57,7 +61,7 @@ export default function HomeScreen() {
         })
         .catch(() => {
           if (!active) return;
-          setError('לא הצלחנו לטעון את הפיד. נסו שוב.');
+          setError(t('home.feed_error'));
           setLoaded(true);
         });
       return () => {
@@ -69,7 +73,7 @@ export default function HomeScreen() {
   useEffect(
     () =>
       subscribePhotoRefresh(() => {
-        void refresh().catch(() => setError('לא הצלחנו לטעון את הפיד. נסו שוב.'));
+        void refresh().catch(() => setError(t('home.feed_error')));
       }),
     [refresh],
   );
@@ -88,7 +92,7 @@ export default function HomeScreen() {
     try {
       await refresh();
     } catch {
-      setError('לא הצלחנו לטעון את הפיד. נסו שוב.');
+      setError(t('home.feed_error'));
     } finally {
       setRefreshing(false);
     }
@@ -102,7 +106,7 @@ export default function HomeScreen() {
       const updated = await castVote(photo, value, userId);
       setPhotos((current) => current.map((item) => (item.id === updated.id ? updated : item)));
     } catch (voteError) {
-      setError(voteError instanceof Error ? voteError.message : 'לא הצלחנו לשמור את ההצבעה.');
+      setError(voteError instanceof Error ? voteError.message : t('err.vote_save'));
     } finally {
       setBusyId(null);
     }
@@ -117,14 +121,12 @@ export default function HomeScreen() {
       {!configured ? (
         <Text style={styles.note}>{configMessage(getSupabaseConfigStatus())}</Text>
       ) : null}
-      {preview && !userId ? (
-        <Text style={styles.note}>הפיד יופיע אחרי שמתחברים עם חשבון אמיתי.</Text>
-      ) : null}
+      {preview && !userId ? <Text style={styles.note}>{t('home.sign_in_feed')}</Text> : null}
       {error ? (
         <View style={styles.feedError}>
           <Text style={[styles.note, styles.noteFlush]}>{error}</Text>
           <Button
-            label="נסו שוב"
+            label={t('common.retry')}
             variant="secondary"
             onPress={() => void onRefresh()}
             testID="feed-retry"
@@ -132,39 +134,48 @@ export default function HomeScreen() {
         </View>
       ) : null}
       {!loaded && userId ? <ActivityIndicator color={colors.text} style={styles.spinner} /> : null}
-      {loaded && configured && userId && visiblePhotos.length === 0 && !error ? (
-        <Text style={styles.empty}>עדיין אין תמונות בפיד.</Text>
+      {userId ? (
+        <HomeHeader photos={photos} viewerId={userId} tab={homeTab} onTab={setHomeTab} />
       ) : null}
-      {visiblePhotos.map((photo) => (
-        <PhotoCard
-          key={photo.id}
-          photo={photo}
-          viewerId={userId}
-          nowMs={nowMs}
-          busy={busyId === photo.id}
-          ownerView={photoDetailVisibility(userId, photo.owner_id).showDowns}
-          onVote={(value) => void onVote(photo, value)}
-          onUndo={(previous) => {
-            if (!userId || busyId || !feedCardAcceptsVote(userId, photo.owner_id)) return;
-            setBusyId(photo.id);
-            const request = previous ? castVote(photo, previous, userId) : clearVote(photo, userId);
-            request
-              .then((updated) => {
-                setPhotos((current) =>
-                  current.map((item) => (item.id === updated.id ? updated : item)),
-                );
-              })
-              .catch((undoError) => {
-                setError(
-                  undoError instanceof Error
-                    ? undoError.message
-                    : 'לא הצלחנו לבטל את ההצבעה. נסו שוב.',
-                );
-              })
-              .finally(() => setBusyId(null));
-          }}
-        />
-      ))}
+      {homeTab !== 'public' ? <Text style={styles.empty}>{t('home.coming_soon')}</Text> : null}
+      {homeTab === 'public' &&
+      loaded &&
+      configured &&
+      userId &&
+      visiblePhotos.length === 0 &&
+      !error ? (
+        <Text style={styles.empty}>{t('home.empty_feed_title')}</Text>
+      ) : null}
+      {homeTab === 'public'
+        ? visiblePhotos.map((photo) => (
+            <PhotoCard
+              key={photo.id}
+              photo={photo}
+              viewerId={userId}
+              nowMs={nowMs}
+              busy={busyId === photo.id}
+              ownerView={photoDetailVisibility(userId, photo.owner_id).showDowns}
+              onVote={(value) => void onVote(photo, value)}
+              onUndo={(previous) => {
+                if (!userId || busyId || !feedCardAcceptsVote(userId, photo.owner_id)) return;
+                setBusyId(photo.id);
+                const request = previous
+                  ? castVote(photo, previous, userId)
+                  : clearVote(photo, userId);
+                request
+                  .then((updated) => {
+                    setPhotos((current) =>
+                      current.map((item) => (item.id === updated.id ? updated : item)),
+                    );
+                  })
+                  .catch((undoError) => {
+                    setError(undoError instanceof Error ? undoError.message : t('err.vote_undo'));
+                  })
+                  .finally(() => setBusyId(null));
+              }}
+            />
+          ))
+        : null}
     </ScrollView>
   );
 }

@@ -1,5 +1,6 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
+import { t } from '@/i18n';
 import { PHOTO_MAX_BYTES, PHOTO_MAX_EDGE, resizeToMaxEdge } from '@/lib/photo-rules';
 
 export class PhotoPrepareError extends Error {
@@ -34,7 +35,7 @@ export async function preparePhotoJpeg(uri: string): Promise<{ uri: string; byte
     bytes = await readBytes(saved.uri);
   }
   if (bytes.byteLength > PHOTO_MAX_BYTES) {
-    throw new PhotoPrepareError('התמונה גדולה מדי. בחרו תמונה קטנה יותר.');
+    throw new PhotoPrepareError(t('err.photo_smaller'));
   }
   return { uri: saved.uri, bytes };
 }

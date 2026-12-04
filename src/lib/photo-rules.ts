@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 export type PhotoStage = 'new' | 'silver' | 'gold' | 'star';
 
 export const PHOTO_MAX_EDGE = 1600;
@@ -12,13 +14,6 @@ export const STAGE_RULES = {
   graceHours: 2,
   graceMinDowns: 20,
 } as const;
-
-const STAGE_BADGE: Record<PhotoStage, string> = {
-  new: 'חדשה',
-  silver: 'כסף',
-  gold: 'זהב',
-  star: 'כוכב',
-};
 
 /** Public photo columns. Likes stay here. Downs and grace do not. */
 export const PUBLIC_PHOTO_FIELDS = [
@@ -46,7 +41,7 @@ export function photoDetailVisibility(viewerId: string | null, ownerId: string) 
 }
 
 export function stageBadge(stage: PhotoStage): string {
-  return STAGE_BADGE[stage];
+  return t(`stage.${stage}`);
 }
 
 export function resizeToMaxEdge(
@@ -71,13 +66,7 @@ export function likesUntilGoal(stage: PhotoStage, likes: number): number | null 
   return null;
 }
 
-const NEXT_STAGE_LABEL: Record<Exclude<PhotoStage, 'star'>, string> = {
-  new: 'לכסף',
-  silver: 'לזהב',
-  gold: 'לכוכב',
-};
-
-/** Hebrew line for likes still needed. Star, and a goal already met, return null. */
+/** Likes still needed. Star, and a goal already met, return null. */
 export function missingToNextLabel(stage: PhotoStage, likes: number): string | null {
   if (stage === 'star') return null;
   const safeLikes = Math.max(0, likes);
@@ -89,7 +78,13 @@ export function missingToNextLabel(stage: PhotoStage, likes: number): string | n
         : STAGE_RULES.starLikeGoal;
   const missing = target - safeLikes;
   if (missing <= 0) return null;
-  return `חסרים \u2066${missing}\u2069 ${NEXT_STAGE_LABEL[stage]}`;
+  const key =
+    stage === 'new'
+      ? 'card.owner_missing_silver'
+      : stage === 'silver'
+        ? 'card.owner_missing_gold'
+        : 'card.owner_missing_star';
+  return t(key, { n: `\u2066${missing}\u2069` });
 }
 
 export const FEED_TOP_BAR = 56;
@@ -142,19 +137,21 @@ export function deletionDeadline(photo: {
 export function formatRemaining(deadlineIso: string, nowMs: number): string | null {
   const ms = new Date(deadlineIso).getTime() - nowMs;
   if (!Number.isFinite(ms)) return null;
-  if (ms <= 0) return 'הזמן נגמר';
+  if (ms <= 0) return t('time.up');
   const minutes = Math.ceil(ms / 60000);
   if (minutes < 60) {
-    return minutes === 1 ? 'נשארה דקה' : `נשארו ${minutes} דקות`;
+    return minutes === 1 ? t('time.minute_left') : t('time.minutes_left', { count: minutes });
   }
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   if (hours < 48) {
-    if (rest === 0) return hours === 1 ? 'נשארה שעה' : `נשארו ${hours} שעות`;
-    return `נשארו ${hours} שע׳ ו-${rest} דק׳`;
+    if (rest === 0) {
+      return hours === 1 ? t('time.hour_left') : t('time.hours_left', { count: hours });
+    }
+    return t('time.hours_minutes_left', { hours, minutes: rest });
   }
   const days = Math.ceil(hours / 24);
-  return days === 1 ? 'נשאר יום' : `נשארו ${days} ימים`;
+  return days === 1 ? t('time.day_left') : t('time.days_left', { count: days });
 }
 
 export function mixFeed<T extends { id: string; created_at: string }>(

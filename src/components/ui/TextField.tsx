@@ -1,4 +1,5 @@
 import { forwardRef, useState, type ComponentRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, font, rtlText } from '@/constants/theme';
@@ -62,8 +63,9 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
 });
 
 export function FormErrorSummary({ visible }: { visible: boolean }) {
+  const { t } = useTranslation();
   if (!visible) return null;
-  return <Text style={styles.summary}>יש שגיאות בטופס, בדקו את השדות</Text>;
+  return <Text style={styles.summary}>{t('err.form_errors')}</Text>;
 }
 
 const styles = StyleSheet.create({

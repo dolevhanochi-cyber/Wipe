@@ -16,12 +16,12 @@ The two roll buttons under the photo stay as a **tap fallback** (accessibility, 
 
 The card and the matching roll react while the finger is down. Intensity follows horizontal displacement as a fraction of the **card width** (`dx / cardWidth`).
 
-| Zone | Displacement | What happens |
-|---|---|---|
-| Dead / cancel | \|dx\| < 10% | No vote yet. Both rolls at rest. If the user had started a drag and comes back into this zone, the reaction eases off. Releasing here **cancels**. |
-| Light reaction | 10–22% | The matching roll starts to react: a small smile+wink (right) or a slight disgusted face (left). Soft glow. Card tilts a little (~4°). A faint "Wipe up" / "Wipe down" label appears on the photo. |
-| Medium reaction | 22–35% | Intensity scales **linearly** with distance. The roll grows, the glow strengthens, the face reads clearly, the card tilts more (~8°). Label is solid. |
-| Commit zone | ≥ 35% | Full reaction: biggest roll, strong glow, fullest face (like: broad smile + wink; unlike: full disgusted face). Card tilt 12° (max). Bold label. **Releasing here commits** the vote. Dragging farther can keep the same full state (clamp at 100% visual intensity). |
+| Zone            | Displacement | What happens                                                                                                                                                                                                                                                          |
+| --------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dead / cancel   | \|dx\| < 10% | No vote yet. Both rolls at rest. If the user had started a drag and comes back into this zone, the reaction eases off. Releasing here **cancels**.                                                                                                                    |
+| Light reaction  | 10–22%       | The matching roll starts to react: a small smile+wink (right) or a slight disgusted face (left). Soft glow. Card tilts a little (~4°). A faint "Wipe up" / "Wipe down" label appears on the photo.                                                                    |
+| Medium reaction | 22–35%       | Intensity scales **linearly** with distance. The roll grows, the glow strengthens, the face reads clearly, the card tilts more (~8°). Label is solid.                                                                                                                 |
+| Commit zone     | ≥ 35%        | Full reaction: biggest roll, strong glow, fullest face (like: broad smile + wink; unlike: full disgusted face). Card tilt 12° (max). Bold label. **Releasing here commits** the vote. Dragging farther can keep the same full state (clamp at 100% visual intensity). |
 
 Suggested constants (easy to tune):
 
@@ -55,9 +55,10 @@ In the feed card, the **up (like) roll sits on the RIGHT** and the **down (unlik
 
 Tap fallback is the same: tap the right-hand gold/winking roll to like, tap the left-hand gray/disgusted roll to unlike.
 
-
 ## Gold and star photos: swipe left (no wipe down)
+
 Gold (and star) photos can't get a wipe down, and the down roll is not shown under them.
+
 - Dragging left gives rubber-band resistance: the card moves at most ~8% of its width and does not tilt.
 - No "Wipe down" label and no roll reaction. A small gold lock icon (#FFC928) appears faintly in the middle of the photo, with no text.
 - On release the card springs back to center, and no vote is sent. A light haptic if available.

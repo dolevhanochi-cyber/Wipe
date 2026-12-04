@@ -1,85 +1,53 @@
 import type { Href } from 'expo-router';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { NavIcon } from '@/components/shell/NavIcon';
-
 import { Wordmark } from '@/components/logo/Wordmark';
-import { colors, ltrRow } from '@/constants/theme';
+import { NavIcon } from '@/components/shell/NavIcon';
+import { colors } from '@/constants/theme';
 
 export function TopBar() {
+  const { t } = useTranslation();
+
   return (
     <View style={styles.bar}>
       <Wordmark width={92} />
-      <View style={styles.actions}>
-        <IconButton
-          icon="plus"
-          label="העלאת תמונה"
-          testID="topbar-upload"
-          href={'/upload' as Href}
-        />
-        <IconButton
-          icon="star"
-          label="מועדפים"
-          testID="topbar-favorites"
-          href={'/favorites' as Href}
-        />
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('nav.aria_upload')}
+        testID="topbar-upload"
+        onPress={() => router.push('/upload' as Href)}
+        style={({ pressed }) => [styles.plus, pressed && styles.pressed]}
+      >
+        <NavIcon name="plus" color={colors.ink} size={26} />
+      </Pressable>
     </View>
-  );
-}
-
-function IconButton({
-  icon,
-  label,
-  href,
-  testID,
-}: {
-  icon: 'plus' | 'star';
-  label: string;
-  href: Href;
-  testID: string;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={6}
-      testID={testID}
-      onPress={() => router.push(href)}
-      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-    >
-      <NavIcon name={icon} />
-    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   bar: {
-    ...ltrRow,
+    direction: 'ltr',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     height: 56,
     paddingHorizontal: 16,
     backgroundColor: colors.background,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
-  actions: {
-    ...ltrRow,
-    alignItems: 'center',
-    gap: 4,
-  },
-  iconButton: {
-    width: 40,
-    height: 40,
+  plus: {
+    width: 48,
+    height: 48,
+    minWidth: 48,
+    minHeight: 48,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.gold,
+    boxShadow: '0 8px 22px rgba(255,201,40,0.28)',
   },
   pressed: {
-    opacity: 0.55,
-  },
-  emoji: {
-    fontSize: 24,
+    transform: [{ scale: 0.96 }],
   },
 });

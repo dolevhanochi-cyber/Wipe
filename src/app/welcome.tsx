@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import type { Href } from 'expo-router';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -13,6 +14,7 @@ import { Screen } from '@/components/ui/Screen';
 import { colors, font, rtlText } from '@/constants/theme';
 
 export default function WelcomeScreen() {
+  const { t } = useTranslation();
   const { configStatus, preview, enterPreview, resetLinkError } = useAuth();
 
   useEffect(() => {
@@ -37,13 +39,13 @@ export default function WelcomeScreen() {
       ) : null}
       <ConfigNotice />
       <Button
-        label="הרשמה"
+        label={t('splash.signup')}
         testID="welcome-signup"
         onPress={() => router.push('/sign-up' as Href)}
       />
       <View style={styles.gap} />
       <Button
-        label="כניסה"
+        label={t('splash.login')}
         variant="secondary"
         testID="welcome-login"
         onPress={() => router.push('/login' as Href)}
@@ -55,7 +57,7 @@ export default function WelcomeScreen() {
           onPress={enterPreview}
           style={styles.preview}
         >
-          <Text style={styles.previewText}>תצוגה מקדימה של הממשק</Text>
+          <Text style={styles.previewText}>{t('err.preview_ui')}</Text>
         </Pressable>
       ) : null}
       <IosInstallHint />

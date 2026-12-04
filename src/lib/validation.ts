@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 export const USERNAME_MIN = 3;
 export const USERNAME_MAX = 20;
 
@@ -7,8 +9,7 @@ export const USERNAME_MAX = 20;
 const USERNAME_CHAR = /^[A-Za-z0-9_\u05D0-\u05EA]$/u;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export const usernameCharsetMessage =
-  'שם המשתמש יכול להכיל אותיות בעברית או באנגלית, מספרים, קו תחתון ונקודה';
+export const usernameCharsetMessage = t('err.username_charset');
 
 export type SignUpInput = {
   username: string;
@@ -39,12 +40,12 @@ export function usernamesEqual(a: string, b: string): boolean {
 
 export function validateUsername(value: string): string | null {
   const username = value.trim();
-  if (!username) return 'יש להזין שם משתמש';
-  if (username.length < USERNAME_MIN) return 'שם המשתמש חייב להכיל לפחות 3 תווים';
-  if (username.length > USERNAME_MAX) return 'שם המשתמש יכול להכיל עד 20 תווים';
-  if (username.startsWith('.')) return 'שם המשתמש לא יכול להתחיל בנקודה';
-  if (username.endsWith('.')) return 'שם המשתמש לא יכול להסתיים בנקודה';
-  if (username.includes('..')) return 'שם המשתמש לא יכול להכיל שתי נקודות ברצף';
+  if (!username) return t('err.username_required');
+  if (username.length < USERNAME_MIN) return t('err.username_short');
+  if (username.length > USERNAME_MAX) return t('err.username_long');
+  if (username.startsWith('.')) return t('err.username_dot_start');
+  if (username.endsWith('.')) return t('err.username_dot_end');
+  if (username.includes('..')) return t('err.username_dots');
   for (const character of username) {
     if (character !== '.' && !USERNAME_CHAR.test(character)) return usernameCharsetMessage;
   }
@@ -61,20 +62,20 @@ export function firstInvalidSignUpField(
 
 export function validateEmail(value: string): string | null {
   const email = value.trim();
-  if (!email) return 'יש להזין אימייל';
-  if (!EMAIL_PATTERN.test(email)) return 'האימייל אינו תקין';
+  if (!email) return t('err.email_required');
+  if (!EMAIL_PATTERN.test(email)) return t('err.email_invalid');
   return null;
 }
 
 export function validatePassword(value: string): string | null {
-  if (!value) return 'יש להזין סיסמה';
-  if (value.length < 8) return 'הסיסמה חייבת להכיל לפחות 8 תווים';
+  if (!value) return t('err.password_required');
+  if (value.length < 8) return t('err.password_short');
   return null;
 }
 
 export function validatePasswordConfirm(password: string, confirm: string): string | null {
-  if (!confirm) return 'יש לאמת את הסיסמה';
-  if (password !== confirm) return 'הסיסמאות אינן תואמות';
+  if (!confirm) return t('err.password_confirm_required');
+  if (password !== confirm) return t('err.password_mismatch');
   return null;
 }
 
@@ -95,7 +96,7 @@ export function validateLogin(input: { email: string; password: string }): Login
   const errors: LoginErrors = {};
   const email = validateEmail(input.email);
   if (email) errors.email = email;
-  if (!input.password) errors.password = 'יש להזין סיסמה';
+  if (!input.password) errors.password = t('err.password_required');
   return errors;
 }
 

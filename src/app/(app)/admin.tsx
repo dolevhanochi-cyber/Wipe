@@ -1,5 +1,6 @@
 import { Redirect } from 'expo-router';
 import type { Href } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -8,13 +9,14 @@ import { BackLink } from '@/components/ui/BackLink';
 import { colors, font, rtlText } from '@/constants/theme';
 import { adminScreenGate, loadReports, type ReportRow } from '@/lib/admin';
 
-const STATUS_LABEL: Record<ReportRow['status'], string> = {
-  open: 'פתוח',
-  reviewed: 'נבדק',
-  dismissed: 'נדחה',
+const STATUS_KEY: Record<ReportRow['status'], string> = {
+  open: 'err.admin_open',
+  reviewed: 'err.admin_reviewed',
+  dismissed: 'err.admin_dismissed',
 };
 
 export default function AdminScreen() {
+  const { t } = useTranslation();
   const { isAuthed, isAdmin, adminKnown } = useAuth();
   const gate = adminScreenGate({ signedIn: isAuthed, adminKnown, isAdmin });
   const [reports, setReports] = useState<ReportRow[] | null>(null);
@@ -30,7 +32,7 @@ export default function AdminScreen() {
       })
       .catch(() => {
         if (!active) return;
-        setError('לא הצלחנו לטעון את הדיווחים.');
+        setError(t('err.reports'));
         setReports([]);
       });
     return () => {
@@ -50,17 +52,17 @@ export default function AdminScreen() {
   return (
     <View style={styles.screen}>
       <BackLink href={'/profile' as Href} />
-      <Text style={styles.title}>דיווחים</Text>
+      <Text style={styles.title}>{t('screen.reports')}</Text>
       {error ? <Text style={styles.empty}>{error}</Text> : null}
       {!error && reports.length === 0 ? (
         <Text style={styles.empty} testID="admin-empty">
-          אין דיווחים כרגע
+          {t('err.admin_empty')}
         </Text>
       ) : null}
       {reports.map((report) => (
         <View key={report.id} style={styles.row}>
           <Text style={styles.reason}>{report.reason}</Text>
-          <Text style={styles.meta}>{STATUS_LABEL[report.status] ?? report.status}</Text>
+          <Text style={styles.meta}>{t(STATUS_KEY[report.status])}</Text>
         </View>
       ))}
     </View>

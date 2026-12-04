@@ -3,6 +3,9 @@ import '@/global.css';
 import { Heebo_400Regular } from '@expo-google-fonts/heebo/400Regular';
 import { Heebo_500Medium } from '@expo-google-fonts/heebo/500Medium';
 import { Heebo_700Bold } from '@expo-google-fonts/heebo/700Bold';
+import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular';
+import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
+import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
 import { SecularOne_400Regular } from '@expo-google-fonts/secular-one';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
@@ -10,10 +13,11 @@ import type { Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { I18nManager, Platform, StyleSheet, View } from 'react-native';
+import { I18nManager, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
+import { LocaleProvider, useLocale } from '@/components/i18n/LocaleProvider';
 import { colors } from '@/constants/theme';
 import { authGate } from '@/lib/auth-gate';
 
@@ -42,15 +46,20 @@ export default function RootLayout() {
     Heebo_500Medium,
     Heebo_700Bold,
     SecularOne_400Regular,
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
   });
 
   return (
     <GestureHandlerRootView style={styles.canvas}>
       <ThemeProvider value={navigationTheme}>
         <AuthProvider>
-          <View style={styles.frame}>
-            <RootNavigator fontsReady={fontsLoaded || Boolean(fontError)} />
-          </View>
+          <LocaleProvider>
+            <View style={styles.frame}>
+              <RootNavigator fontsReady={fontsLoaded || Boolean(fontError)} />
+            </View>
+          </LocaleProvider>
         </AuthProvider>
       </ThemeProvider>
     </GestureHandlerRootView>
@@ -59,18 +68,13 @@ export default function RootLayout() {
 
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const { ready, isAuthed, isRecovery, resetLinkError } = useAuth();
-  const appReady = fontsReady && ready;
+  const { ready: localeReady } = useLocale();
+  const appReady = fontsReady && ready && localeReady;
   const gate = authGate({
     signedIn: isAuthed,
     recovery: isRecovery,
     linkError: Boolean(resetLinkError),
   });
-
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    document.documentElement.lang = 'he';
-    document.documentElement.dir = 'rtl';
-  }, []);
 
   useEffect(() => {
     if (appReady) SplashScreen.hideAsync().catch(() => undefined);

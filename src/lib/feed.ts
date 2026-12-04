@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { feedPrivateIds, requirePrivateCounts, withFeedVisibility } from '@/lib/feed-visibility';
 import { mixFeed, PUBLIC_PHOTO_FIELDS, type PhotoStage } from '@/lib/photo-rules';
@@ -20,6 +21,8 @@ export type FeedPhoto = {
   username: string;
   avatar_url: string | null;
   my_vote: VoteValue | null;
+  /** Owner-only counts failed to load. Other cards in the feed stay up. */
+  privateUnavailable?: boolean;
 };
 
 type PhotoRow = Omit<FeedPhoto, 'username' | 'avatar_url' | 'my_vote'>;
@@ -67,23 +70,33 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
 
   const ownIds = feedPrivateIds(rows, userId);
   let ownPrivate = new Map<string, { downs_count: number; grace_until: string | null }>();
+  let privateFailed = false;
   if (ownIds.length > 0) {
     const { data: owned, error: privateError } = await supabase
       .from('photo_private')
       .select('photo_id, downs_count, grace_until')
       .in('photo_id', ownIds);
-    ownPrivate = requirePrivateCounts(
-      privateError,
-      (owned ?? []) as { photo_id: string; downs_count: number; grace_until: string | null }[],
-    );
+    try {
+      ownPrivate = requirePrivateCounts(
+        privateError,
+        (owned ?? []) as { photo_id: string; downs_count: number; grace_until: string | null }[],
+      );
+    } catch {
+      privateFailed = true;
+    }
   }
 
   return mixFeed(rows).map((row) => {
     const hidden = ownPrivate.get(row.id);
+    const visible = withFeedVisibility(userId, row, privateFailed ? undefined : hidden);
+    const owned = row.owner_id === userId;
     return {
       ...row,
-      ...withFeedVisibility(userId, row, hidden),
-      username: profiles.get(row.owner_id)?.username ?? 'משתמש',
+      ...visible,
+      downs_count: privateFailed && owned ? null : visible.downs_count,
+      grace_until: privateFailed && owned ? null : visible.grace_until,
+      privateUnavailable: privateFailed && owned,
+      username: profiles.get(row.owner_id)?.username ?? t('err.user_fallback'),
       avatar_url: profiles.get(row.owner_id)?.avatar_url ?? null,
       my_vote: mine.get(row.id) ?? null,
     };
@@ -111,9 +124,9 @@ export async function castVote(
     .upsert({ photo_id: photo.id, user_id: userId, value }, { onConflict: 'photo_id,user_id' });
   if (error) {
     const text = error.message.toLowerCase();
-    if (text.includes('vote_own_photo')) throw new Error('אי אפשר להצביע על תמונה של עצמך');
-    if (text.includes('vote_down_closed')) throw new Error('בתמונה הזו אפשר רק wipe up');
-    throw new Error('לא הצלחנו לשמור את ההצבעה. נסו שוב.');
+    if (text.includes('vote_own_photo')) throw new Error(t('err.vote_own'));
+    if (text.includes('vote_down_closed')) throw new Error(t('err.vote_down_closed'));
+    throw new Error(t('err.vote_save'));
   }
 
   const counts = applyCounters(photo.likes_count, photo.downs_count ?? 0, photo.my_vote, value);
@@ -133,7 +146,7 @@ export async function clearVote(photo: FeedPhoto, userId: string): Promise<FeedP
     .delete()
     .eq('photo_id', photo.id)
     .eq('user_id', userId);
-  if (error) throw new Error('לא הצלחנו לבטל את ההצבעה. נסו שוב.');
+  if (error) throw new Error(t('err.vote_undo'));
   const counts = applyCounters(photo.likes_count, photo.downs_count ?? 0, photo.my_vote, null);
   return {
     ...photo,
@@ -152,14 +165,14 @@ export async function uploadPhoto(input: {
   if (!supabase) throw new Error(configMessage(getSupabaseConfigStatus()));
 
   const caption = input.caption.trim();
-  if (caption.length > 200) throw new Error('הכיתוב יכול להכיל עד 200 תווים');
+  if (caption.length > 200) throw new Error(t('err.caption_long'));
 
   let prepared: { uri: string; bytes: ArrayBuffer };
   try {
     prepared = await preparePhotoJpeg(input.uri);
   } catch (error) {
     if (error instanceof PhotoPrepareError) throw error;
-    throw new Error('לא הצלחנו להכין את התמונה. נסו תמונה אחרת.');
+    throw new Error(t('err.photo_prepare'));
   }
 
   const id = newPhotoId();
@@ -170,7 +183,7 @@ export async function uploadPhoto(input: {
       contentType: 'image/jpeg',
       upsert: false,
     });
-  if (uploadError) throw new Error('לא הצלחנו להעלות את התמונה. נסו שוב.');
+  if (uploadError) throw new Error(t('err.photo_upload'));
 
   const { error: insertError } = await supabase.from('photos').insert({
     owner_id: input.userId,
@@ -179,7 +192,7 @@ export async function uploadPhoto(input: {
   });
   if (insertError) {
     await supabase.storage.from('photos').remove([path]);
-    throw new Error('לא הצלחנו לשמור את התמונה. נסו שוב.');
+    throw new Error(t('err.photo_save'));
   }
 }
 

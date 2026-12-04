@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -40,6 +41,7 @@ type Props = {
 };
 
 export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onUndo }: Props) {
+  const { t } = useTranslation();
   const deadline = deletionDeadline({
     stage: photo.stage,
     expires_at: photo.expires_at,
@@ -242,7 +244,7 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
             pointerEvents="none"
             style={[styles.swipeLabel, direction === 'down' && styles.swipeLabelLeft]}
           >
-            {direction === 'like' ? 'Wipe up' : 'Wipe down'}
+            {direction === 'like' ? t('common.wipe_up') : t('common.wipe_down')}
           </Text>
         ) : null}
         {blockedLeft ? (
@@ -255,7 +257,7 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
       </View>
       {remaining ? (
         <Text style={[styles.timer, ownerView && deadline?.danger && styles.danger]}>
-          {ownerView && deadline?.danger ? `בסכנת מחיקה · ${remaining}` : remaining}
+          {ownerView && deadline?.danger ? t('time.danger', { t: remaining }) : remaining}
         </Text>
       ) : null}
       {photo.caption ? (
@@ -267,7 +269,8 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
         <View style={styles.actions}>
           {downAllowed ? (
             <RollButton
-              label="Wipe down"
+              label={t('card.aria_wipe_down')}
+              testID="roll-down"
               source={downRoll}
               size={direction === 'down' && intensity > 0 ? Math.max(72, activeSize) : 72}
               selected={photo.my_vote === 'down'}
@@ -280,7 +283,8 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
           <View style={styles.likeCluster}>
             <Text style={styles.likeCount}>{photo.likes_count}</Text>
             <RollButton
-              label="Wipe up"
+              label={t('card.aria_wipe_up')}
+              testID="roll-up"
               source={upRoll}
               size={direction === 'like' && intensity > 0 ? Math.max(72, activeSize) : 72}
               selected={photo.my_vote === 'like'}
@@ -306,9 +310,13 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
               />
             </View>
           ) : null}
-          <Text style={styles.ownerCounts}>
-            {`${photo.likes_count} wipe up · ${photo.downs_count ?? 0} wipe down`}
-          </Text>
+          {photo.privateUnavailable ? (
+            <Text style={styles.missing}>{t('err.private_counts')}</Text>
+          ) : (
+            <Text style={styles.ownerCounts}>
+              {`${photo.likes_count} ${t('common.wipe_up')} · ${photo.downs_count ?? 0} ${t('common.wipe_down')}`}
+            </Text>
+          )}
         </View>
       ) : null}
       {undoWindow ? (
@@ -323,7 +331,7 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
           style={[styles.undo, busy && styles.disabled]}
           testID="vote-undo"
         >
-          <Text style={styles.undoText}>ביטול ההצבעה</Text>
+          <Text style={styles.undoText}>{t('home.undo')}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -361,6 +369,7 @@ function RollButton({
   selected,
   disabled,
   onPress,
+  testID,
 }: {
   label: string;
   source: number;
@@ -368,11 +377,13 @@ function RollButton({
   selected: boolean;
   disabled: boolean;
   onPress: () => void;
+  testID?: string;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      testID={testID}
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       onPress={onPress}

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
 
@@ -13,6 +14,7 @@ import { raceWithTimeout } from '@/lib/request-timeout';
 import { validateEmail } from '@/lib/validation';
 
 export default function ForgotPasswordScreen() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -47,10 +49,10 @@ export default function ForgotPasswordScreen() {
   return (
     <Screen>
       <BackLink href="/login" />
-      <Text style={styles.title}>שכחתי סיסמה</Text>
+      <Text style={styles.title}>{t('auth.forgot')}</Text>
       <ConfigNotice />
       <TextField
-        label="אימייל"
+        label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
         error={error ?? undefined}
@@ -60,10 +62,10 @@ export default function ForgotPasswordScreen() {
         textContentType="emailAddress"
         testID="forgot-email"
       />
-      {sent ? <Text style={styles.sent}>נשלח לך קישור לאיפוס אם החשבון קיים</Text> : null}
+      {sent ? <Text style={styles.sent}>{t('err.forgot_sent')}</Text> : null}
       <FormErrorSummary visible={Boolean(error)} />
       <Button
-        label="שליחת קישור"
+        label={t('screen.send_link')}
         onPress={() => {
           void onSubmit();
         }}

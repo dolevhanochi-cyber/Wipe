@@ -1,14 +1,16 @@
 import type { Href } from 'expo-router';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors, font } from '@/constants/theme';
 
 export function BackLink({ href = '/welcome' as Href }: { href?: Href }) {
+  const { t } = useTranslation();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="חזרה"
+      accessibilityLabel={t('common.back')}
       hitSlop={8}
       onPress={() => {
         if (router.canGoBack()) router.back();
@@ -16,7 +18,7 @@ export function BackLink({ href = '/welcome' as Href }: { href?: Href }) {
       }}
       style={styles.back}
     >
-      <Text style={styles.text}>חזרה</Text>
+      <Text style={styles.text}>{t('common.back')}</Text>
     </Pressable>
   );
 }

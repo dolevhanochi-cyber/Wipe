@@ -1,11 +1,13 @@
+import { t } from '@/i18n';
+
 export type AuthCallbackError = {
   error: string;
   code: string | null;
   description: string | null;
 };
 
-export const expiredResetLinkMessage = 'הקישור פג תוקף או כבר נוצל. בקשו קישור חדש.';
-export const genericResetLinkMessage = 'הקישור אינו תקין. בקשו קישור חדש.';
+export const expiredResetLinkMessage = t('err.reset_expired');
+export const genericResetLinkMessage = t('err.reset_generic');
 
 function readParams(value: string): Record<string, string> {
   const raw = value.startsWith('#') || value.startsWith('?') ? value.slice(1) : value;

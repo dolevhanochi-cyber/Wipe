@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 
+import { t } from '@/i18n';
 import { mapAuthError } from '@/lib/auth-errors';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { getAuthRedirect } from '@/lib/linking';
@@ -17,9 +18,9 @@ import {
 export type ActionFailure = { ok: false; message: string };
 export type SessionSuccess = { ok: true; session: Session };
 
-const confirmEmailMessage = 'נשלח אימייל לאישור החשבון. בדקו את תיבת הדואר.';
-const loginNeedsConfirmMessage = 'צריך לאשר את האימייל לפני הכניסה. בדקו את תיבת הדואר.';
-const avatarTooLargeMessage = 'התמונה גדולה מדי. בחרו תמונה של עד 5MB.';
+const confirmEmailMessage = t('err.confirm_email');
+const loginNeedsConfirmMessage = t('err.login_needs_confirm');
+const avatarTooLargeMessage = t('err.file_large');
 const AVATAR_LIMIT_BYTES = 5 * 1024 * 1024;
 
 function missingConfig(): ActionFailure {
@@ -29,7 +30,7 @@ function missingConfig(): ActionFailure {
 export async function signUp(input: SignUpInput): Promise<SessionSuccess | ActionFailure> {
   const errors = validateSignUp(input);
   if (hasErrors(errors)) {
-    return { ok: false, message: Object.values(errors)[0] ?? 'בדקו את השדות' };
+    return { ok: false, message: Object.values(errors)[0] ?? t('err.check_fields') };
   }
 
   const supabase = getSupabase();
@@ -45,7 +46,7 @@ export async function signUp(input: SignUpInput): Promise<SessionSuccess | Actio
       candidate: username,
     });
     if (availableError) return { ok: false, message: mapAuthError(availableError) };
-    if (!available) return { ok: false, message: 'שם המשתמש תפוס' };
+    if (!available) return { ok: false, message: t('err.username_taken') };
 
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -70,7 +71,7 @@ export async function signIn(
 ): Promise<SessionSuccess | ActionFailure> {
   const errors = validateLogin({ email, password });
   if (hasErrors(errors)) {
-    return { ok: false, message: Object.values(errors)[0] ?? 'בדקו את השדות' };
+    return { ok: false, message: Object.values(errors)[0] ?? t('err.check_fields') };
   }
 
   const supabase = getSupabase();

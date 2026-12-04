@@ -1,5 +1,6 @@
 import { Redirect, Stack, usePathname } from 'expo-router';
 import type { Href } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,6 +10,7 @@ import { colors, font, rtlText } from '@/constants/theme';
 import { shouldOpenAvatar } from '@/lib/auth-gate';
 
 export default function AppLayout() {
+  const { t } = useTranslation();
   const { preview, needsAvatar } = useAuth();
   const pathname = usePathname();
   const avatarStep = pathname === '/avatar' || pathname.endsWith('/avatar');
@@ -24,7 +26,7 @@ export default function AppLayout() {
       </SafeAreaView>
       {preview && !avatarStep ? (
         <View style={styles.banner}>
-          <Text style={styles.bannerText}>תצוגה מקדימה — השרת לא מחובר, ואין חשבון אמיתי.</Text>
+          <Text style={styles.bannerText}>{t('err.preview_banner')}</Text>
         </View>
       ) : null}
       <View style={styles.body}>

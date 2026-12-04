@@ -1,5 +1,6 @@
 import type { Href } from 'expo-router';
 import { router, useFocusEffect } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -13,9 +14,10 @@ import { subscribePhotoRefresh } from '@/lib/photo-refresh';
 import type { VoteValue } from '@/lib/votes';
 
 export default function ProfileScreen() {
+  const { t } = useTranslation();
   const { session, profile, preview, isAdmin, signOut } = useAuth();
   const userId = session?.user.id ?? null;
-  const username = profile?.username ?? (preview ? 'תצוגה מקדימה' : 'פרופיל');
+  const username = profile?.username ?? (preview ? t('err.preview_name') : t('nav.profile'));
   const badge = adminBadgeLabel(Boolean(profile?.is_admin));
   const [ownPhotos, setOwnPhotos] = useState<FeedPhoto[]>([]);
   const [galleryError, setGalleryError] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export default function ProfileScreen() {
       })
       .catch(() => {
         if (!active) return;
-        setGalleryError('לא הצלחנו לטעון את התמונות. נסו שוב.');
+        setGalleryError(t('err.gallery'));
       });
     return () => {
       active = false;
@@ -83,20 +85,29 @@ export default function ProfileScreen() {
           style={styles.adminLink}
           testID="admin-entry"
         >
-          <Text style={styles.adminLinkText}>ניהול</Text>
+          <Text style={styles.adminLinkText}>{t('screen.manage')}</Text>
         </Pressable>
       ) : null}
       {session?.user.email ? <Text style={styles.email}>{session.user.email}</Text> : null}
-      <Text style={styles.body}>
-        הפעמון וההגדרות יגיעו בשלב הבא. התראות יופיעו כאן, ונקודה על כפתור הפרופיל כשיש חדשות.
-      </Text>
-      <Button label="יציאה" variant="secondary" onPress={() => void signOut()} testID="sign-out" />
-      <Text style={styles.section}>בדרך</Text>
+      <Text style={styles.body}>{t('err.profile_bell')}</Text>
+      <Button
+        label={t('settings.title')}
+        variant="secondary"
+        onPress={() => router.push('/settings' as Href)}
+        testID="open-settings"
+      />
+      <Button
+        label={t('settings.logout')}
+        variant="secondary"
+        onPress={() => void signOut()}
+        testID="sign-out"
+      />
+      <Text style={styles.section}>{t('profile.tab_ontheway')}</Text>
       {galleryError ? (
         <View style={styles.galleryError}>
           <Text style={styles.error}>{galleryError}</Text>
           <Button
-            label="נסו שוב"
+            label={t('common.retry')}
             variant="secondary"
             onPress={() => void reloadGallery()}
             testID="own-photos-retry"
@@ -104,7 +115,7 @@ export default function ProfileScreen() {
         </View>
       ) : null}
       {!galleryError && galleryLoaded && ownPhotos.length === 0 ? (
-        <Text style={styles.empty}>אין תמונות בדרך כרגע</Text>
+        <Text style={styles.empty}>{t('err.own_empty')}</Text>
       ) : null}
       {ownPhotos.length === 0
         ? null

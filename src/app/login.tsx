@@ -1,5 +1,6 @@
 import type { Href } from 'expo-router';
 import { Link, router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
 
@@ -16,6 +17,7 @@ import { raceWithTimeout } from '@/lib/request-timeout';
 import { hasErrors, validateLogin, type LoginErrors } from '@/lib/validation';
 
 export default function LoginScreen() {
+  const { t } = useTranslation();
   const { session, adoptSession, resetLinkError } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -59,7 +61,7 @@ export default function LoginScreen() {
   return (
     <Screen>
       <BackLink />
-      <Text style={styles.title}>כניסה</Text>
+      <Text style={styles.title}>{t('splash.login')}</Text>
       {resetLinkError ? (
         <Text style={styles.formError} testID="auth-link-error">
           {resetLinkError}
@@ -67,7 +69,7 @@ export default function LoginScreen() {
       ) : null}
       <ConfigNotice />
       <TextField
-        label="אימייל"
+        label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
         error={errors.email}
@@ -78,7 +80,7 @@ export default function LoginScreen() {
         testID="login-email"
       />
       <TextField
-        label="סיסמה"
+        label={t('auth.password')}
         value={password}
         onChangeText={setPassword}
         error={errors.password}
@@ -89,12 +91,12 @@ export default function LoginScreen() {
         testID="login-password"
       />
       <Link href={'/forgot-password' as Href} style={styles.forgot}>
-        <Text style={styles.forgotText}>שכחתי סיסמה</Text>
+        <Text style={styles.forgotText}>{t('auth.forgot')}</Text>
       </Link>
       {formError ? <Text style={styles.formError}>{formError}</Text> : null}
       <FormErrorSummary visible={hasErrors(errors)} />
       <Button
-        label="כניסה"
+        label={t('splash.login')}
         onPress={() => {
           void onSubmit();
         }}
@@ -102,7 +104,7 @@ export default function LoginScreen() {
         testID="login-submit"
       />
       <Link href={'/sign-up' as Href} style={styles.switchLink}>
-        <Text style={styles.forgotText}>אין חשבון? הרשמה</Text>
+        <Text style={styles.forgotText}>{t('screen.no_account')}</Text>
       </Link>
     </Screen>
   );

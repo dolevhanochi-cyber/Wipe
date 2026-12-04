@@ -1,5 +1,6 @@
 import type { Href } from 'expo-router';
 import { Link } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 
@@ -10,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { FormErrorSummary, TextField } from '@/components/ui/TextField';
 import { colors, font, rtlText } from '@/constants/theme';
+import { t } from '@/i18n';
 import { signUp } from '@/lib/auth-actions';
 import { mapAuthError } from '@/lib/auth-errors';
 import { raceWithTimeout } from '@/lib/request-timeout';
@@ -21,6 +23,7 @@ import {
 } from '@/lib/validation';
 
 export default function SignUpScreen() {
+  useTranslation();
   const { adoptSession } = useAuth();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -64,7 +67,10 @@ export default function SignUpScreen() {
     try {
       const result = await raceWithTimeout(signUp({ username, email, password, confirmPassword }));
       if (!result.ok) {
-        if (result.message === 'שם המשתמש תפוס' || result.message === 'שם המשתמש תפוס או לא תקין') {
+        if (
+          result.message === t('err.username_taken') ||
+          result.message === t('err.username_rejected')
+        ) {
           setErrors({ username: result.message });
           reveal('username');
         } else {
@@ -83,10 +89,10 @@ export default function SignUpScreen() {
   return (
     <Screen ref={scrollRef}>
       <BackLink />
-      <Text style={styles.title}>הרשמה</Text>
+      <Text style={styles.title}>{t('splash.signup')}</Text>
       <ConfigNotice />
       <TextField
-        label="שם משתמש"
+        label={t('auth.username')}
         value={username}
         onChangeText={setUsername}
         error={errors.username}
@@ -96,7 +102,7 @@ export default function SignUpScreen() {
         testID="signup-username"
       />
       <TextField
-        label="אימייל"
+        label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
         error={errors.email}
@@ -108,7 +114,7 @@ export default function SignUpScreen() {
         testID="signup-email"
       />
       <TextField
-        label="סיסמה"
+        label={t('auth.password')}
         value={password}
         onChangeText={setPassword}
         error={errors.password}
@@ -120,7 +126,7 @@ export default function SignUpScreen() {
         testID="signup-password"
       />
       <TextField
-        label="אימות סיסמה"
+        label={t('screen.confirm_password')}
         value={confirmPassword}
         onChangeText={setConfirmPassword}
         error={errors.confirmPassword}
@@ -134,7 +140,7 @@ export default function SignUpScreen() {
       {formError ? <Text style={styles.formError}>{formError}</Text> : null}
       <FormErrorSummary visible={hasErrors(errors)} />
       <Button
-        label="הרשמה"
+        label={t('splash.signup')}
         onPress={() => {
           void onSubmit();
         }}
@@ -142,7 +148,7 @@ export default function SignUpScreen() {
         testID="signup-submit"
       />
       <Link href={'/login' as Href} style={styles.link}>
-        <Text style={styles.linkText}>יש כבר חשבון? כניסה</Text>
+        <Text style={styles.linkText}>{t('screen.has_account')}</Text>
       </Link>
     </Screen>
   );

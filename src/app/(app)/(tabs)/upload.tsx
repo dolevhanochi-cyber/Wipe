@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -12,6 +13,7 @@ import { uploadPhoto } from '@/lib/feed';
 import { notifyPhotosChanged } from '@/lib/photo-refresh';
 
 export default function UploadScreen() {
+  const { t } = useTranslation();
   const { session } = useAuth();
   const [uri, setUri] = useState<string | null>(null);
   const [caption, setCaption] = useState('');
@@ -28,11 +30,7 @@ export default function UploadScreen() {
         ? await ImagePicker.requestCameraPermissionsAsync()
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      setError(
-        source === 'camera'
-          ? 'צריך לאשר את המצלמה כדי לצלם.'
-          : 'צריך לאשר גישה לתמונות כדי לבחור מהגלריה.',
-      );
+      setError(source === 'camera' ? t('err.camera_permission') : t('err.library_permission'));
       return;
     }
     const result =
@@ -45,7 +43,7 @@ export default function UploadScreen() {
 
   async function submit() {
     if (!uri || !session) {
-      setError(configured ? 'בחרו תמונה קודם.' : configMessage(getSupabaseConfigStatus()));
+      setError(configured ? t('err.pick_photo') : configMessage(getSupabaseConfigStatus()));
       return;
     }
     setUploading(true);
@@ -58,7 +56,7 @@ export default function UploadScreen() {
       setUri(null);
       setCaption('');
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : 'לא הצלחנו להעלות את התמונה.');
+      setError(uploadError instanceof Error ? uploadError.message : t('err.photo_upload'));
     } finally {
       setUploading(false);
     }
@@ -66,23 +64,20 @@ export default function UploadScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>העלאת תמונה</Text>
-      <Text style={styles.note}>
-        יש <Ltr>24</Ltr> שעות להגיע ל-<Ltr>100</Ltr> <Ltr>wipe ups</Ltr>. התמונה נשמרת כ-
-        <Ltr>JPEG</Ltr> עד <Ltr>1600</Ltr> פיקסלים.
-      </Text>
+      <Text style={styles.title}>{t('upload.title')}</Text>
+      <Text style={styles.note}>{t('screen.upload_note')}</Text>
       {!configured ? (
         <Text style={styles.error}>{configMessage(getSupabaseConfigStatus())}</Text>
       ) : null}
       <View style={styles.actions}>
         <Button
-          label="גלריה"
+          label={t('screen.gallery')}
           variant="secondary"
           onPress={() => void pick('library')}
           testID="upload-library"
         />
         <Button
-          label="מצלמה"
+          label={t('upload.camera')}
           variant="secondary"
           onPress={() => void pick('camera')}
           testID="upload-camera"
@@ -90,29 +85,21 @@ export default function UploadScreen() {
       </View>
       {uri ? <Image source={{ uri }} style={styles.preview} contentFit="cover" /> : null}
       <TextField
-        label="כיתוב (אפשר בלי)"
+        label={t('screen.caption_optional')}
         value={caption}
         onChangeText={setCaption}
         testID="upload-caption"
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {success ? (
-        <Text style={styles.success}>
-          התמונה עלתה. יש <Ltr>24</Ltr> שעות להגיע ל-<Ltr>100</Ltr> <Ltr>wipe ups</Ltr>.
-        </Text>
-      ) : null}
+      {success ? <Text style={styles.success}>{t('screen.upload_done')}</Text> : null}
       <Button
-        label="העלה"
+        label={t('screen.upload_action')}
         onPress={() => void submit()}
         loading={uploading}
         testID="upload-submit"
       />
     </ScrollView>
   );
-}
-
-function Ltr({ children }: { children: string }) {
-  return <Text style={styles.ltr}>{`\u2066${children}\u2069`}</Text>;
 }
 
 const styles = StyleSheet.create({
@@ -136,10 +123,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: colors.muted,
-  },
-  ltr: {
-    writingDirection: 'ltr',
-    direction: 'ltr',
   },
   actions: {
     gap: 10,

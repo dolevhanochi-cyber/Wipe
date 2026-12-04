@@ -7,6 +7,9 @@ export const font = {
   medium: 'Heebo_500Medium',
   bold: 'Heebo_700Bold',
   heading: 'SecularOne_400Regular',
+  english: 'PlusJakartaSans_400Regular',
+  englishStrong: 'PlusJakartaSans_600SemiBold',
+  englishBold: 'PlusJakartaSans_700Bold',
 } as const;
 
 export const rtlText = {
