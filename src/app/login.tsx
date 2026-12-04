@@ -8,10 +8,11 @@ import { ConfigNotice } from '@/components/ConfigNotice';
 import { BackLink } from '@/components/ui/BackLink';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
-import { TextField } from '@/components/ui/TextField';
+import { FormErrorSummary, TextField } from '@/components/ui/TextField';
 import { colors, font, rtlText } from '@/constants/theme';
 import { signIn } from '@/lib/auth-actions';
 import { mapAuthError } from '@/lib/auth-errors';
+import { raceWithTimeout } from '@/lib/request-timeout';
 import { hasErrors, validateLogin, type LoginErrors } from '@/lib/validation';
 
 export default function LoginScreen() {
@@ -41,7 +42,7 @@ export default function LoginScreen() {
 
     setSubmitting(true);
     try {
-      const result = await signIn(email, password);
+      const result = await raceWithTimeout(signIn(email, password));
       if (!result.ok) {
         setFormError(result.message);
         return;
@@ -86,6 +87,7 @@ export default function LoginScreen() {
         <Text style={styles.forgotText}>שכחתי סיסמה</Text>
       </Link>
       {formError ? <Text style={styles.formError}>{formError}</Text> : null}
+      <FormErrorSummary visible={hasErrors(errors)} />
       <Button
         label="כניסה"
         onPress={() => {
@@ -122,10 +124,10 @@ const styles = StyleSheet.create({
   },
   formError: {
     ...rtlText,
-    fontFamily: font.medium,
+    fontFamily: font.bold,
     fontSize: 14,
     lineHeight: 21,
-    color: colors.text,
+    color: colors.danger,
     marginBottom: 12,
   },
   switchLink: {

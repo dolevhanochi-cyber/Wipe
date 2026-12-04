@@ -8,11 +8,17 @@ import { ConfigNotice } from '@/components/ConfigNotice';
 import { BackLink } from '@/components/ui/BackLink';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
-import { TextField } from '@/components/ui/TextField';
+import { FormErrorSummary, TextField } from '@/components/ui/TextField';
 import { colors, font, rtlText } from '@/constants/theme';
 import { signUp } from '@/lib/auth-actions';
 import { mapAuthError } from '@/lib/auth-errors';
-import { firstInvalidSignUpField, validateSignUp, type SignUpErrors } from '@/lib/validation';
+import { raceWithTimeout } from '@/lib/request-timeout';
+import {
+  firstInvalidSignUpField,
+  hasErrors,
+  validateSignUp,
+  type SignUpErrors,
+} from '@/lib/validation';
 
 export default function SignUpScreen() {
   const { adoptSession } = useAuth();
@@ -56,9 +62,14 @@ export default function SignUpScreen() {
 
     setSubmitting(true);
     try {
-      const result = await signUp({ username, email, password, confirmPassword });
+      const result = await raceWithTimeout(signUp({ username, email, password, confirmPassword }));
       if (!result.ok) {
-        setFormError(result.message);
+        if (result.message === 'שם המשתמש תפוס' || result.message === 'שם המשתמש תפוס או לא תקין') {
+          setErrors({ username: result.message });
+          reveal('username');
+        } else {
+          setFormError(result.message);
+        }
         return;
       }
       adoptSession(result.session, { needsAvatar: true });
@@ -121,6 +132,7 @@ export default function SignUpScreen() {
         testID="signup-confirm"
       />
       {formError ? <Text style={styles.formError}>{formError}</Text> : null}
+      <FormErrorSummary visible={hasErrors(errors)} />
       <Button
         label="הרשמה"
         onPress={() => {
@@ -146,10 +158,10 @@ const styles = StyleSheet.create({
   },
   formError: {
     ...rtlText,
-    fontFamily: font.medium,
+    fontFamily: font.bold,
     fontSize: 14,
     lineHeight: 21,
-    color: colors.text,
+    color: colors.danger,
     marginBottom: 12,
   },
   link: {

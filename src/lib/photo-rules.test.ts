@@ -4,7 +4,7 @@ import {
   formatRemaining,
   feedCardHeight,
   likesUntilGoal,
-  missingToFirstGoal,
+  missingToNextLabel,
   mixFeed,
   progressToNext,
   resizeToMaxEdge,
@@ -27,11 +27,11 @@ describe('photo rules', () => {
     expect(likesUntilGoal('new', 63)).toBe(-37);
     expect(likesUntilGoal('silver', 300)).toBe(0);
     expect(likesUntilGoal('star', 1000)).toBeNull();
-    expect(missingToFirstGoal('new', 63)).toBe(-37);
-    expect(missingToFirstGoal('new', 100)).toBeNull();
-    expect(missingToFirstGoal('silver', 150)).toBeNull();
-    expect(missingToFirstGoal('gold', 400)).toBeNull();
-    expect(missingToFirstGoal('star', 1000)).toBeNull();
+    expect(missingToNextLabel('new', 1)).toBe('חסרים \u206699\u2069 לכסף');
+    expect(missingToNextLabel('silver', 150)).toBe('חסרים \u2066150\u2069 לזהב');
+    expect(missingToNextLabel('gold', 600)).toBe('חסרים \u2066400\u2069 לכוכב');
+    expect(missingToNextLabel('new', 100)).toBeNull();
+    expect(missingToNextLabel('star', 1000)).toBeNull();
     expect(feedCardHeight(844, 0, 0)).toBe(724);
   });
 

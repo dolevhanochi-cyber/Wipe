@@ -26,6 +26,8 @@ describe('username', () => {
     expect(validateUsername('dolev.h')).toBeNull();
     expect(validateUsername('a.b.c')).toBeNull();
     expect(validateUsername('dlv_hawk')).toBeNull();
+    expect(validateUsername('DLVHAWK')).toBeNull();
+    expect(usernamesEqual('DLVHAWK', 'dlvhawk')).toBe(true);
     expect(validateUsername('.dolev')).toMatch(/נקודה/);
     expect(validateUsername('dolev.')).toMatch(/נקודה/);
     expect(validateUsername('do..lev')).toMatch(/נקודות/);

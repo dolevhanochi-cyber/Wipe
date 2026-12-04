@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { Platform } from 'react-native';
 
+import { resetLinkMessage } from '@/lib/auth-link';
 import {
   getSupabaseConfigStatus,
   isSupabaseConfigured,
@@ -32,6 +33,8 @@ type AuthContextValue = {
   isAuthed: boolean;
   isRecovery: boolean;
   needsAvatar: boolean;
+  resetLinkError: string | null;
+  dismissResetLinkError: () => void;
   enterPreview: () => void;
   adoptSession: (session: Session | null, options?: { needsAvatar?: boolean }) => void;
   finishAvatar: () => void;
@@ -42,6 +45,19 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 const RECOVERY_KEY = 'wipe-password-recovery';
+
+let capturedResetLinkError: string | null | undefined;
+
+function captureResetLinkError(): string | null {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  if (capturedResetLinkError !== undefined) return capturedResetLinkError;
+  capturedResetLinkError = resetLinkMessage(
+    window.location.hash,
+    window.location.search,
+    window.location.pathname,
+  );
+  return capturedResetLinkError;
+}
 
 function recoveryLinkOnWeb(): boolean {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
@@ -78,6 +94,10 @@ function persistRecovery(active: boolean) {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const configStatus = getSupabaseConfigStatus();
+  // Read a failed reset link before the Supabase client can strip the hash.
+  const [resetLinkError, setResetLinkError] = useState<string | null>(() =>
+    captureResetLinkError(),
+  );
   // Read the recovery link before the Supabase client can strip the URL hash.
   const [access, setAccess] = useState<Access>(() => {
     const pending = readWebRecovery();
@@ -171,6 +191,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const adoptSession = useCallback((next: Session | null, options?: { needsAvatar?: boolean }) => {
     recoveryLock.current = false;
     persistRecovery(false);
+    capturedResetLinkError = null;
+    setResetLinkError(null);
     setSession(next);
     setReady(true);
     setAccess(next ? 'signed-in' : 'signed-out');
@@ -178,6 +200,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const finishAvatar = useCallback(() => setNeedsAvatar(false), []);
+
+  const dismissResetLinkError = useCallback(() => {
+    capturedResetLinkError = null;
+    setResetLinkError(null);
+  }, []);
 
   const finishRecovery = useCallback(() => {
     recoveryLock.current = false;
@@ -193,6 +220,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     recoveryLock.current = false;
     persistRecovery(false);
+    capturedResetLinkError = null;
+    setResetLinkError(null);
     setPreview(false);
     setNeedsAvatar(false);
     const client = getSupabase();
@@ -213,6 +242,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthed: access === 'signed-in' || preview,
       isRecovery: access === 'recovery',
       needsAvatar,
+      resetLinkError,
+      dismissResetLinkError,
       enterPreview,
       adoptSession,
       finishAvatar,
@@ -228,6 +259,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       preview,
       needsAvatar,
+      resetLinkError,
+      dismissResetLinkError,
       enterPreview,
       adoptSession,
       finishAvatar,

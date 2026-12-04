@@ -35,27 +35,33 @@ export async function signUp(input: SignUpInput): Promise<SessionSuccess | Actio
   const supabase = getSupabase();
   if (!supabase) return missingConfig();
 
+  // Keep the typed case. The database trims and compares lower(username),
+  // so this string is what handle_new_user stores.
   const username = input.username.trim();
   const email = input.email.trim();
-  const { data: available, error: availableError } = await supabase.rpc('username_available', {
-    candidate: username,
-  });
 
-  if (availableError) return { ok: false, message: mapAuthError(availableError) };
-  if (!available) return { ok: false, message: 'שם המשתמש תפוס' };
+  try {
+    const { data: available, error: availableError } = await supabase.rpc('username_available', {
+      candidate: username,
+    });
+    if (availableError) return { ok: false, message: mapAuthError(availableError) };
+    if (!available) return { ok: false, message: 'שם המשתמש תפוס' };
 
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password: input.password,
-    options: {
-      data: { username },
-      emailRedirectTo: getAuthRedirect('/'),
-    },
-  });
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password: input.password,
+      options: {
+        data: { username },
+        emailRedirectTo: getAuthRedirect('/'),
+      },
+    });
 
-  if (error) return { ok: false, message: mapAuthError(error) };
-  if (!data.session) return { ok: false, message: confirmEmailMessage };
-  return { ok: true, session: data.session };
+    if (error) return { ok: false, message: mapAuthError(error) };
+    if (!data.session) return { ok: false, message: confirmEmailMessage };
+    return { ok: true, session: data.session };
+  } catch (error) {
+    return { ok: false, message: mapAuthError(error) };
+  }
 }
 
 export async function signIn(

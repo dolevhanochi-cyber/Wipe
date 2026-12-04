@@ -61,6 +61,11 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
   );
 });
 
+export function FormErrorSummary({ visible }: { visible: boolean }) {
+  if (!visible) return null;
+  return <Text style={styles.summary}>יש שגיאות בטופס, בדקו את השדות</Text>;
+}
+
 const styles = StyleSheet.create({
   wrap: {
     marginBottom: 14,
@@ -96,8 +101,16 @@ const styles = StyleSheet.create({
   error: {
     ...rtlText,
     marginTop: 6,
-    fontFamily: font.medium,
+    fontFamily: font.bold,
     fontSize: 13,
-    color: colors.text,
+    color: colors.danger,
+  },
+  summary: {
+    ...rtlText,
+    marginBottom: 12,
+    fontFamily: font.bold,
+    fontSize: 14,
+    lineHeight: 21,
+    color: colors.danger,
   },
 });

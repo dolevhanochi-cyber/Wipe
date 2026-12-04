@@ -5,10 +5,11 @@ import { ConfigNotice } from '@/components/ConfigNotice';
 import { BackLink } from '@/components/ui/BackLink';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
-import { TextField } from '@/components/ui/TextField';
+import { FormErrorSummary, TextField } from '@/components/ui/TextField';
 import { colors, font, rtlText } from '@/constants/theme';
 import { sendPasswordReset } from '@/lib/auth-actions';
 import { mapAuthError } from '@/lib/auth-errors';
+import { raceWithTimeout } from '@/lib/request-timeout';
 import { validateEmail } from '@/lib/validation';
 
 export default function ForgotPasswordScreen() {
@@ -30,7 +31,7 @@ export default function ForgotPasswordScreen() {
 
     setSubmitting(true);
     try {
-      const result = await sendPasswordReset(email);
+      const result = await raceWithTimeout(sendPasswordReset(email));
       if (!result.ok) {
         setError(result.message);
         return;
@@ -60,6 +61,7 @@ export default function ForgotPasswordScreen() {
         testID="forgot-email"
       />
       {sent ? <Text style={styles.sent}>נשלח לך קישור לאיפוס אם החשבון קיים</Text> : null}
+      <FormErrorSummary visible={Boolean(error)} />
       <Button
         label="שליחת קישור"
         onPress={() => {

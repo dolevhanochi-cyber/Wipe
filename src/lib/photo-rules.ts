@@ -46,11 +46,25 @@ export function likesUntilGoal(stage: PhotoStage, likes: number): number | null 
   return null;
 }
 
-/** New photos only: likes still needed to reach 100, as a negative number. Null once that goal is met. */
-export function missingToFirstGoal(stage: PhotoStage, likes: number): number | null {
-  if (stage !== 'new') return null;
-  const missing = STAGE_RULES.newLikeGoal - Math.max(0, likes);
-  return missing > 0 ? -missing : null;
+const NEXT_STAGE_LABEL: Record<Exclude<PhotoStage, 'star'>, string> = {
+  new: 'לכסף',
+  silver: 'לזהב',
+  gold: 'לכוכב',
+};
+
+/** Hebrew line for likes still needed. Star, and a goal already met, return null. */
+export function missingToNextLabel(stage: PhotoStage, likes: number): string | null {
+  if (stage === 'star') return null;
+  const safeLikes = Math.max(0, likes);
+  const target =
+    stage === 'new'
+      ? STAGE_RULES.newLikeGoal
+      : stage === 'silver'
+        ? STAGE_RULES.silverLikeGoal
+        : STAGE_RULES.starLikeGoal;
+  const missing = target - safeLikes;
+  if (missing <= 0) return null;
+  return `חסרים \u2066${missing}\u2069 ${NEXT_STAGE_LABEL[stage]}`;
 }
 
 export const FEED_TOP_BAR = 56;

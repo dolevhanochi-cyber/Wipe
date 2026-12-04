@@ -9,7 +9,7 @@ import {
   deletionDeadline,
   feedCardHeight,
   formatRemaining,
-  missingToFirstGoal,
+  missingToNextLabel,
   progressToNext,
   stageBadge,
   type PhotoStage,
@@ -30,7 +30,7 @@ export function PhotoCard({ photo, nowMs, busy, onVote }: Props) {
   const deadline = deletionDeadline(photo);
   const remaining = deadline ? formatRemaining(deadline.at, nowMs) : null;
   const progress = progressToNext(photo.stage, photo.likes_count);
-  const missing = missingToFirstGoal(photo.stage, photo.likes_count);
+  const missingLabel = missingToNextLabel(photo.stage, photo.likes_count);
   const downAllowed = photo.stage !== 'gold' && photo.stage !== 'star';
   const uri = photoUrl(photo.storage_path);
 
@@ -51,9 +51,6 @@ export function PhotoCard({ photo, nowMs, busy, onVote }: Props) {
         {uri ? <Image source={{ uri }} style={styles.photo} contentFit="cover" /> : null}
       </View>
       <View style={styles.meta}>
-        {missing !== null ? (
-          <Text style={styles.missing}>{`\u2066\u200E${missing}\u2069`}</Text>
-        ) : null}
         {remaining ? (
           <Text style={[styles.timer, deadline?.danger && styles.danger]}>
             {deadline?.danger ? `בסכנת מחיקה · ${remaining}` : remaining}
@@ -83,6 +80,7 @@ export function PhotoCard({ photo, nowMs, busy, onVote }: Props) {
       </View>
       <View style={styles.progressBlock}>
         <Text style={styles.countNumber}>{progress.likes}</Text>
+        {missingLabel ? <Text style={styles.missing}>{missingLabel}</Text> : null}
         {progress.target !== null ? (
           <View style={styles.track}>
             <View
@@ -196,11 +194,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   missing: {
-    writingDirection: 'ltr',
-    direction: 'ltr',
-    alignSelf: 'flex-start',
-    fontFamily: font.bold,
-    fontSize: 22,
+    ...rtlText,
+    direction: 'rtl',
+    fontFamily: font.medium,
+    fontSize: 15,
     color: colors.text,
   },
   timer: {

@@ -27,7 +27,15 @@ describe('mapAuthError', () => {
     expect(
       mapAuthError({ statusCode: '413', message: 'The object exceeded the maximum allowed size' }),
     ).toMatch(/5MB/);
-    expect(mapAuthError({ message: 'Database error saving new user' })).toBe('שם המשתמש תפוס');
+    expect(mapAuthError({ message: 'Database error saving new user' })).toBe(
+      'שם המשתמש תפוס או לא תקין',
+    );
+    expect(
+      mapAuthError({ status: 500, code: 'unexpected_failure', message: 'signup failed' }),
+    ).toBe('שם המשתמש תפוס או לא תקין');
+    const aborted = new Error('The operation was aborted');
+    aborted.name = 'AbortError';
+    expect(mapAuthError(aborted)).toBe('החיבור איטי. נסו שוב.');
     expect(mapAuthError({ message: 'something unexpected' })).toBe('משהו השתבש. נסו שוב.');
   });
 });
