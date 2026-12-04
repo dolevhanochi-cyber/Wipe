@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 
 import { t } from '@/i18n';
+import { STAGE_CONFIG } from '@/lib/stage-config';
 import { mapAuthError } from '@/lib/auth-errors';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { getAuthRedirect } from '@/lib/linking';
@@ -21,7 +22,7 @@ export type SessionSuccess = { ok: true; session: Session };
 const confirmEmailMessage = t('err.confirm_email');
 const loginNeedsConfirmMessage = t('err.login_needs_confirm');
 const avatarTooLargeMessage = t('err.file_large');
-const AVATAR_LIMIT_BYTES = 5 * 1024 * 1024;
+const AVATAR_LIMIT_BYTES = STAGE_CONFIG.photoMaxBytes;
 
 function missingConfig(): ActionFailure {
   return { ok: false, message: configMessage(getSupabaseConfigStatus()) };

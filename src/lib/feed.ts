@@ -1,4 +1,5 @@
 import { t } from '@/i18n';
+import { STAGE_CONFIG } from '@/lib/stage-config';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { feedPrivateIds, requirePrivateCounts, withFeedVisibility } from '@/lib/feed-visibility';
 import { mixFeed, PUBLIC_PHOTO_FIELDS, type PhotoStage } from '@/lib/photo-rules';
@@ -165,7 +166,7 @@ export async function uploadPhoto(input: {
   if (!supabase) throw new Error(configMessage(getSupabaseConfigStatus()));
 
   const caption = input.caption.trim();
-  if (caption.length > 200) throw new Error(t('err.caption_long'));
+  if (caption.length > STAGE_CONFIG.captionMax) throw new Error(t('err.caption_long'));
 
   let prepared: { uri: string; bytes: ArrayBuffer };
   try {

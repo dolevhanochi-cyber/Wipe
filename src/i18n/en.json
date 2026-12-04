@@ -537,8 +537,8 @@
   "screen": {
     "gallery": "Library",
     "caption_optional": "Caption (optional)",
-    "upload_note": "You have 24 hours to reach 100 wipe ups. The photo is saved as a JPEG up to 1600 pixels.",
-    "upload_done": "The photo is up. You have 24 hours to reach 100 wipe ups.",
+    "upload_note": "You have {{hours}} hours to reach {{likes}} wipe ups. The photo is saved as a JPEG up to {{edge}} pixels.",
+    "upload_done": "The photo is up. You have {{hours}} hours to reach {{likes}} wipe ups.",
     "upload_action": "Upload",
     "no_account": "No account? Sign up",
     "has_account": "Already have an account? Sign in",

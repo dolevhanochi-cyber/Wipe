@@ -537,8 +537,8 @@
   "screen": {
     "gallery": "גלריה",
     "caption_optional": "כיתוב (אפשר בלי)",
-    "upload_note": "יש 24 שעות להגיע ל-100 wipe ups. התמונה נשמרת כ-JPEG עד 1600 פיקסלים.",
-    "upload_done": "התמונה עלתה. יש 24 שעות להגיע ל-100 wipe ups.",
+    "upload_note": "יש {{hours}} שעות להגיע ל-{{likes}} wipe ups. התמונה נשמרת כ-JPEG עד {{edge}} פיקסלים.",
+    "upload_done": "התמונה עלתה. יש {{hours}} שעות להגיע ל-{{likes}} wipe ups.",
     "upload_action": "העלה",
     "no_account": "אין חשבון? הרשמה",
     "has_account": "יש כבר חשבון? כניסה",

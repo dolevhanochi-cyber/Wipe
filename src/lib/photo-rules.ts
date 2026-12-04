@@ -1,18 +1,19 @@
 import { t } from '@/i18n';
+import { STAGE_CONFIG } from '@/lib/stage-config';
 
 export type PhotoStage = 'new' | 'silver' | 'gold' | 'star';
 
-export const PHOTO_MAX_EDGE = 1600;
-export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+export const PHOTO_MAX_EDGE = STAGE_CONFIG.photoMaxEdge;
+export const PHOTO_MAX_BYTES = STAGE_CONFIG.photoMaxBytes;
 
 export const STAGE_RULES = {
-  newLikeGoal: 100,
-  newWindowHours: 24,
-  silverLikeGoal: 300,
-  silverWindowHours: 24,
-  starLikeGoal: 1000,
-  graceHours: 2,
-  graceMinDowns: 20,
+  newLikeGoal: STAGE_CONFIG.newLikeGoal,
+  newWindowHours: STAGE_CONFIG.newWindowHours,
+  silverLikeGoal: STAGE_CONFIG.silverLikeGoal,
+  silverWindowHours: STAGE_CONFIG.silverWindowHours,
+  starLikeGoal: STAGE_CONFIG.starLikeGoal,
+  graceHours: STAGE_CONFIG.graceHours,
+  graceMinDowns: STAGE_CONFIG.graceMinDowns,
 } as const;
 
 /** Public photo columns. Likes stay here. Downs and grace do not. */

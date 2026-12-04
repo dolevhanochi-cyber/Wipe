@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
 import { colors, font, rtlText } from '@/constants/theme';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
+import { STAGE_CONFIG } from '@/lib/stage-config';
 import { uploadPhoto } from '@/lib/feed';
 import { notifyPhotosChanged } from '@/lib/photo-refresh';
 
@@ -65,7 +66,13 @@ export default function UploadScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.title}>{t('upload.title')}</Text>
-      <Text style={styles.note}>{t('screen.upload_note')}</Text>
+      <Text style={styles.note}>
+        {t('screen.upload_note', {
+          hours: STAGE_CONFIG.newWindowHours,
+          likes: STAGE_CONFIG.newLikeGoal,
+          edge: STAGE_CONFIG.photoMaxEdge,
+        })}
+      </Text>
       {!configured ? (
         <Text style={styles.error}>{configMessage(getSupabaseConfigStatus())}</Text>
       ) : null}
@@ -91,7 +98,14 @@ export default function UploadScreen() {
         testID="upload-caption"
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {success ? <Text style={styles.success}>{t('screen.upload_done')}</Text> : null}
+      {success ? (
+        <Text style={styles.success}>
+          {t('screen.upload_done', {
+            hours: STAGE_CONFIG.newWindowHours,
+            likes: STAGE_CONFIG.newLikeGoal,
+          })}
+        </Text>
+      ) : null}
       <Button
         label={t('screen.upload_action')}
         onPress={() => void submit()}
