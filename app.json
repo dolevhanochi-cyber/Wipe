@@ -6,13 +6,13 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "wipe",
-    "userInterfaceStyle": "light",
-    "backgroundColor": "#FFFFFF",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0B1424",
     "ios": {
       "bundleIdentifier": "app.wipe.mobile",
       "supportsTablet": true,
       "icon": "./assets/images/icon.png",
-      "userInterfaceStyle": "light",
+      "userInterfaceStyle": "dark",
       "infoPlist": {
         "CFBundleDevelopmentRegion": "he",
         "CFBundleAllowMixedLocalizations": true
@@ -20,11 +20,11 @@
     },
     "android": {
       "package": "app.wipe.mobile",
-      "userInterfaceStyle": "light",
+      "userInterfaceStyle": "dark",
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
-        "foregroundImage": "./assets/images/android-icon-foreground.png"
+        "backgroundColor": "#0B1424",
+        "foregroundImage": "./assets/images/icon.png"
       }
     },
     "web": {
@@ -36,17 +36,17 @@
       "lang": "he",
       "dir": "rtl",
       "description": "Would you wipe? / Do you like? If not – wipe.",
-      "themeColor": "#FFFFFF",
-      "backgroundColor": "#FFFFFF",
+      "themeColor": "#0B1424",
+      "backgroundColor": "#0B1424",
       "display": "standalone",
       "orientation": "portrait",
       "startUrl": "/",
       "scope": "/",
       "barStyle": "default",
       "splash": {
-        "image": "./assets/images/splash-icon.png",
+        "image": "./assets/images/icon.png",
         "resizeMode": "contain",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#0B1424"
       }
     },
     "plugins": [
@@ -54,8 +54,8 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFFFFF",
-          "image": "./assets/images/splash-icon.png",
+          "backgroundColor": "#0B1424",
+          "image": "./assets/images/icon.png",
           "imageWidth": 220
         }
       ],

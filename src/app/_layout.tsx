@@ -3,6 +3,7 @@ import '@/global.css';
 import { Heebo_400Regular } from '@expo-google-fonts/heebo/400Regular';
 import { Heebo_500Medium } from '@expo-google-fonts/heebo/500Medium';
 import { Heebo_700Bold } from '@expo-google-fonts/heebo/700Bold';
+import { SecularOne_400Regular } from '@expo-google-fonts/secular-one';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import type { Href } from 'expo-router';
@@ -40,6 +41,7 @@ export default function RootLayout() {
     Heebo_400Regular,
     Heebo_500Medium,
     Heebo_700Bold,
+    SecularOne_400Regular,
   });
 
   return (
@@ -80,7 +82,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <Stack
         screenOptions={{
           headerShown: false,

@@ -2,5 +2,20 @@ html,
 body,
 #root {
   height: 100%;
-  background: #f3f3f3;
+  background: #0b1424;
+}
+
+img {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+button:focus-visible,
+[role='button']:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #ffc928;
+  outline-offset: 2px;
 }

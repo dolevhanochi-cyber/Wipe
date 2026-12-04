@@ -16,7 +16,7 @@ import { raceWithTimeout } from '@/lib/request-timeout';
 import { hasErrors, validateLogin, type LoginErrors } from '@/lib/validation';
 
 export default function LoginScreen() {
-  const { session, adoptSession } = useAuth();
+  const { session, adoptSession, resetLinkError } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<LoginErrors>({});
@@ -60,6 +60,11 @@ export default function LoginScreen() {
     <Screen>
       <BackLink />
       <Text style={styles.title}>כניסה</Text>
+      {resetLinkError ? (
+        <Text style={styles.formError} testID="auth-link-error">
+          {resetLinkError}
+        </Text>
+      ) : null}
       <ConfigNotice />
       <TextField
         label="אימייל"
@@ -106,7 +111,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   title: {
     ...rtlText,
-    fontFamily: font.bold,
+    fontFamily: font.heading,
     fontSize: 32,
     color: colors.text,
     marginBottom: 16,

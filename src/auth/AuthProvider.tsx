@@ -184,7 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoadedProfile(next);
       setProfileUserId(userId);
     });
-    fetchIsAdmin(userId).then((next) => {
+    fetchIsAdmin().then((next) => {
       if (!active) return;
       setAdminFlag(next);
       setAdminFor(userId);

@@ -34,7 +34,14 @@ describe('reset link errors', () => {
     expect(parseAuthCallbackError('#access_token=abc&type=recovery', '')).toBeNull();
     expect(resetLinkMessage('', '', '/reset-password')).toBeNull();
     expect(
-      resetLinkMessage('#error=access_denied&error_code=otp_expired', '', '/login'),
+      resetLinkMessage('#error=access_denied&error_code=otp_expired', '', '/upload'),
     ).toBeNull();
+  });
+
+  test('shows the same message when the error lands on the site root or login', () => {
+    const hash = '#error=access_denied&error_code=otp_expired&error_description=expired';
+    expect(resetLinkMessage(hash, '', '/')).toBe(expiredResetLinkMessage);
+    expect(resetLinkMessage(hash, '', '/login')).toBe(expiredResetLinkMessage);
+    expect(resetLinkMessage(hash, '', '/welcome')).toBe(expiredResetLinkMessage);
   });
 });

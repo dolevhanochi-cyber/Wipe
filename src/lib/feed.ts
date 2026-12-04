@@ -1,5 +1,6 @@
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
-import { mixFeed, PUBLIC_PHOTO_FIELDS, photoShowsCounts, type PhotoStage } from '@/lib/photo-rules';
+import { feedPrivateIds, requirePrivateCounts, withFeedVisibility } from '@/lib/feed-visibility';
+import { mixFeed, PUBLIC_PHOTO_FIELDS, type PhotoStage } from '@/lib/photo-rules';
 import { preparePhotoJpeg, PhotoPrepareError } from '@/lib/prepare-photo';
 import { getSupabase } from '@/lib/supabase';
 import { canCastVote, applyCounters, type VoteValue } from '@/lib/votes';
@@ -10,7 +11,7 @@ export type FeedPhoto = {
   storage_path: string;
   caption: string | null;
   stage: PhotoStage;
-  likes_count: number | null;
+  likes_count: number;
   downs_count: number | null;
   stage_reached_at: string;
   expires_at: string | null;
@@ -31,7 +32,6 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
     .from('photos')
     .select(PUBLIC_PHOTO_FIELDS.join(', '))
     .is('deleted_at', null)
-    .neq('owner_id', userId)
     .order('created_at', { ascending: false })
     .limit(40);
   if (error) throw error;
@@ -65,27 +65,24 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
     }
   }
 
-  const counts = new Map<string, { likes_count: number; downs_count: number }>();
-  const ownIds = rows.filter((row) => photoShowsCounts(userId, row.owner_id)).map((row) => row.id);
+  const ownIds = feedPrivateIds(rows, userId);
+  let ownPrivate = new Map<string, { downs_count: number; grace_until: string | null }>();
   if (ownIds.length > 0) {
-    const { data: owned, error: countsError } = await supabase
-      .from('photo_counts')
-      .select('photo_id, likes_count, downs_count')
+    const { data: owned, error: privateError } = await supabase
+      .from('photo_private')
+      .select('photo_id, downs_count, grace_until')
       .in('photo_id', ownIds);
-    if (countsError) throw countsError;
-    for (const count of owned ?? []) {
-      const row = count as { photo_id: string; likes_count: number; downs_count: number };
-      counts.set(row.photo_id, { likes_count: row.likes_count, downs_count: row.downs_count });
-    }
+    ownPrivate = requirePrivateCounts(
+      privateError,
+      (owned ?? []) as { photo_id: string; downs_count: number; grace_until: string | null }[],
+    );
   }
 
   return mixFeed(rows).map((row) => {
-    const owned = photoShowsCounts(userId, row.owner_id);
-    const tally = counts.get(row.id);
+    const hidden = ownPrivate.get(row.id);
     return {
       ...row,
-      likes_count: owned ? (tally?.likes_count ?? 0) : null,
-      downs_count: owned ? (tally?.downs_count ?? 0) : null,
+      ...withFeedVisibility(userId, row, hidden),
       username: profiles.get(row.owner_id)?.username ?? 'משתמש',
       avatar_url: profiles.get(row.owner_id)?.avatar_url ?? null,
       my_vote: mine.get(row.id) ?? null,
@@ -119,11 +116,31 @@ export async function castVote(
     throw new Error('לא הצלחנו לשמור את ההצבעה. נסו שוב.');
   }
 
-  if (photo.likes_count === null || photo.downs_count === null) {
-    return { ...photo, my_vote: value };
-  }
-  const counts = applyCounters(photo.likes_count, photo.downs_count, photo.my_vote, value);
-  return { ...photo, likes_count: counts.likes, downs_count: counts.downs, my_vote: value };
+  const counts = applyCounters(photo.likes_count, photo.downs_count ?? 0, photo.my_vote, value);
+  return {
+    ...photo,
+    likes_count: counts.likes,
+    downs_count: photo.downs_count === null ? null : counts.downs,
+    my_vote: value,
+  };
+}
+
+export async function clearVote(photo: FeedPhoto, userId: string): Promise<FeedPhoto> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error(configMessage(getSupabaseConfigStatus()));
+  const { error } = await supabase
+    .from('votes')
+    .delete()
+    .eq('photo_id', photo.id)
+    .eq('user_id', userId);
+  if (error) throw new Error('לא הצלחנו לבטל את ההצבעה. נסו שוב.');
+  const counts = applyCounters(photo.likes_count, photo.downs_count ?? 0, photo.my_vote, null);
+  return {
+    ...photo,
+    likes_count: counts.likes,
+    downs_count: photo.downs_count === null ? null : counts.downs,
+    my_vote: null,
+  };
 }
 
 export async function uploadPhoto(input: {
@@ -170,6 +187,43 @@ export function photoUrl(path: string): string | null {
   const supabase = getSupabase();
   if (!supabase) return null;
   return supabase.storage.from('photos').getPublicUrl(path).data.publicUrl;
+}
+
+export async function loadOwnPhotos(userId: string): Promise<FeedPhoto[]> {
+  const supabase = getSupabase();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('photos')
+    .select(PUBLIC_PHOTO_FIELDS.join(', '))
+    .eq('owner_id', userId)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  const rows = (data ?? []) as unknown as PhotoRow[];
+  const ids = rows.map((row) => row.id);
+  let ownPrivate = new Map<string, { downs_count: number; grace_until: string | null }>();
+  if (ids.length > 0) {
+    const { data: owned, error: privateError } = await supabase
+      .from('photo_private')
+      .select('photo_id, downs_count, grace_until')
+      .in('photo_id', ids);
+    ownPrivate = requirePrivateCounts(
+      privateError,
+      (owned ?? []) as { photo_id: string; downs_count: number; grace_until: string | null }[],
+    );
+  }
+  return rows.map((row) => {
+    const hidden = ownPrivate.get(row.id);
+    return {
+      ...row,
+      likes_count: row.likes_count ?? 0,
+      downs_count: hidden?.downs_count ?? 0,
+      grace_until: hidden?.grace_until ?? null,
+      username: '',
+      avatar_url: null,
+      my_vote: null,
+    };
+  });
 }
 
 function newPhotoId(): string {

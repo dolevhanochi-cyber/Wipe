@@ -9,6 +9,7 @@ import { TextField } from '@/components/ui/TextField';
 import { colors, font, rtlText } from '@/constants/theme';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { uploadPhoto } from '@/lib/feed';
+import { notifyPhotosChanged } from '@/lib/photo-refresh';
 
 export default function UploadScreen() {
   const { session } = useAuth();
@@ -52,6 +53,7 @@ export default function UploadScreen() {
     setSuccess(false);
     try {
       await uploadPhoto({ userId: session.user.id, uri, caption });
+      notifyPhotosChanged();
       setSuccess(true);
       setUri(null);
       setCaption('');

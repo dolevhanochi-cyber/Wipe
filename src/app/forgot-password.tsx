@@ -77,7 +77,7 @@ export default function ForgotPasswordScreen() {
 const styles = StyleSheet.create({
   title: {
     ...rtlText,
-    fontFamily: font.bold,
+    fontFamily: font.heading,
     fontSize: 32,
     color: colors.text,
     marginBottom: 16,

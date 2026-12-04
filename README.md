@@ -107,6 +107,7 @@ SQL lives in `supabase/migrations` and is **not** applied by this repository. Ap
 10. `supabase/migrations/20261204170100_admins.sql`
 11. `supabase/migrations/20261204170200_reports.sql`
 12. `supabase/migrations/20261204170300_hide_vote_counts.sql`
+13. `supabase/migrations/20261204170400_admin_badge_and_reports.sql`
 
 Either paste each file into the SQL editor (https://supabase.com/dashboard/project/zzrmqcyciiucdwgyehfn/sql/new) or, with the Supabase CLI logged in:
 
@@ -133,7 +134,7 @@ Later migrations add photos and votes. Apply them in filename order after the pr
 
 A later job can promote stages (100 likes to silver, 300 to gold, 1000 to star) and open a 2 hour grace when wipe downs pass likes and there are at least 20. That job is not in these files.
 
-`20261204170000_username_case.sql` keeps the typed username and the case-insensitive unique index. It does not rename existing rows. `20261204170100_admins.sql` adds `public.admins` with no policies and `public.is_admin()`. Insert an admin row from the dashboard. The migration does not seed one. `20261204170200_reports.sql` adds `public.reports`. A signed-in user can insert a report only as themselves. Only an admin can read or update reports. `is_admin(uid)` stays read-only, and the file drops any policy on `public.admins`, so a user cannot grant themselves the role. The app calls that function. There is no admin column on `profiles`. `20261204170300_hide_vote_counts.sql` moves like and wipe-down totals to `public.photo_counts`, which only the photo owner can select. `select *` on `public.photos` still works and returns the stage and the timer, not the counts. Votes stay visible only to the person who cast them. `supabase/tests/photo_counts_rls.sql` checks anon, another user, and the owner.
+`20261204170000_username_case.sql` keeps the typed username and the case-insensitive unique index. It does not rename existing rows. `20261204170100_admins.sql` adds `public.admins` with no policies and `public.is_admin()`. Insert an admin row from the dashboard. The migration does not seed one. `20261204170200_reports.sql` adds `public.reports`. A signed-in user can insert a report only as themselves. Only an admin can read or update reports. `is_admin(uid)` stays read-only, and the file drops any policy on `public.admins`, so a user cannot grant themselves the role. The app calls that function. There is no admin column on `profiles`. `20261204170300_hide_vote_counts.sql` keeps `likes_count` on `public.photos` so it stays public, including in `select *`. Wipe-down totals and `grace_until` move to `public.photo_private`, which only the photo owner can select. No ratio, net score, progress, or danger flag is granted to other people. Votes stay visible only to the person who cast them, and that person can delete their own vote. A report insert must not ask the row back, because only an admin can select `public.reports`. `supabase/tests/photo_counts_rls.sql` checks that anon and another user can read likes and cannot read wipe-downs, and that the owner can. `20261204170400_admin_badge_and_reports.sql` replaces `is_admin(uuid)` with `is_admin()` for the caller only. The public badge is `profiles.is_admin`, kept in sync from `public.admins` and locked against signed-in updates. Reports are unique per person per photo.
 
 ## Cloudflare Pages
 
@@ -142,7 +143,7 @@ Do not deploy from this change. When you connect the repo:
 | Setting          | Value                                                       |
 | ---------------- | ----------------------------------------------------------- |
 | Root directory   | `/`                                                         |
-| Build command    | `npm ci && npx expo export -p web`                          |
+| Build command    | `npm ci && npm run verify:export`                           |
 | Output directory | `dist`                                                      |
 | Node             | `22`                                                        |
 | Env              | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` |
@@ -172,5 +173,6 @@ Search, leaderboards, favorites, notifications, settings, and the stage clock ar
 | `npm run typecheck`  | `tsc --noEmit`                                                                        |
 | `npm run lint`       | `expo lint`                                                                           |
 | `npm run format`     | Prettier                                                                              |
-| `npm run export:web` | Static SPA in `dist/`                                                                 |
+| `npm run export:web`    | Static SPA in `dist/`                                                                  |
+| `npm run verify:export`  | Export the web app, then fail unless all 6 overlay faces are real WebP files in `dist` |
 | `npm run icons`      | Rasterize the logo SVG                                                                |

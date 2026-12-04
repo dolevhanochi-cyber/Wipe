@@ -1,22 +1,25 @@
 import type { Href } from 'expo-router';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, font, ltrRow } from '@/constants/theme';
+import { NavIcon } from '@/components/shell/NavIcon';
+
+import { Wordmark } from '@/components/logo/Wordmark';
+import { colors, ltrRow } from '@/constants/theme';
 
 export function TopBar() {
   return (
     <View style={styles.bar}>
-      <Text style={styles.word}>wipe</Text>
+      <Wordmark width={92} />
       <View style={styles.actions}>
         <IconButton
-          emoji="➕"
+          icon="plus"
           label="העלאת תמונה"
           testID="topbar-upload"
           href={'/upload' as Href}
         />
         <IconButton
-          emoji="⭐"
+          icon="star"
           label="מועדפים"
           testID="topbar-favorites"
           href={'/favorites' as Href}
@@ -27,12 +30,12 @@ export function TopBar() {
 }
 
 function IconButton({
-  emoji,
+  icon,
   label,
   href,
   testID,
 }: {
-  emoji: string;
+  icon: 'plus' | 'star';
   label: string;
   href: Href;
   testID: string;
@@ -46,7 +49,7 @@ function IconButton({
       onPress={() => router.push(href)}
       style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
     >
-      <Text style={styles.emoji}>{emoji}</Text>
+      <NavIcon name={icon} />
     </Pressable>
   );
 }
@@ -61,13 +64,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
-  },
-  word: {
-    fontFamily: font.bold,
-    fontSize: 26,
-    letterSpacing: -0.6,
-    color: colors.text,
-    writingDirection: 'ltr',
   },
   actions: {
     ...ltrRow,

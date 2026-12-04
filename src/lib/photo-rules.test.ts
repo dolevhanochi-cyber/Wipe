@@ -8,7 +8,7 @@ import {
   mixFeed,
   progressToNext,
   resizeToMaxEdge,
-  photoShowsCounts,
+  photoDetailVisibility,
   PUBLIC_PHOTO_FIELDS,
   stageBadge,
   wipeDownShouldStartGrace,
@@ -26,11 +26,21 @@ describe('photo rules', () => {
     expect(stageBadge('silver')).toBe('כסף');
     expect(stageBadge('gold')).toBe('זהב');
     expect(stageBadge('star')).toBe('כוכב');
-    expect(photoShowsCounts('owner', 'owner')).toBe(true);
-    expect(photoShowsCounts('viewer', 'owner')).toBe(false);
-    expect(photoShowsCounts(null, 'owner')).toBe(false);
-    expect(PUBLIC_PHOTO_FIELDS).not.toContain('likes_count');
+    expect(photoDetailVisibility('owner', 'owner')).toEqual({
+      showLikes: true,
+      showDowns: true,
+      showProgress: true,
+      showMissing: true,
+      showDanger: true,
+    });
+    expect(photoDetailVisibility('viewer', 'owner').showLikes).toBe(true);
+    expect(photoDetailVisibility('viewer', 'owner').showDowns).toBe(false);
+    expect(photoDetailVisibility('viewer', 'owner').showProgress).toBe(false);
+    expect(photoDetailVisibility('viewer', 'owner').showDanger).toBe(false);
+    expect(photoDetailVisibility(null, 'owner').showMissing).toBe(false);
+    expect(PUBLIC_PHOTO_FIELDS).toContain('likes_count');
     expect(PUBLIC_PHOTO_FIELDS).not.toContain('downs_count');
+    expect(PUBLIC_PHOTO_FIELDS).not.toContain('grace_until');
     expect(likesUntilGoal('new', 63)).toBe(-37);
     expect(likesUntilGoal('silver', 300)).toBe(0);
     expect(likesUntilGoal('star', 1000)).toBeNull();

@@ -6,6 +6,7 @@ export const font = {
   regular: 'Heebo_400Regular',
   medium: 'Heebo_500Medium',
   bold: 'Heebo_700Bold',
+  heading: 'SecularOne_400Regular',
 } as const;
 
 export const rtlText = {
