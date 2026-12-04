@@ -143,7 +143,7 @@ Do not deploy from this change. When you connect the repo:
 | Setting          | Value                                                       |
 | ---------------- | ----------------------------------------------------------- |
 | Root directory   | `/`                                                         |
-| Build command    | `npm ci && npx expo export -p web`                          |
+| Build command    | `npm ci && npm run verify:export`                           |
 | Output directory | `dist`                                                      |
 | Node             | `22`                                                        |
 | Env              | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` |
@@ -173,5 +173,6 @@ Search, leaderboards, favorites, notifications, settings, and the stage clock ar
 | `npm run typecheck`  | `tsc --noEmit`                                                                        |
 | `npm run lint`       | `expo lint`                                                                           |
 | `npm run format`     | Prettier                                                                              |
-| `npm run export:web` | Static SPA in `dist/`                                                                 |
+| `npm run export:web`    | Static SPA in `dist/`                                                                  |
+| `npm run verify:export`  | Export the web app, then fail unless all 6 overlay faces are real WebP files in `dist` |
 | `npm run icons`      | Rasterize the logo SVG                                                                |

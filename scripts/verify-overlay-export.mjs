@@ -14,8 +14,21 @@ async function walk(dir) {
   return files;
 }
 
+const FACES = [
+  'like-1-mild',
+  'like-2-medium',
+  'like-3-full',
+  'unlike-1-mild',
+  'unlike-2-medium',
+  'unlike-3-full',
+];
+
 function isWebp(bytes) {
-  return bytes.length > 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
+  return (
+    bytes.length > 12 &&
+    bytes.toString('ascii', 0, 4) === 'RIFF' &&
+    bytes.toString('ascii', 8, 12) === 'WEBP'
+  );
 }
 
 const files = await walk(dist);
@@ -28,12 +41,35 @@ for (const file of scripts) {
   for (const match of text.matchAll(pattern)) urls.add(match[0]);
 }
 
-if (urls.size === 0) {
-  console.error('verify:export: no overlay WebP URLs in the exported bundle');
-  process.exit(1);
+const byFace = new Map(FACES.map((face) => [face, []]));
+let failed = 0;
+
+for (const url of urls) {
+  const base = url.split('/').pop() ?? '';
+  const face = FACES.find((name) => base.startsWith(`${name}.`) || base.startsWith(`${name}@`));
+  if (!face) {
+    console.error(`verify:export: unexpected overlay URL ${url}`);
+    failed += 1;
+    continue;
+  }
+  byFace.get(face).push(url);
 }
 
-let failed = 0;
+if (urls.size !== FACES.length) {
+  console.error(
+    `verify:export: expected exactly ${FACES.length} overlay faces, found ${urls.size}`,
+  );
+  failed += 1;
+}
+
+for (const face of FACES) {
+  const matches = byFace.get(face);
+  if (matches.length !== 1) {
+    console.error(`verify:export: ${face} must appear once, found ${matches.length}`);
+    failed += 1;
+  }
+}
+
 for (const url of [...urls].sort()) {
   const relative = url.replace(/^\.?\//, '');
   const file = path.join(dist, relative);
@@ -52,4 +88,4 @@ for (const url of [...urls].sort()) {
 }
 
 if (failed > 0) process.exit(1);
-console.log(`verify:export: ${urls.size} overlay assets exist in dist`);
+console.log(`verify:export: all ${FACES.length} overlay faces exist in dist`);
