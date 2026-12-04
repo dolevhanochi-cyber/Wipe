@@ -6,8 +6,8 @@ import { useAuth } from '@/auth/AuthProvider';
 import { PhotoCard } from '@/components/feed/PhotoCard';
 import { colors, font, rtlText } from '@/constants/theme';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
-import { castVote, loadFeed, type FeedPhoto } from '@/lib/feed';
-import { FEED_TAB_ICON, FEED_TAB_PADDING } from '@/lib/photo-rules';
+import { castVote, clearVote, loadFeed, type FeedPhoto } from '@/lib/feed';
+import { FEED_TAB_ICON, FEED_TAB_PADDING, photoDetailVisibility } from '@/lib/photo-rules';
 import type { VoteValue } from '@/lib/votes';
 
 export default function HomeScreen() {
@@ -103,9 +103,23 @@ export default function HomeScreen() {
         <PhotoCard
           key={photo.id}
           photo={photo}
+          viewerId={userId}
           nowMs={nowMs}
           busy={busyId === photo.id}
+          ownerView={photoDetailVisibility(userId, photo.owner_id).showDowns}
           onVote={(value) => void onVote(photo, value)}
+          onUndo={() => {
+            if (!userId) return;
+            setBusyId(photo.id);
+            clearVote(photo, userId)
+              .then((updated) => {
+                setPhotos((current) =>
+                  current.map((item) => (item.id === updated.id ? updated : item)),
+                );
+              })
+              .catch(() => setError('לא הצלחנו לבטל את ההצבעה. נסו שוב.'))
+              .finally(() => setBusyId(null));
+          }}
         />
       ))}
     </ScrollView>

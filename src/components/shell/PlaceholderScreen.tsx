@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...rtlText,
-    fontFamily: font.bold,
+    fontFamily: font.heading,
     fontSize: 28,
     color: colors.text,
     marginBottom: 10,

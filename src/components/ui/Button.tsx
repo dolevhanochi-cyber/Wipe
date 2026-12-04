@@ -39,7 +39,7 @@ export function Button({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={primary ? colors.background : colors.text} />
+        <ActivityIndicator color={primary ? colors.ink : colors.text} />
       ) : (
         <Text style={[styles.label, primary ? styles.primaryLabel : styles.secondaryLabel]}>
           {label}
@@ -58,10 +58,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   primary: {
-    backgroundColor: colors.text,
+    backgroundColor: colors.gold,
   },
   secondary: {
-    backgroundColor: colors.background,
+    backgroundColor: 'transparent',
     borderWidth: 1.5,
     borderColor: colors.text,
   },
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
   },
   primaryLabel: {
-    color: colors.background,
+    color: colors.ink,
   },
   secondaryLabel: {
     color: colors.text,

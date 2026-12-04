@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     fontFamily: font.regular,
     fontSize: 16,
     color: colors.text,
-    backgroundColor: colors.background,
+    backgroundColor: colors.card,
   },
   rtl: {
     ...rtlText,
@@ -96,14 +96,14 @@ const styles = StyleSheet.create({
     writingDirection: 'ltr',
   },
   focused: {
-    borderColor: colors.text,
+    borderColor: colors.focus,
   },
   error: {
     ...rtlText,
     marginTop: 6,
     fontFamily: font.bold,
     fontSize: 13,
-    color: colors.danger,
+    color: colors.unlike,
   },
   summary: {
     ...rtlText,
@@ -111,6 +111,6 @@ const styles = StyleSheet.create({
     fontFamily: font.bold,
     fontSize: 14,
     lineHeight: 21,
-    color: colors.danger,
+    color: colors.unlike,
   },
 });

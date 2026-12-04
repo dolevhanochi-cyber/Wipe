@@ -20,21 +20,29 @@ const STAGE_BADGE: Record<PhotoStage, string> = {
   star: 'כוכב',
 };
 
-/** Columns safe to return to someone who does not own the photo. No vote counts. */
+/** Public photo columns. Likes stay here. Downs and grace do not. */
 export const PUBLIC_PHOTO_FIELDS = [
   'id',
   'owner_id',
   'storage_path',
   'caption',
   'stage',
+  'likes_count',
   'stage_reached_at',
   'expires_at',
-  'grace_until',
   'created_at',
 ] as const;
 
-export function photoShowsCounts(viewerId: string | null, ownerId: string): boolean {
-  return viewerId !== null && viewerId === ownerId;
+/** Decision 16a: everyone sees likes. Only the owner sees downs, progress, and danger. */
+export function photoDetailVisibility(viewerId: string | null, ownerId: string) {
+  const owner = viewerId !== null && viewerId === ownerId;
+  return {
+    showLikes: true,
+    showDowns: owner,
+    showProgress: owner,
+    showMissing: owner,
+    showDanger: owner,
+  };
 }
 
 export function stageBadge(stage: PhotoStage): string {

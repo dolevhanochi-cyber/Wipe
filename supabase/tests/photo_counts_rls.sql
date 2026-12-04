@@ -1,16 +1,11 @@
--- Proves a non-owner cannot read like counts, wipe-down counts, or
--- someone else's vote, and that the photo owner can read both counts.
--- Run after the migrations, in a transaction that rolls back:
+-- Decision 16a. Anon and another signed-in user can read likes.
+-- They cannot read wipe-downs, the grace deadline, or another person's vote.
+-- The owner can read the private fields. A voter can read their own vote.
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/photo_counts_rls.sql
 
 begin;
 
-insert into auth.users (
-  id,
-  email,
-  raw_user_meta_data,
-  email_confirmed_at
-)
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
 values
   (
     '11111111-1111-4111-8111-111111111111',
@@ -63,14 +58,24 @@ reset role;
 
 do $$
 begin
+  if not exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'photos'
+      and column_name = 'likes_count'
+  ) then
+    raise exception 'likes_count must stay on photos';
+  end if;
+
   if exists (
     select 1
     from information_schema.columns
     where table_schema = 'public'
       and table_name = 'photos'
-      and column_name in ('likes_count', 'downs_count')
+      and column_name in ('downs_count', 'grace_until')
   ) then
-    raise exception 'photos still has a vote-count column';
+    raise exception 'photos still exposes a wipe-down or grace field';
   end if;
 end;
 $$;
@@ -78,18 +83,27 @@ $$;
 set local role anon;
 
 do $$
+declare
+  likes integer;
 begin
+  select likes_count into likes
+  from public.photos
+  where storage_path = '11111111-1111-4111-8111-111111111111/counts.jpg';
+  if likes is null then
+    raise exception 'anon could not read the public like count';
+  end if;
+
   begin
-    perform likes_count from public.photo_counts;
-    raise exception 'anon read like counts';
+    perform downs_count from public.photo_private;
+    raise exception 'anon read wipe-down counts';
   exception
     when insufficient_privilege then
       null;
   end;
 
   begin
-    perform downs_count from public.photo_counts;
-    raise exception 'anon read wipe-down counts';
+    perform grace_until from public.photo_private;
+    raise exception 'anon read the grace deadline';
   exception
     when insufficient_privilege then
       null;
@@ -110,8 +124,6 @@ begin
     when insufficient_privilege then
       null;
   end;
-
-  perform id, stage, expires_at, grace_until from public.photos limit 1;
 end;
 $$;
 
@@ -126,11 +138,19 @@ set local role authenticated;
 
 do $$
 declare
+  likes integer;
   found integer;
 begin
-  select count(*) into found from public.photo_counts;
+  select likes_count into likes
+  from public.photos
+  where storage_path = '11111111-1111-4111-8111-111111111111/counts.jpg';
+  if likes is null then
+    raise exception 'another user could not read likes';
+  end if;
+
+  select count(*) into found from public.photo_private;
   if found <> 0 then
-    raise exception 'another user read % count rows', found;
+    raise exception 'another user read % private rows', found;
   end if;
 
   select count(*) into found from public.votes;
@@ -151,13 +171,12 @@ set local role authenticated;
 
 do $$
 declare
-  likes integer;
   downs integer;
   votes integer;
 begin
-  select likes_count, downs_count into likes, downs from public.photo_counts;
-  if likes is distinct from 0 or downs is distinct from 1 then
-    raise exception 'owner counts were % / %, expected 0 / 1', likes, downs;
+  select downs_count into downs from public.photo_private;
+  if downs is distinct from 1 then
+    raise exception 'owner wipe-down count was %, expected 1', downs;
   end if;
 
   select count(*) into votes from public.votes;
@@ -185,9 +204,9 @@ begin
     raise exception 'voter could not read their own vote (% rows)', found;
   end if;
 
-  select count(*) into found from public.photo_counts;
+  select count(*) into found from public.photo_private;
   if found <> 0 then
-    raise exception 'voter read photo counts';
+    raise exception 'voter read private wipe-down fields';
   end if;
 end;
 $$;

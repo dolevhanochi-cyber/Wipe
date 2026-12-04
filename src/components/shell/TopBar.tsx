@@ -2,12 +2,13 @@ import type { Href } from 'expo-router';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, font, ltrRow } from '@/constants/theme';
+import { Wordmark } from '@/components/logo/Wordmark';
+import { colors, ltrRow } from '@/constants/theme';
 
 export function TopBar() {
   return (
     <View style={styles.bar}>
-      <Text style={styles.word}>wipe</Text>
+      <Wordmark width={92} />
       <View style={styles.actions}>
         <IconButton
           emoji="➕"
@@ -61,13 +62,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
-  },
-  word: {
-    fontFamily: font.bold,
-    fontSize: 26,
-    letterSpacing: -0.6,
-    color: colors.text,
-    writingDirection: 'ltr',
   },
   actions: {
     ...ltrRow,

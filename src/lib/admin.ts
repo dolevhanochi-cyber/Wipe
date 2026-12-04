@@ -21,6 +21,25 @@ export async function fetchIsAdmin(userId: string): Promise<boolean> {
   return data === true;
 }
 
+/**
+ * Insert a report without asking the row back. Only an admin can SELECT
+ * reports, so a RETURNING clause would fail for the person who filed it.
+ */
+export async function fileReport(input: {
+  reporterId: string;
+  photoId: string;
+  reason: string;
+}): Promise<void> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error('missing config');
+  const { error } = await supabase.from('reports').insert({
+    reporter_id: input.reporterId,
+    photo_id: input.photoId,
+    reason: input.reason,
+  });
+  if (error) throw error;
+}
+
 export async function loadReports(): Promise<ReportRow[]> {
   const supabase = getSupabase();
   if (!supabase) return [];
