@@ -62,7 +62,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Wipe צריכה גישה לתמונות כדי לעדכן את תמונת הפרופיל."
+          "photosPermission": "Wipe צריכה גישה לתמונות כדי להעלות תמונה ולעדכן את תמונת הפרופיל.",
+          "cameraPermission": "Wipe צריכה את המצלמה כדי לצלם תמונה."
         }
       ]
     ],

@@ -1,0 +1,71 @@
+import {
+  STAGE_RULES,
+  deletionDeadline,
+  formatRemaining,
+  likesUntilGoal,
+  mixFeed,
+  resizeToMaxEdge,
+  stageBadge,
+  wipeDownShouldStartGrace,
+} from './photo-rules';
+
+describe('photo rules', () => {
+  test('shrinks the long edge to 1600 and leaves smaller photos alone', () => {
+    expect(resizeToMaxEdge(3200, 1600)).toEqual({ width: 1600, height: 800 });
+    expect(resizeToMaxEdge(800, 1200)).toEqual({ width: 800, height: 1200 });
+    expect(resizeToMaxEdge(0, 100)).toBeNull();
+  });
+
+  test('badges and the count until the next goal', () => {
+    expect(stageBadge('new')).toBe('🧻');
+    expect(stageBadge('silver')).toBe('🥈');
+    expect(stageBadge('gold')).toBe('🥇');
+    expect(stageBadge('star')).toBe('⭐');
+    expect(likesUntilGoal('new', 63)).toBe(-37);
+    expect(likesUntilGoal('silver', 300)).toBe(0);
+    expect(likesUntilGoal('star', 1000)).toBeNull();
+  });
+
+  test('wipe down opens a grace window only for new and silver', () => {
+    expect(wipeDownShouldStartGrace('new', 10, STAGE_RULES.graceMinDowns)).toBe(true);
+    expect(wipeDownShouldStartGrace('silver', 40, 19)).toBe(false);
+    expect(wipeDownShouldStartGrace('gold', 10, 40)).toBe(false);
+    expect(wipeDownShouldStartGrace('star', 10, 40)).toBe(false);
+    expect(STAGE_RULES.graceHours).toBe(2);
+    expect(STAGE_RULES.newWindowHours).toBe(24);
+    expect(STAGE_RULES.silverWindowHours).toBe(24);
+    expect(STAGE_RULES.starLikeGoal).toBe(1000);
+  });
+
+  test('countdown uses grace when the photo is in danger, and gold has none', () => {
+    expect(
+      deletionDeadline({ stage: 'new', expires_at: '2026-01-02T00:00:00Z', grace_until: null }),
+    ).toEqual({ at: '2026-01-02T00:00:00Z', danger: false });
+    expect(
+      deletionDeadline({
+        stage: 'silver',
+        expires_at: '2026-01-02T00:00:00Z',
+        grace_until: '2026-01-01T02:00:00Z',
+      }),
+    ).toEqual({ at: '2026-01-01T02:00:00Z', danger: true });
+    expect(
+      deletionDeadline({ stage: 'gold', expires_at: null, grace_until: '2026-01-01T02:00:00Z' }),
+    ).toBeNull();
+    const now = Date.parse('2026-01-01T00:00:00Z');
+    expect(formatRemaining('2026-01-01T00:30:00Z', now)).toBe('נשארו 30 דקות');
+    expect(formatRemaining('2026-01-01T00:00:00Z', now)).toBe('הזמן נגמר');
+  });
+
+  test('keeps the newest half in order and shuffles only the rest', () => {
+    const photos = [
+      { id: 'old', created_at: '2026-01-01T00:00:00Z' },
+      { id: 'mid', created_at: '2026-01-02T00:00:00Z' },
+      { id: 'new', created_at: '2026-01-04T00:00:00Z' },
+      { id: 'newer', created_at: '2026-01-03T00:00:00Z' },
+      { id: 'new', created_at: '2026-01-04T00:00:00Z' },
+    ];
+    const mixed = mixFeed(photos, 4, () => 0);
+    expect(mixed.map((photo) => photo.id).slice(0, 2)).toEqual(['new', 'newer']);
+    expect(new Set(mixed.map((photo) => photo.id)).size).toBe(4);
+  });
+});

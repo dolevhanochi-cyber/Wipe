@@ -97,6 +97,10 @@ SQL lives in `supabase/migrations` and is **not** applied by this repository. Ap
 
 1. `supabase/migrations/20261203120000_profiles.sql`
 2. `supabase/migrations/20261203120100_avatars_bucket.sql`
+3. `supabase/migrations/20261204120000_function_search_path.sql`
+4. `supabase/migrations/20261204130000_photos.sql`
+5. `supabase/migrations/20261204130100_photos_bucket.sql`
+6. `supabase/migrations/20261204140000_votes.sql`
 
 Either paste each file into the SQL editor (https://supabase.com/dashboard/project/zzrmqcyciiucdwgyehfn/sql/new) or, with the Supabase CLI logged in:
 
@@ -112,7 +116,16 @@ What the SQL creates:
 - a trigger that inserts the profile from `raw_user_meta_data.username` on sign-up
 - `username_available(candidate)` for the sign-up check
 - RLS: anyone can read profiles; a user can insert and update only their own row
-- public Storage bucket `avatars`, files at `{user_id}/avatar.{ext}`, writes limited to that folder
+- public Storage bucket `avatars`, one object at `{user_id}/avatar`, writes limited to that folder
+
+Later migrations add photos and votes. Apply them in filename order after the profile migration. They are not applied from this repository.
+
+- `20261204120000_function_search_path.sql` locks `search_path` on the profile helpers
+- `20261204130000_photos.sql` creates `photos` (`new` for 24 hours, counters, `expires_at`, `grace_until`, `stage_reached_at`)
+- `20261204130100_photos_bucket.sql` creates the public `photos` bucket. Known object URLs can be read. There is no list policy
+- `20261204140000_votes.sql` creates one changeable vote per person per photo, blocks votes on your own photo, and maintains the counters
+
+A later job can promote stages (100 likes to silver, 300 to gold, 1000 to star) and open a 2 hour grace when wipe downs pass likes and there are at least 20. That job is not in these files.
 
 ## Cloudflare Pages
 
@@ -140,7 +153,7 @@ Push later requires the site to be installed. The welcome screen, on web only, e
 
 ## What is still a placeholder
 
-Phases 0–1 do not include the feed, votes, search results, leaderboards, uploads, favorites, notifications, or settings. Those tabs and the plus / star screens explain what will come later. Profile can sign out. After sign-up, the optional avatar step uploads to the `avatars` bucket or can be skipped.
+Search, leaderboards, favorites, notifications, settings, and the stage clock are not built. The home feed shows other people's photos and accepts wipe up or wipe down. Upload takes a gallery or camera photo. Profile can sign out. The logo is still a stand-in for Dolev's sketch.
 
 ## Scripts
 

@@ -1,0 +1,111 @@
+export type PhotoStage = 'new' | 'silver' | 'gold' | 'star';
+
+export const PHOTO_MAX_EDGE = 1600;
+export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
+export const STAGE_RULES = {
+  newLikeGoal: 100,
+  newWindowHours: 24,
+  silverLikeGoal: 300,
+  silverWindowHours: 24,
+  starLikeGoal: 1000,
+  graceHours: 2,
+  graceMinDowns: 20,
+} as const;
+
+const STAGE_BADGE: Record<PhotoStage, string> = {
+  new: '🧻',
+  silver: '🥈',
+  gold: '🥇',
+  star: '⭐',
+};
+
+export function stageBadge(stage: PhotoStage): string {
+  return STAGE_BADGE[stage];
+}
+
+export function resizeToMaxEdge(
+  width: number,
+  height: number,
+  maxEdge = PHOTO_MAX_EDGE,
+): { width: number; height: number } | null {
+  if (width <= 0 || height <= 0 || maxEdge <= 0) return null;
+  const edge = Math.max(width, height);
+  if (edge <= maxEdge) return { width: Math.round(width), height: Math.round(height) };
+  const scale = maxEdge / edge;
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+}
+
+export function likesUntilGoal(stage: PhotoStage, likes: number): number | null {
+  if (stage === 'new') return likes - STAGE_RULES.newLikeGoal;
+  if (stage === 'silver') return likes - STAGE_RULES.silverLikeGoal;
+  if (stage === 'gold') return likes - STAGE_RULES.starLikeGoal;
+  return null;
+}
+
+/** Later job: downs beating likes, with at least 20 downs, opens a 2h grace. Not gold or star. */
+export function wipeDownShouldStartGrace(stage: PhotoStage, likes: number, downs: number): boolean {
+  if (stage === 'gold' || stage === 'star') return false;
+  return downs > likes && downs >= STAGE_RULES.graceMinDowns;
+}
+
+export function deletionDeadline(photo: {
+  stage: PhotoStage;
+  expires_at: string | null;
+  grace_until: string | null;
+}): { at: string; danger: boolean } | null {
+  if (photo.stage === 'gold' || photo.stage === 'star') return null;
+  if (photo.grace_until) return { at: photo.grace_until, danger: true };
+  if (photo.expires_at) return { at: photo.expires_at, danger: false };
+  return null;
+}
+
+export function formatRemaining(deadlineIso: string, nowMs: number): string | null {
+  const ms = new Date(deadlineIso).getTime() - nowMs;
+  if (!Number.isFinite(ms)) return null;
+  if (ms <= 0) return 'הזמן נגמר';
+  const minutes = Math.ceil(ms / 60000);
+  if (minutes < 60) {
+    return minutes === 1 ? 'נשארה דקה' : `נשארו ${minutes} דקות`;
+  }
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours < 48) {
+    if (rest === 0) return hours === 1 ? 'נשארה שעה' : `נשארו ${hours} שעות`;
+    return `נשארו ${hours} שע׳ ו-${rest} דק׳`;
+  }
+  const days = Math.ceil(hours / 24);
+  return days === 1 ? 'נשאר יום' : `נשארו ${days} ימים`;
+}
+
+export function mixFeed<T extends { id: string; created_at: string }>(
+  photos: T[],
+  limit = 20,
+  random: () => number = Math.random,
+): T[] {
+  const sorted = [...photos].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  const seen = new Set<string>();
+  const unique: T[] = [];
+  for (const photo of sorted) {
+    if (seen.has(photo.id)) continue;
+    seen.add(photo.id);
+    unique.push(photo);
+  }
+  const capped = unique.slice(0, Math.max(limit, 0));
+  const headCount = Math.ceil(capped.length / 2);
+  return [...capped.slice(0, headCount), ...shuffle(capped.slice(headCount), random)];
+}
+
+function shuffle<T>(items: T[], random: () => number): T[] {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(random() * (index + 1));
+    const current = copy[index];
+    copy[index] = copy[swap] as T;
+    copy[swap] = current as T;
+  }
+  return copy;
+}
