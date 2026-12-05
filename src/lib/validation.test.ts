@@ -19,9 +19,9 @@ describe('username', () => {
     expect(validateUsername('abc')).toBeNull();
   });
 
-  test('allows Hebrew, Latin, digits, underscore and a single dot', () => {
-    expect(validateUsername('דולב')).toBeNull();
-    expect(validateUsername('משתמש_1')).toBeNull();
+  test('follows username.pattern and blocks reserved names in any case', () => {
+    expect(validateUsername('דולב')).toMatch(/אנגלית/);
+    expect(validateUsername('משתמש_1')).toMatch(/אנגלית/);
     expect(validateUsername('Wipe_user')).toBeNull();
     expect(validateUsername('dolev.h')).toBeNull();
     expect(validateUsername('a.b.c')).toBeNull();
@@ -33,7 +33,10 @@ describe('username', () => {
     expect(validateUsername('do..lev')).toMatch(/נקודות/);
     expect(validateUsername('a b')).toMatch(/קו תחתון/);
     expect(validateUsername('שם משתמש')).toMatch(/קו תחתון/);
-    expect(validateUsername('wipe!')).toMatch(/קו תחתון/);
+    expect(validateUsername('wipe!')).toMatch(/אנגלית/);
+    expect(validateUsername('admin')).toMatch(/שמור/);
+    expect(validateUsername('Wipe')).toMatch(/שמור/);
+    expect(validateUsername('SUPPORT')).toMatch(/שמור/);
     expect(validateUsername('אבג\u05B0')).toMatch(/קו תחתון/);
   });
 
@@ -67,6 +70,7 @@ describe('email and password', () => {
       email: 'bad',
       password: 'short',
       confirmPassword: 'other',
+      ageConfirmed: false,
     });
     expect(hasErrors(errors)).toBe(true);
     expect(errors.username).toBeTruthy();
@@ -77,13 +81,23 @@ describe('email and password', () => {
     expect(
       hasErrors(
         validateSignUp({
-          username: 'דולב',
+          username: 'dolev',
           email: 'dolev@example.com',
           password: 'long-enough',
           confirmPassword: 'long-enough',
+          ageConfirmed: true,
         }),
       ),
     ).toBe(false);
+    expect(
+      validateSignUp({
+        username: 'dolev',
+        email: 'dolev@example.com',
+        password: 'long-enough',
+        confirmPassword: 'long-enough',
+        ageConfirmed: false,
+      }).age,
+    ).toBeTruthy();
 
     expect(validateLogin({ email: 'dolev@example.com', password: '' }).password).toBe(
       'יש להזין סיסמה',
@@ -97,6 +111,7 @@ describe('email and password', () => {
       email: 'not-an-email',
       password: 'short',
       confirmPassword: 'other',
+      ageConfirmed: true,
     });
     expect(hasErrors(errors)).toBe(true);
     expect(errors.username).toBeTruthy();

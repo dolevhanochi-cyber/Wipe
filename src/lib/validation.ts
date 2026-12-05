@@ -1,12 +1,9 @@
 import { t } from '@/i18n';
+import { PRODUCT_CONFIG, usernameIsReserved, usernameMatchesPattern } from '@/lib/product-config';
 
-export const USERNAME_MIN = 3;
-export const USERNAME_MAX = 20;
+export const USERNAME_MIN = PRODUCT_CONFIG.usernameMinLength;
+export const USERNAME_MAX = PRODUCT_CONFIG.usernameMaxLength;
 
-// Hebrew letters alef (U+05D0) through tav (U+05EA), including final forms.
-// Dots are allowed, but not at either end and not twice in a row.
-// No lookbehind: old Safari rejects it. This matches public.username_is_valid.
-const USERNAME_CHAR = /^[A-Za-z0-9_\u05D0-\u05EA]$/u;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const usernameCharsetMessage = t('err.username_charset');
@@ -16,6 +13,8 @@ export type SignUpInput = {
   email: string;
   password: string;
   confirmPassword: string;
+  ageConfirmed: boolean;
+  displayName?: string;
 };
 
 export type SignUpErrors = {
@@ -23,6 +22,8 @@ export type SignUpErrors = {
   email?: string;
   password?: string;
   confirmPassword?: string;
+  age?: string;
+  displayName?: string;
 };
 
 export type LoginErrors = {
@@ -41,18 +42,36 @@ export function usernamesEqual(a: string, b: string): boolean {
 export function validateUsername(value: string): string | null {
   const username = value.trim();
   if (!username) return t('err.username_required');
+  if (usernameIsReserved(username)) return t('err.username_reserved');
   if (username.length < USERNAME_MIN) return t('err.username_short');
   if (username.length > USERNAME_MAX) return t('err.username_long');
   if (username.startsWith('.')) return t('err.username_dot_start');
   if (username.endsWith('.')) return t('err.username_dot_end');
   if (username.includes('..')) return t('err.username_dots');
-  for (const character of username) {
-    if (character !== '.' && !USERNAME_CHAR.test(character)) return usernameCharsetMessage;
-  }
+  if (!usernameMatchesPattern(username)) return usernameCharsetMessage;
   return null;
 }
 
-const SIGN_UP_FIELDS = ['username', 'email', 'password', 'confirmPassword'] as const;
+export function validateDisplayName(value: string): string | null {
+  const name = value.trim();
+  if (!name) return null;
+  if ([...name].length > PRODUCT_CONFIG.displayNameMaxLength) return t('err.display_name_long');
+  return null;
+}
+
+export function validateAge(confirmed: boolean): string | null {
+  if (!confirmed) return t('err.age_required');
+  return null;
+}
+
+const SIGN_UP_FIELDS = [
+  'username',
+  'email',
+  'password',
+  'confirmPassword',
+  'displayName',
+  'age',
+] as const;
 
 export function firstInvalidSignUpField(
   errors: SignUpErrors,
@@ -85,10 +104,14 @@ export function validateSignUp(input: SignUpInput): SignUpErrors {
   const email = validateEmail(input.email);
   const password = validatePassword(input.password);
   const confirmPassword = validatePasswordConfirm(input.password, input.confirmPassword);
+  const age = validateAge(input.ageConfirmed);
+  const displayName = validateDisplayName(input.displayName ?? '');
   if (username) errors.username = username;
   if (email) errors.email = email;
   if (password) errors.password = password;
   if (confirmPassword) errors.confirmPassword = confirmPassword;
+  if (age) errors.age = age;
+  if (displayName) errors.displayName = displayName;
   return errors;
 }
 

@@ -67,8 +67,20 @@ export function mapAuthError(error: unknown): string {
     return t('err.password_short');
   }
 
+  if (text.includes('username_reserved')) {
+    return t('err.username_reserved');
+  }
+
   if (text.includes('username_invalid')) {
     return usernameCharsetMessage;
+  }
+
+  if (text.includes('email_unverified')) {
+    return t('err.email_unverified');
+  }
+
+  if (text.includes('age_required')) {
+    return t('err.age_required');
   }
 
   if (

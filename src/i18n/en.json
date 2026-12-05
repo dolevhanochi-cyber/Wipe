@@ -288,7 +288,9 @@
     "err_email_invalid": "That email doesn't look right",
     "err_password_short": "Password is too short (at least 8 characters)",
     "err_password_match": "Passwords don't match",
-    "err_login": "Wrong email or password"
+    "err_login": "Wrong email or password",
+    "display_name": "Display name (optional)",
+    "age_16": "I am 16 or older"
   },
   "age": {
     "title": "Before we start",
@@ -433,7 +435,8 @@
     "network": "Can't reach the server. Check the network and the project address.",
     "email_invalid": "That email isn't valid",
     "generic": "Something went wrong. Try again.",
-    "username_charset": "Usernames can use Hebrew or English letters, numbers, underscores, and a dot",
+    "username_charset": "Usernames can use English letters, numbers, underscores, and a dot",
+    "username_reserved": "That username is reserved",
     "username_required": "Enter a username",
     "username_short": "Username must be at least 3 characters",
     "username_long": "Username can be at most 20 characters",
@@ -447,6 +450,10 @@
     "check_fields": "Check the fields",
     "form_errors": "The form has errors. Check the fields.",
     "confirm_email": "We sent a confirmation email. Check your inbox.",
+    "email_unverified": "Confirm your email before you vote or upload.",
+    "age_required": "Confirm that you are 16 or older.",
+    "display_name_long": "Display name can be at most 30 characters.",
+    "display_name_too_soon": "You can change your display name once a week.",
     "login_needs_confirm": "Confirm your email before signing in. Check your inbox.",
     "vote_own": "You can't vote on your own photo",
     "vote_down_closed": "This photo only accepts wipe up",

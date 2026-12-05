@@ -1,4 +1,5 @@
 import { t } from '@/i18n';
+import { emailIsVerified } from '@/lib/account-gate';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { feedPrivateIds, requirePrivateCounts, withFeedVisibility } from '@/lib/feed-visibility';
@@ -107,6 +108,15 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
   });
 }
 
+async function requireVerifiedEmail(): Promise<void> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error(configMessage(getSupabaseConfigStatus()));
+  const { data } = await supabase.auth.getSession();
+  if (!emailIsVerified(data.session?.user.email_confirmed_at)) {
+    throw new Error(t('err.email_unverified'));
+  }
+}
+
 export async function castVote(
   photo: FeedPhoto,
   value: VoteValue,
@@ -119,6 +129,7 @@ export async function castVote(
     value,
   });
   if (blocked) throw new Error(blocked);
+  await requireVerifiedEmail();
 
   const supabase = getSupabase();
   if (!supabase) throw new Error(configMessage(getSupabaseConfigStatus()));
@@ -130,6 +141,7 @@ export async function castVote(
     const text = error.message.toLowerCase();
     if (text.includes('vote_own_photo')) throw new Error(t('err.vote_own'));
     if (text.includes('vote_down_closed')) throw new Error(t('err.vote_down_closed'));
+    if (text.includes('email_unverified')) throw new Error(t('err.email_unverified'));
     throw new Error(t('err.vote_save'));
   }
 
@@ -143,6 +155,7 @@ export async function castVote(
 }
 
 export async function clearVote(photo: FeedPhoto, userId: string): Promise<FeedPhoto> {
+  await requireVerifiedEmail();
   const supabase = getSupabase();
   if (!supabase) throw new Error(configMessage(getSupabaseConfigStatus()));
   const { error } = await supabase
@@ -150,7 +163,12 @@ export async function clearVote(photo: FeedPhoto, userId: string): Promise<FeedP
     .delete()
     .eq('photo_id', photo.id)
     .eq('user_id', userId);
-  if (error) throw new Error(t('err.vote_undo'));
+  if (error) {
+    if (error.message.toLowerCase().includes('email_unverified')) {
+      throw new Error(t('err.email_unverified'));
+    }
+    throw new Error(t('err.vote_undo'));
+  }
   const counts = applyCounters(photo.likes_count, photo.downs_count ?? 0, photo.my_vote, null);
   return {
     ...photo,
@@ -168,6 +186,7 @@ export async function uploadPhoto(input: {
   const supabase = getSupabase();
   if (!supabase) throw new Error(configMessage(getSupabaseConfigStatus()));
 
+  await requireVerifiedEmail();
   const caption = input.caption.trim();
   if (caption.length > PRODUCT_CONFIG.captionMaxLength) throw new Error(t('err.caption_long'));
 

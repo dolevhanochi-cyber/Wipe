@@ -41,6 +41,7 @@ export async function signUp(input: SignUpInput): Promise<SessionSuccess | Actio
   // so this string is what handle_new_user stores.
   const username = input.username.trim();
   const email = input.email.trim();
+  const displayName = input.displayName?.trim() ?? '';
 
   try {
     const { data: available, error: availableError } = await supabase.rpc('username_available', {
@@ -53,7 +54,11 @@ export async function signUp(input: SignUpInput): Promise<SessionSuccess | Actio
       email,
       password: input.password,
       options: {
-        data: { username },
+        data: {
+          username,
+          age_confirmed_16: true,
+          ...(displayName ? { display_name: displayName } : {}),
+        },
         emailRedirectTo: getAuthRedirect('/'),
       },
     });
