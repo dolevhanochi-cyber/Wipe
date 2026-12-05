@@ -13,7 +13,7 @@
 // eslint-disable-next-line import/no-unresolved
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
-import { originAllowed, resolveBucket, stripImageBytes } from './strip-bytes.ts';
+import { avatarFinalizeAllowed, originAllowed, ownedStoragePath, resolveBucket, stripImageBytes } from './strip-bytes.ts';
 
 // Production browser origin is https://wipe.dlvhawk.workers.dev.
 // Extra dev origins come only from ALLOWED_DEV_ORIGINS, which is empty unless set.
@@ -36,16 +36,6 @@ function corsHeaders(request) {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin',
   };
-}
-
-function ownedPath(userId, path) {
-  if (typeof path !== 'string' || path.length === 0 || path.length > 200) return false;
-  if (path.includes('..') || path.includes('\\') || path.includes('://') || path.startsWith('/')) {
-    return false;
-  }
-  if (!path.startsWith(`${userId}/`)) return false;
-  const name = path.slice(userId.length + 1);
-  return /^[A-Za-z0-9._-]+$/.test(name);
 }
 
 function rateLimited(userId) {
@@ -92,22 +82,42 @@ Deno.serve(async (request) => {
 
   const body = await request.json().catch(() => ({}));
   const path = typeof body.path === 'string' ? body.path : '';
+  const finalize = typeof body.finalize === 'string' ? body.finalize : '';
   const bucket = resolveBucket(body.bucket);
   if (!bucket) return reply(request, 'bucket', 400);
-  if (!ownedPath(user.id, path)) return reply(request, 'forbidden', 403);
+  if (!ownedStoragePath(user.id, path)) return reply(request, 'forbidden', 403);
+  if (finalize && !avatarFinalizeAllowed(user.id, bucket, path, finalize)) {
+    return reply(request, bucket === 'avatars' ? 'forbidden' : 'bucket', bucket === 'avatars' ? 403 : 400);
+  }
 
   const admin = createClient(url, service);
   const downloaded = await admin.storage.from(bucket).download(path);
   if (downloaded.error || !downloaded.data) return reply(request, 'missing', 404);
   const raw = new Uint8Array(await downloaded.data.arrayBuffer());
   const stripped = stripImageBytes(raw);
-  if (stripped.outcome === 'unsupported') return reply(request, 'unsupported', 415);
-  if (stripped.outcome === 'unclean') return reply(request, 'unclean', 422);
-  if (stripped.outcome === 'ok') return reply(request, 'ok', 200);
-  const uploaded = await admin.storage.from(bucket).upload(path, stripped.bytes, {
-    contentType: stripped.contentType,
-    upsert: true,
-  });
-  if (uploaded.error) return reply(request, 'upload', 500);
-  return reply(request, 'stripped', 200);
+  if (stripped.outcome === 'unsupported' || stripped.outcome === 'unclean') {
+    if (finalize) await admin.storage.from(bucket).remove([path]);
+    return reply(
+      request,
+      stripped.outcome === 'unsupported' ? 'unsupported' : 'unclean',
+      stripped.outcome === 'unsupported' ? 415 : 422,
+    );
+  }
+  const target = finalize || path;
+  const mustWrite = Boolean(finalize) || stripped.outcome === 'stripped';
+  if (mustWrite) {
+    const uploaded = await admin.storage.from(bucket).upload(target, stripped.bytes, {
+      contentType: stripped.contentType,
+      upsert: true,
+    });
+    if (uploaded.error) {
+      if (finalize) await admin.storage.from(bucket).remove([path]);
+      return reply(request, 'upload', 500);
+    }
+  }
+  if (finalize && finalize !== path) {
+    const removed = await admin.storage.from(bucket).remove([path]);
+    if (removed.error) return reply(request, 'pending', 500);
+  }
+  return reply(request, stripped.outcome === 'stripped' ? 'stripped' : 'ok', 200);
 });

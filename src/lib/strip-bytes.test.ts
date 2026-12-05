@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
+  avatarFinalizeAllowed,
   detectImageType,
   originAllowed,
   resolveBucket,
@@ -142,6 +143,12 @@ describe('server metadata stripping', () => {
     expect(resolveBucket('avatars')).toBe('avatars');
     expect(resolveBucket('other')).toBeNull();
     expect(resolveBucket(undefined)).toBeNull();
+    const uid = '11111111-1111-1111-1111-111111111111';
+    expect(avatarFinalizeAllowed(uid, 'avatars', `${uid}/avatar-pending`, `${uid}/avatar`)).toBe(true);
+    expect(avatarFinalizeAllowed(uid, 'photos', `${uid}/avatar-pending`, `${uid}/avatar`)).toBe(false);
+    expect(avatarFinalizeAllowed(uid, 'avatars', `avatar-pending/${uid}/file`, `${uid}/avatar`)).toBe(
+      false,
+    );
     expect(originAllowed('https://wipe.dlvhawk.workers.dev')).toBe(true);
     expect(originAllowed('http://localhost:8081')).toBe(false);
     expect(originAllowed('http://127.0.0.1:8081')).toBe(false);
@@ -159,6 +166,7 @@ describe('server metadata stripping', () => {
     expect(source).toContain('ALLOWED_DEV_ORIGINS');
     expect(source).toContain('Per instance');
     expect(source).toContain("'bucket', 400");
-    expect(source).toContain("'unsupported', 415");
+    expect(source).toContain("'unsupported'");
+    expect(source).toContain('415');
   });
 });

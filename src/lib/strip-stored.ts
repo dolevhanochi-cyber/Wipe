@@ -20,7 +20,11 @@ export class StripStoredError extends Error {
  * While exifServerStripRequired is false, a missing function does not fail the upload.
  * When the flag is on, any failure throws and the caller removes the object it just stored.
  */
-export async function stripStoredExif(bucket: 'photos' | 'avatars', path: string): Promise<void> {
+export async function stripStoredExif(
+  bucket: 'photos' | 'avatars',
+  path: string,
+  options?: { finalize?: string },
+): Promise<void> {
   const required = PRODUCT_CONFIG.exifServerStripRequired === true;
   const supabase = getSupabase();
   if (!supabase) {
@@ -29,7 +33,7 @@ export async function stripStoredExif(bucket: 'photos' | 'avatars', path: string
   }
   try {
     const result = await supabase.functions.invoke('strip-photo-exif', {
-      body: { bucket, path },
+      body: { bucket, path, ...(options?.finalize ? { finalize: options.finalize } : {}) },
     });
     if (stripInvokeFailed(result)) throw result.error ?? new Error(String(result.data));
   } catch (error) {

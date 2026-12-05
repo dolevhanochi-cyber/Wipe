@@ -239,6 +239,34 @@ export function resolveBucket(value: unknown): 'photos' | 'avatars' | null {
   return null;
 }
 
+/** Same shape as the function's path check: one safe name directly under {user id}/. */
+export function ownedStoragePath(userId: string, path: string): boolean {
+  if (path.length === 0 || path.length > 200) return false;
+  if (path.includes('..') || path.includes('\\') || path.includes('://') || path.startsWith('/')) {
+    return false;
+  }
+  if (!path.startsWith(`${userId}/`)) return false;
+  const name = path.slice(userId.length + 1);
+  return /^[A-Za-z0-9._-]+$/.test(name);
+}
+
+/**
+ * Avatar finalize is avatars-only. The pending object and the live path both
+ * sit under {user id}/. Photos stay in place and do not use this.
+ */
+export function avatarFinalizeAllowed(
+  userId: string,
+  bucket: string,
+  source: string,
+  destination: string,
+): boolean {
+  return (
+    bucket === 'avatars' &&
+    ownedStoragePath(userId, source) &&
+    ownedStoragePath(userId, destination)
+  );
+}
+
 /** A missing Origin is allowed. A present Origin must be production, or listed in ALLOWED_DEV_ORIGINS. */
 export function originAllowed(origin: string | null, devOrigins = ''): boolean {
   if (!origin) return true;
