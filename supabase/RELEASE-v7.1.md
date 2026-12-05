@@ -110,7 +110,12 @@ Expect `200`, `content-type` containing `text/html` (the SPA fallback), and the 
 
 ## Privacy page
 
-Dolev approved showing the privacy draft during the beta, so `privacy_page_enabled` defaults to true and Settings links to `/privacy`. The page loads `src/content/privacy-beta-he.md` and `src/content/privacy-beta-en.md` unchanged. Those are the beta texts. The Hebrew placeholders `[כתובת מייל ליצירת קשר — יתווסף]` and `[כתובת דף המחיקה באתר — יתווסף]`, and the English `[CONTACT EMAIL — TBD]` and `[WEBSITE DELETION URL — TBD]`, stay exactly as written. No address was invented.
+This deploy is frontend only. `PRODUCT_CONFIG.privacyPageEnabled` is false, `/privacy` redirects home, and Settings does not show the privacy link. The beta text describes account deletion, reports, and email verification, and those are not on the server until the v7.1 migrations are applied. The content files stay as they are. The only placeholder that may remain is the contact email. A website deletion URL placeholder is not a substitute for a real page.
+
+Turn `privacyPageEnabled` on only after both of these are true:
+
+1. The v7.1 migrations in the apply order above have been applied.
+2. A real deletion page URL exists. Do not publish the page while that address is still a placeholder.
 
 Turnstile lines are shown only when `EXPO_PUBLIC_TURNSTILE_SITE_KEY` is set. Push lines are shown only when `pushNotificationsEnabled` is true. Push delivery is not built, so that flag is false and those lines are omitted in this build. In-app notifications stay in the text.
 

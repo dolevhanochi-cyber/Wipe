@@ -155,18 +155,16 @@ export default function SettingsScreen() {
         <SectionLabel title={t('settings.group_info')} />
       </View>
       <FloatingSurface>
-        <SettingsRow
-          label={t('settings.privacy')}
-          locale={locale}
-          family={family}
-          strong={strong}
-          testID="open-privacy"
-          onPress={
-            PRODUCT_CONFIG.privacyPageEnabled
-              ? () => router.push('/privacy' as Href)
-              : undefined
-          }
-        />
+        {PRODUCT_CONFIG.privacyPageEnabled ? (
+          <SettingsRow
+            label={t('settings.privacy')}
+            locale={locale}
+            family={family}
+            strong={strong}
+            testID="open-privacy"
+            onPress={() => router.push('/privacy' as Href)}
+          />
+        ) : null}
         <SettingsRow label={t('settings.terms')} locale={locale} family={family} strong={strong} />
         <SettingsRow label={t('settings.help')} locale={locale} family={family} strong={strong} last />
       </FloatingSurface>

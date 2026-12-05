@@ -66,15 +66,20 @@ describe('security extras', () => {
     expect(turnstileEnabled()).toBe(false);
   });
 
-  test('the privacy draft is on and the beta files keep their placeholders', () => {
-    expect(PRODUCT_CONFIG.privacyPageEnabled).toBe(true);
+  test('the privacy page is off, redirects, and the settings link stays hidden', () => {
+    expect(PRODUCT_CONFIG.privacyPageEnabled).toBe(false);
     expect(PRODUCT_CONFIG.pushNotificationsEnabled).toBe(false);
+    const privacy = readFileSync(join(root, 'src/app/privacy.tsx'), 'utf8');
+    const settings = readFileSync(join(root, 'src/app/(app)/(tabs)/settings/index.tsx'), 'utf8');
+    expect(privacy).toContain('if (!PRODUCT_CONFIG.privacyPageEnabled) return <Redirect');
+    const linkAt = settings.indexOf('testID="open-privacy"');
+    const flagAt = settings.lastIndexOf('PRODUCT_CONFIG.privacyPageEnabled', linkAt);
+    expect(flagAt).toBeGreaterThan(-1);
+    expect(settings.slice(flagAt, linkAt)).toContain('?');
     const he = readFileSync(join(root, 'src/content/privacy-beta-he.md'), 'utf8');
     const en = readFileSync(join(root, 'src/content/privacy-beta-en.md'), 'utf8');
     expect(he).toContain('[\u05db\u05ea\u05d5\u05d1\u05ea \u05de\u05d9\u05d9\u05dc \u05dc\u05d9\u05e6\u05d9\u05e8\u05ea \u05e7\u05e9\u05e8 \u2014 \u05d9\u05ea\u05d5\u05d5\u05e1\u05e3]');
-    expect(he).toContain('[\u05db\u05ea\u05d5\u05d1\u05ea \u05d3\u05e3 \u05d4\u05de\u05d7\u05d9\u05e7\u05d4 \u05d1\u05d0\u05ea\u05e8 \u2014 \u05d9\u05ea\u05d5\u05d5\u05e1\u05e3]');
     expect(en).toContain('[CONTACT EMAIL — TBD]');
-    expect(en).toContain('[WEBSITE DELETION URL — TBD]');
     expect(he + en).not.toMatch(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
   });
 

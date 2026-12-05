@@ -48,8 +48,8 @@ export const PRODUCT_CONFIG = {
   reportDailyQuota: 10,
   // Reports from accounts younger than a day do not count toward the 3-report hide.
   reportMinAccountAgeHours: 24,
-  // Dolev approved the beta privacy draft. The page is on. The text stays marked as a draft.
-  privacyPageEnabled: true,
+  // Off until the v7.1 migrations are applied and a real deletion page URL exists.
+  privacyPageEnabled: false,
   // No push delivery is built. The privacy page hides the push lines while this is false.
   pushNotificationsEnabled: false,
 } as const;
