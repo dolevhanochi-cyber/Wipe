@@ -1,0 +1,92 @@
+import { PGlite } from '@electric-sql/pglite';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const db = new PGlite();
+
+await db.exec(`
+  create role anon nologin;
+  create role authenticated nologin;
+  create role service_role nologin bypassrls;
+  create schema auth;
+  create table auth.users (
+    id uuid primary key default gen_random_uuid(),
+    email text,
+    raw_user_meta_data jsonb,
+    email_confirmed_at timestamptz
+  );
+  create function auth.uid() returns uuid
+  language sql stable as $$
+    select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+  $$;
+  grant usage on schema auth to anon, authenticated, service_role;
+  create schema storage;
+  create table storage.buckets (
+    id text primary key,
+    name text,
+    public boolean,
+    file_size_limit bigint,
+    allowed_mime_types text[]
+  );
+  create table storage.objects (
+    id uuid primary key default gen_random_uuid(),
+    bucket_id text references storage.buckets (id),
+    name text,
+    owner uuid,
+    unique (bucket_id, name)
+  );
+  alter table storage.objects enable row level security;
+  create function storage.foldername(name text) returns text[]
+  language plpgsql as $$
+  declare
+    parts text[];
+  begin
+    parts := string_to_array(name, '/');
+    return parts[1:array_length(parts, 1) - 1];
+  end
+  $$;
+  grant usage on schema storage to anon, authenticated, service_role;
+  grant all on storage.objects to anon, authenticated, service_role;
+  grant usage on schema public to anon, authenticated, service_role;
+`);
+
+function files(dir) {
+  return fs
+    .readdirSync(path.join(root, dir))
+    .filter((name) => name.endsWith('.sql'))
+    .sort();
+}
+
+for (const name of files('migrations')) {
+  try {
+    await db.exec(fs.readFileSync(path.join(root, 'migrations', name), 'utf8'));
+    console.log('APPLY', name);
+  } catch (error) {
+    console.error('APPLY FAIL', name, error instanceof Error ? error.message : error);
+    process.exit(1);
+  }
+}
+
+const rollbacks = files('rollback').reverse();
+for (const name of rollbacks) {
+  try {
+    await db.exec(fs.readFileSync(path.join(root, 'rollback', name), 'utf8'));
+    console.log('ROLLBACK', name);
+  } catch (error) {
+    console.error('ROLLBACK FAIL', name, error instanceof Error ? error.message : error);
+    process.exit(1);
+  }
+}
+
+const gone = await db.query(
+  `select to_regprocedure('public.viewer_is_admin()') as fn`,
+);
+if (gone.rows[0].fn) {
+  console.error('ROLLBACK FAIL viewer_is_admin still exists');
+  process.exit(1);
+}
+
+console.log('CHAIN OK', files('migrations').length, 'migrations,', rollbacks.length, 'rollbacks');
+await db.close();
