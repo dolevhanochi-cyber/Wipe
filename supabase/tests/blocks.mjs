@@ -204,13 +204,19 @@ const reportBack = await asRole(
   [beta, photoA],
 );
 const storedBack = await db.query(
-  `select count(*)::int as n from public.reports where reporter_id = $1 and photo_id = $2`,
+  `select status from public.reports where reporter_id = $1 and photo_id = $2`,
   [beta, photoA],
 );
 check(
-  'a blocked reporter inserts no row and gets no error',
-  !reportBack.error && storedBack.rows[0].n === 0,
-  reportBack.error || String(storedBack.rows[0].n),
+  'a blocked reporter is stored as dismissed and gets no error',
+  !reportBack.error && storedBack.rows.length === 1 && storedBack.rows[0].status === 'dismissed',
+  reportBack.error || JSON.stringify(storedBack.rows),
+);
+const duplicateBlocked = await asRole(
+  'authenticated',
+  beta,
+  `insert into public.reports (reporter_id, photo_id, reason) values ($1, $2, 'spam')`,
+  [beta, photoA],
 );
 const reportForward = await asRole(
   'authenticated',
@@ -219,6 +225,20 @@ const reportForward = await asRole(
   [alpha, photoB],
 );
 check('the blocker can still report that person', !reportForward.error, reportForward.error || '');
+const duplicateOpen = await asRole(
+  'authenticated',
+  alpha,
+  `insert into public.reports (reporter_id, photo_id, reason) values ($1, $2, 'again')`,
+  [alpha, photoB],
+);
+check(
+  'a second report errors the same way for a dismissed row and an open row',
+  Boolean(duplicateBlocked.error) &&
+    Boolean(duplicateOpen.error) &&
+    duplicateBlocked.error.includes('reports_one_per_photo') &&
+    duplicateOpen.error.includes('reports_one_per_photo'),
+  `${duplicateBlocked.error || 'inserted'} | ${duplicateOpen.error || 'inserted'}`,
+);
 
 const aged = [];
 for (let i = 0; i < 4; i += 1) aged.push(await user(`age${i}@x.co`, `aged_${i}`));
@@ -358,6 +378,102 @@ check(
   !hiddenPair.error && hiddenPair.rows?.[0]?.blocked === true,
   hiddenPair.error || JSON.stringify(hiddenPair.rows),
 );
+
+const quotaOwner = await user('quota-owner@x.co', 'quota_owner');
+const quotaOpen = await user('quota-open@x.co', 'quota_open');
+const quotaBlocked = await user('quota-block@x.co', 'quota_block');
+const blockQuota = await asRole(
+  'authenticated',
+  quotaOwner,
+  `insert into public.blocks (blocker_id, blocked_id) values ($1, $2)`,
+  [quotaOwner, quotaBlocked],
+);
+check('the quota owner can block', !blockQuota.error, blockQuota.error || '');
+await db.query(`update public.product_config set max_live_photos = 30, uploads_per_day = 30`);
+const quotaPhotos = [];
+for (let i = 0; i < 6; i += 1) quotaPhotos.push(await photo(quotaOwner, `q${i}`));
+let openFiled = 0;
+let dismissedFiled = 0;
+for (let i = 0; i < 5; i += 1) {
+  const openRow = await asRole(
+    'authenticated',
+    quotaOpen,
+    `insert into public.reports (reporter_id, photo_id, reason) values ($1, $2, 'spam')`,
+    [quotaOpen, quotaPhotos[i]],
+  );
+  const dismissedRow = await asRole(
+    'authenticated',
+    quotaBlocked,
+    `insert into public.reports (reporter_id, photo_id, reason) values ($1, $2, 'spam')`,
+    [quotaBlocked, quotaPhotos[i]],
+  );
+  if (!openRow.error) openFiled += 1;
+  if (!dismissedRow.error) dismissedFiled += 1;
+}
+const openLimit = await asRole(
+  'authenticated',
+  quotaOpen,
+  `insert into public.reports (reporter_id, photo_id, reason) values ($1, $2, 'spam')`,
+  [quotaOpen, quotaPhotos[5]],
+);
+const dismissedLimit = await asRole(
+  'authenticated',
+  quotaBlocked,
+  `insert into public.reports (reporter_id, photo_id, reason) values ($1, $2, 'spam')`,
+  [quotaBlocked, quotaPhotos[5]],
+);
+check(
+  'an open report and a dismissed report hit the same hourly quota',
+  openFiled === 5 &&
+    dismissedFiled === 5 &&
+    Boolean(openLimit.error) &&
+    openLimit.error.includes('report_hourly_limit') &&
+    Boolean(dismissedLimit.error) &&
+    dismissedLimit.error.includes('report_hourly_limit'),
+  `open ${openFiled} ${openLimit.error || 'ok'} dismissed ${dismissedFiled} ${dismissedLimit.error || 'ok'}`,
+);
+
+const hideOwner = await user('hide-owner@x.co', 'hide_owner');
+const hideReporters = [];
+for (let i = 0; i < 3; i += 1) hideReporters.push(await user(`hide${i}@x.co`, `hide_r${i}`));
+const hidePhoto = await photo(hideOwner, 'hide1');
+for (const reporter of hideReporters.slice(0, 2)) {
+  const filed = await asRole(
+    'authenticated',
+    reporter,
+    `insert into public.reports (reporter_id, photo_id, reason) values ($1, $2, 'spam')`,
+    [reporter, hidePhoto],
+  );
+  if (filed.error) throw new Error(filed.error);
+}
+await db.query(
+  `update public.profiles set created_at = now() - interval '3 days' where id = any($1::uuid[])`,
+  [hideReporters],
+);
+await db.exec('alter table public.reports disable trigger reports_before_write');
+await db.query(
+  `insert into public.reports (reporter_id, photo_id, reason, status) values ($1, $2, 'spam', 'dismissed')`,
+  [hideReporters[2], hidePhoto],
+);
+await db.exec('alter table public.reports enable trigger reports_before_write');
+await db.query(`select public.hide_photo_for_reports($1)`, [hidePhoto]);
+const dismissedHidden = await db.query(`select hidden_at from public.photos where id = $1`, [hidePhoto]);
+check(
+  'a dismissed report does not count toward hiding',
+  dismissedHidden.rows[0].hidden_at === null,
+  String(dismissedHidden.rows[0].hidden_at),
+);
+await db.exec('alter table public.reports disable trigger reports_before_write');
+await db.query(`update public.reports set status = 'open' where reporter_id = $1 and photo_id = $2`, [
+  hideReporters[2],
+  hidePhoto,
+]);
+await db.exec('alter table public.reports enable trigger reports_before_write');
+await db.query(`select public.hide_photo_for_reports($1)`, [hidePhoto]);
+const openedHidden = await db.query(`select hidden_at is not null as hidden from public.photos where id = $1`, [
+  hidePhoto,
+]);
+check('the same report hides the photo once it is open', openedHidden.rows[0].hidden === true, String(openedHidden.rows[0].hidden));
 
 if (fails) {
   console.error('FAILS', fails);

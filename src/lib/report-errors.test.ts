@@ -15,5 +15,7 @@ describe('report errors', () => {
       'הגעתם למכסת הדיווחים. נסו שוב מאוחר יותר.',
     );
     expect(reportErrorMessage({ message: 'permission denied' })).toBe('משהו השתבש. נסו שוב.');
+    expect(reportErrorMessage({ message: 'report_blocked' })).toBe('משהו השתבש. נסו שוב.');
+    expect(reportErrorMessage({ message: 'report_blocked' })).not.toContain('report_blocked');
   });
 });

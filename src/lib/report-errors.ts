@@ -29,5 +29,6 @@ export function reportErrorMessage(error: unknown): string {
   if (text.includes('report_hourly_limit') || text.includes('report_daily_limit')) {
     return t('report.rate_limited');
   }
+  if (text.includes('report_blocked')) return t('err.generic');
   return t('err.generic');
 }

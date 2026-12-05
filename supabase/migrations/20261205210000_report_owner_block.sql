@@ -1,6 +1,7 @@
--- A report from someone the photo owner has blocked is dropped with no error.
--- Raising an exception would tell that person they are blocked.
--- The other direction stays open, so "block and also report" still inserts.
+-- A report from someone the photo owner has blocked is stored as dismissed.
+-- Raising an exception, or dropping the row, would tell that person they are blocked.
+-- The dismissed row still takes the unique key and still counts toward the quotas.
+-- Autohide counts open reports only, so a dismissed row does not hide the photo.
 -- The check is one way. It does not call the bidirectional helper. Not applied by the app.
 
 begin;
@@ -16,6 +17,7 @@ declare
   today_count integer;
   hour_count integer;
   day_start timestamptz;
+  blocked_reporter boolean := false;
 begin
   if tg_op = 'INSERT' then
     if (select auth.uid()) is null or new.reporter_id is distinct from (select auth.uid()) then
@@ -34,7 +36,7 @@ begin
        and block.blocked_id = (select auth.uid())
       where photo.id = new.photo_id
     ) then
-      return null;
+      blocked_reporter := true;
     end if;
 
     perform pg_catalog.pg_advisory_xact_lock(
@@ -68,7 +70,7 @@ begin
       raise exception 'report_hourly_limit';
     end if;
 
-    new.status := 'open';
+    new.status := case when blocked_reporter then 'dismissed' else 'open' end;
     new.created_at := now();
     return new;
   end if;
@@ -103,6 +105,7 @@ declare
 begin
   select * into rules from public.product_config where id;
 
+  -- Only an open report can hide a photo. A dismissed report does not count.
   select count(distinct r.reporter_id)
     into distinct_reporters
   from public.reports as r
