@@ -4,7 +4,7 @@ Nothing in this file has been applied. Do not change the hosted Supabase project
 
 ## Apply order
 
-Production already has the migrations through `20261204170400_admin_badge_and_reports`. Apply the rest one file at a time, in this order: `170500`, `170600`, `101200`, `110000`, `120000`, `130000`, `140000`, `150000`, `160000`, `170000`, `180000`, `190000`, `200000`, `210000`.
+Production already has the migrations through `20261204170400_admin_badge_and_reports`. Apply the rest one file at a time, in this order: `170500`, `170600`, `101200`, `110000`, `120000`, `130000`, `140000`, `150000`, `160000`, `170000`, `180000`, `190000`, `200000`, `210000`, `220000`.
 
 1. `20261204170500_locale_and_photo_views.sql`
 2. `20261204170600_stage_config.sql`
@@ -20,6 +20,7 @@ Production already has the migrations through `20261204170400_admin_badge_and_re
 12. `20261205190000_report_hourly.sql`
 13. `20261205200000_blocks.sql`
 14. `20261205210000_report_owner_block.sql`
+15. `20261205220000_upload_staging.sql`
 
 Apply each file alone with `apply_migration`, then run `list_migrations` and confirm that file is the newest version before starting the next one. Do not use `supabase db push`. The versions recorded in production do not match these filenames, so a push would try to rebuild history.
 
@@ -80,7 +81,19 @@ After a successful upload the app asks the free Edge Function `strip-photo-exif`
 
 `strip-photo-exif` version 1, from commit `338684f`, is deployed in production. The version in `c7acee0` (fail closed for anything other than JPEG, PNG, or WebP, an unknown bucket returns 400, and dev origins come only from `ALLOWED_DEV_ORIGINS`) is not deployed yet. Do not deploy or redeploy the function or the Worker in this round.
 
-When the flag is on, a feed photo is uploaded once to its final path. The function rewrites that same object. The client does not upload it again. An avatar is uploaded once to `{user id}/avatar-pending` in the existing public `avatars` bucket. The function writes the cleaned bytes to `{user id}/avatar` and deletes the pending object. If that strip fails, the live path is left unchanged and the pending object is removed. A private staging bucket was not created. A later option, after QA, is a private `avatar-staging` bucket so the pending bytes are not public for the moment before the function moves them. That bucket does not exist and this note does not create it.
+When `exifServerStripRequired` is on, the client uploads once to the private `upload-staging` bucket at `{user id}/<random>.jpg` with `cacheControl: '0'`. The function reads that object, strips with the JPEG allowlist (and the PNG/WebP cleaners), writes the cleaned bytes to a new public path `{user id}/<new random>.<ext>` with no upsert, deletes the staging object, and returns that path. Only the returned path is stored on the photo row or `avatar_url` and shown. A failed strip, including 415, deletes the staging object and writes nothing public. The function does not overwrite a public path in place.
+
+This migration and turning the flag on must ship together, in this order: deploy the function, then apply `20261205220000_upload_staging.sql`, then ship the frontend with the flag on. While the flag is off, the app still uploads straight to the public `photos` and `avatars` buckets, and the optional function call is ignored if it fails. Deploying the function by itself does not change that. Applying the migration while the flag is still off removes those direct inserts, so the current app would be unable to upload. Do not apply `220000` until the function is deployed and the frontend that will be shipped has the flag on.
+
+`20261205220000` keeps the buckets public, so a known URL can still be read. It keeps owner DELETE (`photos_storage_delete_own`, `avatars_delete_own`) and owner SELECT (`photos_select_own`, `avatars_select_own`). Account deletion does not delete storage objects, so keeping owner DELETE does not change that flow. It drops client INSERT and UPDATE on `photos` and `avatars`. `service_role`, which the function uses, still writes there.
+
+Manual check after `apply_migration` of that file, then `list_migrations`:
+
+- `storage.buckets` has `upload-staging` with `public = false`, `file_size_limit = 5242880`, and mime types jpeg, png, and webp.
+- `pg_policies` on `storage.objects` includes `upload_staging_insert_own`, `upload_staging_select_own`, and `upload_staging_delete_own`.
+- It does not include `photos_storage_insert_own`, `photos_storage_update_own`, `avatars_insert_own`, or `avatars_update_own`.
+- It still includes `photos_storage_delete_own`, `avatars_delete_own`, `photos_select_own`, and `avatars_select_own`.
+- As `authenticated`, an insert into `upload-staging` under another user's folder fails, and an insert into `photos` fails. As `service_role`, an insert into `photos` succeeds.
 
 Deploy, only when Dolev asks, from a machine logged into the Supabase CLI for project `zzrmqcyciiucdwgyehfn`:
 

@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import {
   avatarFinalizeAllowed,
   detectImageType,
+  freshPublicPath,
   originAllowed,
+  publishPathAllowed,
   resolveBucket,
   stripImageBytes,
 } from '../../supabase/functions/strip-photo-exif/strip-bytes';
@@ -37,13 +39,22 @@ function pngChunk(type: string, data: Uint8Array): Uint8Array {
   return concat([u32be(data.length), text(type), data, new Uint8Array(4)]);
 }
 
+function segment(marker: number, payload: Uint8Array): Uint8Array {
+  const length = payload.length + 2;
+  return concat([
+    new Uint8Array([0xff, marker, (length >> 8) & 0xff, length & 0xff]),
+    payload,
+  ]);
+}
+
 function jpegWithGps(): Uint8Array {
   const payload = text('Exif\u0000\u0000GPS');
   const length = 2 + payload.length;
   return concat([
     new Uint8Array([0xff, 0xd8, 0xff, 0xe1, (length >> 8) & 0xff, length & 0xff]),
     payload,
-    new Uint8Array([0xff, 0xda, 0x00, 0x04, 0x01, 0x02, 0xff, 0xd9]),
+    new Uint8Array([0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x01, 0x00, 0x01, 0x01, 0x01, 0x11, 0x00]),
+    new Uint8Array([0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0x7f, 0xff, 0xd9]),
   ]);
 }
 
@@ -132,6 +143,57 @@ describe('server metadata stripping', () => {
     expect(stripImageBytes(result.bytes).outcome).toBe('ok');
   });
 
+  test('JPEG allowlist drops APP13, comments, other APP1, and bytes after EOI', () => {
+    const city = text('city:Haifa');
+    const app13 = segment(0xed, city);
+    const comment = segment(0xfe, text('a private comment'));
+    const otherApp1 = segment(0xe1, text('XMP\u0000not-exif'));
+    const picture = concat([
+      new Uint8Array([0xff, 0xd8]),
+      new Uint8Array([0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x01, 0x00, 0x01, 0x01, 0x01, 0x11, 0x00]),
+      app13,
+      comment,
+      otherApp1,
+      new Uint8Array([0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0x7f, 0xff, 0xd9]),
+      text('AFTER-EOI'),
+    ]);
+    const result = stripImageBytes(picture);
+    expect(result.outcome).toBe('stripped');
+    if (result.outcome !== 'stripped') return;
+    const decoded = new TextDecoder().decode(result.bytes);
+    expect(decoded).not.toContain('Haifa');
+    expect(decoded).not.toContain('comment');
+    expect(decoded).not.toContain('not-exif');
+    expect(decoded).not.toContain('AFTER-EOI');
+    expect(result.bytes[0]).toBe(0xff);
+    expect(result.bytes[1]).toBe(0xd8);
+    expect(result.bytes[result.bytes.length - 2]).toBe(0xff);
+    expect(result.bytes[result.bytes.length - 1]).toBe(0xd9);
+    const sof = result.bytes.indexOf(0xc0);
+    const sos = result.bytes.indexOf(0xda);
+    expect(result.bytes[sof - 1]).toBe(0xff);
+    expect(result.bytes[sos - 1]).toBe(0xff);
+    expect(stripImageBytes(result.bytes).outcome).toBe('ok');
+  });
+
+  test('a truncated JPEG is not reported as clean', () => {
+    const broken = new Uint8Array([0xff, 0xd8, 0xff, 0xdb, 0x00, 0x20]);
+    expect(stripImageBytes(broken)).toEqual({ outcome: 'unclean' });
+  });
+
+  test('PNG and WebP drop bytes that trail the real end', () => {
+    const png = concat([pngWithMetadata(), text('TRAIL')]);
+    const pngResult = stripImageBytes(png);
+    expect(pngResult.outcome === 'stripped' || pngResult.outcome === 'ok').toBe(true);
+    if (pngResult.outcome === 'unsupported' || pngResult.outcome === 'unclean') return;
+    expect(new TextDecoder().decode(pngResult.bytes)).not.toContain('TRAIL');
+    const webp = concat([webpWithExif(), text('TRAIL')]);
+    const webpResult = stripImageBytes(webp);
+    expect(webpResult.outcome === 'stripped' || webpResult.outcome === 'ok').toBe(true);
+    if (webpResult.outcome === 'unsupported' || webpResult.outcome === 'unclean') return;
+    expect(new TextDecoder().decode(webpResult.bytes)).not.toContain('TRAIL');
+  });
+
   test('HEIC is unsupported and is not reported as clean', () => {
     const result = stripImageBytes(heic());
     expect(detectImageType(heic())).toBe('other');
@@ -149,6 +211,13 @@ describe('server metadata stripping', () => {
     expect(avatarFinalizeAllowed(uid, 'avatars', `avatar-pending/${uid}/file`, `${uid}/avatar`)).toBe(
       false,
     );
+    expect(publishPathAllowed(uid, `${uid}/photo.jpg`)).toBe(true);
+    expect(publishPathAllowed(uid, `other/${uid}/photo.jpg`)).toBe(false);
+    expect(publishPathAllowed(uid, `pending/${uid}/photo.jpg`)).toBe(false);
+    const staging = `${uid}/staging.jpg`;
+    const published = freshPublicPath(uid, 'jpg', 'new-id');
+    expect(published).not.toBe(staging);
+    expect(published.startsWith(`${uid}/`)).toBe(true);
     expect(originAllowed('https://wipe.dlvhawk.workers.dev')).toBe(true);
     expect(originAllowed('http://localhost:8081')).toBe(false);
     expect(originAllowed('http://127.0.0.1:8081')).toBe(false);

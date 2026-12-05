@@ -1,6 +1,6 @@
 const SOI = 0xd8;
 const SOS = 0xda;
-const APP1 = 0xe1;
+const EOI = 0xd9;
 const PNG_DROP = new Set(['eXIf', 'tEXt', 'iTXt', 'zTXt']);
 const PRODUCTION_ORIGIN = 'https://wipe.dlvhawk.workers.dev';
 
@@ -75,62 +75,75 @@ export function detectImageType(bytes: Uint8Array): ImageKind | 'other' {
   return 'other';
 }
 
-function stripJpeg(bytes: Uint8Array): Uint8Array {
+function isSof(marker: number): boolean {
+  return marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+}
+
+/** Allowlist: SOI, APP0, ICC APP2, Adobe APP14, DQT, DHT, DAC, DRI, SOF, SOS+scan, RST, EOI. */
+function keepJpegSegment(marker: number, payload: Uint8Array): boolean {
+  if (marker === 0xe0) return true;
+  if (marker === 0xe2) return textAt(payload, 0, 12).startsWith('ICC_PROFILE');
+  if (marker === 0xee) return textAt(payload, 0, 5).startsWith('Adobe');
+  if (marker === 0xdb || marker === 0xc4 || marker === 0xcc || marker === 0xdd) return true;
+  return isSof(marker);
+}
+
+function stripJpeg(bytes: Uint8Array): Uint8Array | null {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== SOI) return null;
   const kept: Uint8Array[] = [bytes.subarray(0, 2)];
   let index = 2;
+  let sawSof = false;
+  let sawSos = false;
   while (index + 1 < bytes.length) {
-    if (bytes[index] !== 0xff) {
-      kept.push(bytes.subarray(index));
-      break;
-    }
+    if (bytes[index] !== 0xff) return null;
+    while (index + 1 < bytes.length && bytes[index + 1] === 0xff) index += 1;
     const marker = bytes[index + 1] ?? 0;
-    if (marker === SOS || marker === 0xd9) {
-      kept.push(bytes.subarray(index));
-      break;
-    }
-    if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7)) {
+    if (marker === EOI) {
+      if (!sawSof || !sawSos) return null;
       kept.push(bytes.subarray(index, index + 2));
-      index += 2;
-      continue;
+      return concat(kept);
     }
-    if (index + 3 >= bytes.length) {
-      kept.push(bytes.subarray(index));
-      break;
-    }
+    if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7)) return null;
+    if (index + 3 >= bytes.length) return null;
     const length = ((bytes[index + 2] ?? 0) << 8) | (bytes[index + 3] ?? 0);
     const next = index + 2 + length;
-    if (length < 2 || next > bytes.length) {
-      kept.push(bytes.subarray(index));
-      break;
+    if (length < 2 || next > bytes.length) return null;
+    const payload = bytes.subarray(index + 4, next);
+    if (marker === SOS) {
+      if (!sawSof) return null;
+      let scan = next;
+      while (scan < bytes.length) {
+        if (bytes[scan] !== 0xff) {
+          scan += 1;
+          continue;
+        }
+        let markerAt = scan + 1;
+        while (markerAt < bytes.length && bytes[markerAt] === 0xff) markerAt += 1;
+        if (markerAt >= bytes.length) return null;
+        const scanMarker = bytes[markerAt] ?? 0;
+        if (scanMarker === 0x00 || (scanMarker >= 0xd0 && scanMarker <= 0xd7)) {
+          scan = markerAt + 1;
+          continue;
+        }
+        if (scanMarker !== EOI) return null;
+        kept.push(bytes.subarray(index, markerAt + 1));
+        sawSos = true;
+        return concat(kept);
+      }
+      return null;
     }
-    const header = textAt(bytes, index + 4, 6);
-    const drop = marker === APP1 && (header.startsWith('Exif\u0000') || header.startsWith('http:'));
-    if (!drop) kept.push(bytes.subarray(index, next));
+    if (keepJpegSegment(marker, payload)) {
+      if (isSof(marker)) sawSof = true;
+      kept.push(bytes.subarray(index, next));
+    }
     index = next;
   }
-  return concat(kept);
+  return null;
 }
 
 function jpegClean(bytes: Uint8Array): boolean {
-  if (detectImageType(bytes) !== 'jpeg') return false;
-  let index = 2;
-  while (index + 1 < bytes.length) {
-    if (bytes[index] !== 0xff) return true;
-    const marker = bytes[index + 1] ?? 0;
-    if (marker === SOS || marker === 0xd9) return true;
-    if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7)) {
-      index += 2;
-      continue;
-    }
-    if (index + 3 >= bytes.length) return false;
-    const length = ((bytes[index + 2] ?? 0) << 8) | (bytes[index + 3] ?? 0);
-    const next = index + 2 + length;
-    if (length < 2 || next > bytes.length) return false;
-    const header = textAt(bytes, index + 4, 6);
-    if (marker === APP1 && (header.startsWith('Exif\u0000') || header.startsWith('http:'))) return false;
-    index = next;
-  }
-  return true;
+  const again = stripJpeg(bytes);
+  return again !== null && sameBytes(bytes, again);
 }
 
 function stripPng(bytes: Uint8Array): Uint8Array | null {
@@ -167,14 +180,17 @@ function pngClean(bytes: Uint8Array): boolean {
 }
 
 function stripWebp(bytes: Uint8Array): Uint8Array | null {
+  if (bytes.length < 12) return null;
+  const riffEnd = 8 + u32le(bytes, 4);
+  if (riffEnd < 12 || riffEnd > bytes.length) return null;
   const chunks: Uint8Array[] = [];
   let index = 12;
-  while (index + 8 <= bytes.length) {
+  while (index + 8 <= riffEnd) {
     const fourcc = textAt(bytes, index, 4);
     const size = u32le(bytes, index + 4);
     const dataStart = index + 8;
     const padded = dataStart + size + (size % 2);
-    if (padded > bytes.length) return null;
+    if (padded > riffEnd) return null;
     if (fourcc !== 'EXIF' && fourcc !== 'XMP ') {
       const data = new Uint8Array(bytes.subarray(dataStart, dataStart + size));
       if (fourcc === 'VP8X' && data.length > 0) data[0] = (data[0] ?? 0) & ~0x0c;
@@ -183,7 +199,7 @@ function stripWebp(bytes: Uint8Array): Uint8Array | null {
     }
     index = padded;
   }
-  if (index !== bytes.length) return null;
+  if (index !== riffEnd) return null;
   const body = concat(chunks);
   return concat([textBytes('RIFF'), writeU32le(body.length + 4), textBytes('WEBP'), body]);
 }
@@ -250,10 +266,16 @@ export function ownedStoragePath(userId: string, path: string): boolean {
   return /^[A-Za-z0-9._-]+$/.test(name);
 }
 
-/**
- * Avatar finalize is avatars-only. The pending object and the live path both
- * sit under {user id}/. Photos stay in place and do not use this.
- */
+/** A published object is one safe file name directly under {user id}/. */
+export function publishPathAllowed(userId: string, path: string): boolean {
+  return ownedStoragePath(userId, path);
+}
+
+export function freshPublicPath(userId: string, extension: string, id: string): string {
+  return `${userId}/${id}.${extension}`;
+}
+
+/** Both paths are one safe file name directly under {user id}/, and the bucket is avatars. */
 export function avatarFinalizeAllowed(
   userId: string,
   bucket: string,

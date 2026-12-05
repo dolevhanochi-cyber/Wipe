@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { t } from '@/i18n';
 import { preparePhotoJpeg, PhotoPrepareError } from '@/lib/prepare-photo';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
-import { stripStoredExif } from '@/lib/strip-stored';
+import { publishStrippedObject, stripStoredExif } from '@/lib/strip-stored';
 import { STAGE_CONFIG } from '@/lib/stage-config';
 import { mapAuthError } from '@/lib/auth-errors';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
@@ -168,19 +168,21 @@ export async function uploadAvatar(
     if (prepared.bytes.byteLength > AVATAR_LIMIT_BYTES) {
       return { ok: false, message: avatarTooLargeMessage };
     }
-    // One object per user. The profile stores {id}/avatar, not an arbitrary URL.
-    const path = `${userId}/avatar`;
+    // The profile stores a path inside {id}/, never the staging object.
+    let path = `${userId}/avatar`;
     if (PRODUCT_CONFIG.exifServerStripRequired) {
-      const pending = `${userId}/avatar-pending`;
-      const { error: pendingError } = await supabase.storage.from('avatars').upload(pending, prepared.bytes, {
+      const stagingId = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}`;
+      const stagingPath = `${userId}/${stagingId}.jpg`;
+      const { error: pendingError } = await supabase.storage.from('upload-staging').upload(stagingPath, prepared.bytes, {
         contentType: 'image/jpeg',
-        upsert: true,
+        cacheControl: '0',
+        upsert: false,
       });
       if (pendingError) return { ok: false, message: mapAuthError(pendingError) };
       try {
-        await stripStoredExif('avatars', pending, { finalize: path });
+        path = await publishStrippedObject('avatars', userId, stagingPath);
       } catch (error) {
-        await supabase.storage.from('avatars').remove([pending]);
+        await supabase.storage.from('upload-staging').remove([stagingPath]);
         if (error instanceof PhotoPrepareError) return { ok: false, message: error.message };
         return { ok: false, message: t('err.exif_strip') };
       }

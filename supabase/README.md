@@ -18,6 +18,7 @@ Production is behind these unapplied files. Apply them in this order:
 12. `20261205190000_report_hourly.sql`
 13. `20261205200000_blocks.sql`
 14. `20261205210000_report_owner_block.sql`
+15. `20261205220000_upload_staging.sql`
 
 `20261205101200` checks that `public.stage_config` exists and stops if `20261204170500` and `20261204170600` have not been applied. `20261205150000` checks that `photos.hidden_at` and `profiles.deletion_requested_at` exist.
 

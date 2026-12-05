@@ -15,11 +15,37 @@ export class StripStoredError extends Error {
   }
 }
 
+/** A path that may be stored and shown. Staging names and anything outside {user id}/ are refused. */
+export function acceptedPublicPath(userId: string, value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const path = value.trim();
+  if (!path.startsWith(`${userId}/`)) return null;
+  if (path.includes('..') || path.includes('upload-staging') || path.includes('pending/')) return null;
+  const name = path.slice(userId.length + 1);
+  if (!/^[A-Za-z0-9._-]+$/.test(name)) return null;
+  return path;
+}
+
 /**
- * Asks the free edge function to strip the stored object again.
- * While exifServerStripRequired is false, a missing function does not fail the upload.
- * When the flag is on, any failure throws and the caller removes the object it just stored.
+ * Upload is already in the private upload-staging bucket. The function returns
+ * the new public path. The caller stores only that path.
  */
+export async function publishStrippedObject(
+  bucket: 'photos' | 'avatars',
+  userId: string,
+  stagingPath: string,
+): Promise<string> {
+  const supabase = getSupabase();
+  if (!supabase) throw new StripStoredError();
+  const result = await supabase.functions.invoke('strip-photo-exif', {
+    body: { bucket, path: stagingPath },
+  });
+  if (stripInvokeFailed(result)) throw new StripStoredError();
+  const published = acceptedPublicPath(userId, result.data);
+  if (!published || published === stagingPath) throw new StripStoredError();
+  return published;
+}
+
 export async function stripStoredExif(
   bucket: 'photos' | 'avatars',
   path: string,

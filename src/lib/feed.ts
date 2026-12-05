@@ -5,7 +5,7 @@ import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { feedPrivateIds, requirePrivateCounts, withFeedVisibility } from '@/lib/feed-visibility';
 import { mixFeed, PUBLIC_PHOTO_FIELDS, type PhotoStage } from '@/lib/photo-rules';
 import { preparePhotoJpeg, PhotoPrepareError } from '@/lib/prepare-photo';
-import { stripStoredExif } from '@/lib/strip-stored';
+import { publishStrippedObject, stripStoredExif } from '@/lib/strip-stored';
 import { getSupabase } from '@/lib/supabase';
 import { canCastVote, applyCounters, type VoteValue } from '@/lib/votes';
 
@@ -200,23 +200,30 @@ export async function uploadPhoto(input: {
   }
 
   const id = newPhotoId();
-  const path = `${input.userId}/${id}.jpg`;
-  const { error: uploadError } = await supabase.storage
-    .from('photos')
-    .upload(path, prepared.bytes, {
+  let path = `${input.userId}/${id}.jpg`;
+  if (PRODUCT_CONFIG.exifServerStripRequired) {
+    const stagingPath = `${input.userId}/${id}.jpg`;
+    const { error: uploadError } = await supabase.storage.from('upload-staging').upload(stagingPath, prepared.bytes, {
       contentType: 'image/jpeg',
+      cacheControl: '0',
       upsert: false,
     });
-  if (uploadError) throw new Error(t('err.photo_upload'));
-
-  if (PRODUCT_CONFIG.exifServerStripRequired) {
+    if (uploadError) throw new Error(t('err.photo_upload'));
     try {
-      await stripStoredExif('photos', path);
+      path = await publishStrippedObject('photos', input.userId, stagingPath);
     } catch (error) {
-      await supabase.storage.from('photos').remove([path]);
+      await supabase.storage.from('upload-staging').remove([stagingPath]);
       if (error instanceof Error && error.message) throw error;
       throw new Error(t('err.exif_strip'));
     }
+  } else {
+    const { error: uploadError } = await supabase.storage
+      .from('photos')
+      .upload(path, prepared.bytes, {
+        contentType: 'image/jpeg',
+        upsert: false,
+      });
+    if (uploadError) throw new Error(t('err.photo_upload'));
   }
 
   const { error: insertError } = await supabase.from('photos').insert({
