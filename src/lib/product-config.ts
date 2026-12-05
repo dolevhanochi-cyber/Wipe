@@ -1,0 +1,69 @@
+/**
+ * v7.1 product settings. The server copy is public.product_config in
+ * supabase/migrations/20261205101200_product_config.sql, which is not applied.
+ * stage_config keeps the older stage clock. This file does not change it.
+ */
+
+export const USERNAME_PATTERN_SOURCE = '^(?![.])(?!.*[.]$)(?!.*[.]{2})[a-z0-9._]{3,20}$';
+
+export const PRODUCT_CONFIG = {
+  captionMaxLength: 80,
+  dangerMinFactor: 0.2,
+  dangerMinFloor: 5,
+  dangerMinCap: 20,
+  dangerMinLocksAtUpload: true,
+  uploadsPerDay: 3,
+  maxLivePhotos: 3,
+  dayReset: 'midnight_Asia/Jerusalem',
+  hiddenCountsAsLive: true,
+  usernameMinLength: 3,
+  usernameMaxLength: 20,
+  usernamePattern: new RegExp(USERNAME_PATTERN_SOURCE),
+  usernameReserved: ['admin', 'wipe', 'support'],
+  usernameCaseInsensitiveUnique: true,
+  usernameImmutable: true,
+  displayNameMaxLength: 30,
+  displayNameChangeIntervalDays: 7,
+  wowShareRounding: 'floor',
+  wowMaxShare: 0.5,
+  wowShareCapAppliesToBinR: true,
+  wowDangerUsesShareCap: false,
+  wowCountsTowardActiveVoters: false,
+  wowValueInBin: 1,
+  wowNotifyGroupMinutes: 60,
+  wowPushMaxPerDay: 3,
+  minAge: 16,
+  storeBirthDate: false,
+  emailVerificationRequired: true,
+  emailUnverifiedCannotVoteOrUpload: true,
+  accountDeleteGraceDays: 30,
+  backupRetentionDays: 30,
+  backupRedeletePurgedAccountsOnRestore: true,
+  hiddenNotifyOwner: true,
+  reportAutohideThreshold: 3,
+  reportAutohideDistinctReporters: true,
+  uploadAutoModeration: false,
+} as const;
+
+/** 20% of the silver goal, floored, then clamped. Locked onto a photo at upload. */
+export function dangerMinDowns(silverLikeGoal: number): number {
+  const raw = Math.floor(silverLikeGoal * PRODUCT_CONFIG.dangerMinFactor);
+  return Math.min(PRODUCT_CONFIG.dangerMinCap, Math.max(PRODUCT_CONFIG.dangerMinFloor, raw));
+}
+
+/** The pattern applies to the lowercase form. Uniqueness ignores case. */
+export function usernameMatchesPattern(value: string): boolean {
+  return PRODUCT_CONFIG.usernamePattern.test(value.trim().toLowerCase());
+}
+
+export function usernameIsReserved(value: string): boolean {
+  const name = value.trim().toLowerCase();
+  return (PRODUCT_CONFIG.usernameReserved as readonly string[]).includes(name);
+}
+
+/** Floor is the approved rounding. The cap is a share of one threshold. */
+export function wowShareLimit(threshold: number): number {
+  const raw = threshold * PRODUCT_CONFIG.wowMaxShare;
+  if (PRODUCT_CONFIG.wowShareRounding === 'floor') return Math.floor(raw);
+  return raw;
+}
