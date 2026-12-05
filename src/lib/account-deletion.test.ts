@@ -58,22 +58,39 @@ describe('account deletion', () => {
     process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
     process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = 'anon';
     const previousFetch = global.fetch;
-    global.fetch = jest.fn(async () => ({
-      status: 401,
-      json: async () => listed,
-    })) as unknown as typeof fetch;
-    await expect(accountDeletionReady()).resolves.toBe(false);
-    global.fetch = jest.fn(async () => ({
-      status: 404,
-      json: async () => {
+
+    async function probe(status, json) {
+      global.fetch = jest.fn(async () => ({ status, json })) as unknown as typeof fetch;
+      return accountDeletionReady(true);
+    }
+
+    await expect(probe(200, async () => listed)).resolves.toBe(true);
+    await expect(probe(401, async () => listed)).resolves.toBe(false);
+    await expect(probe(404, async () => listed)).resolves.toBe(false);
+    await expect(probe(500, async () => listed)).resolves.toBe(false);
+    await expect(
+      probe(200, async () => {
         throw new Error('not json');
-      },
-    })) as unknown as typeof fetch;
-    await expect(accountDeletionReady()).resolves.toBe(false);
+      }),
+    ).resolves.toBe(false);
     global.fetch = jest.fn(async () => {
       throw new Error('network');
     }) as unknown as typeof fetch;
-    await expect(accountDeletionReady()).resolves.toBe(false);
+    await expect(accountDeletionReady(true)).resolves.toBe(false);
+    global.fetch = jest.fn((_input, init) => {
+      return new Promise((_resolve, reject) => {
+        init.signal.addEventListener('abort', () => {
+          const error = new Error('aborted');
+          error.name = 'AbortError';
+          reject(error);
+        });
+      });
+    }) as unknown as typeof fetch;
+    jest.useFakeTimers();
+    const timedOut = accountDeletionReady(true);
+    jest.advanceTimersByTime(5000);
+    await expect(timedOut).resolves.toBe(false);
+    jest.useRealTimers();
     global.fetch = previousFetch;
     if (previousUrl === undefined) delete process.env.EXPO_PUBLIC_SUPABASE_URL;
     else process.env.EXPO_PUBLIC_SUPABASE_URL = previousUrl;

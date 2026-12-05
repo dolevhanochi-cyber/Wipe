@@ -66,14 +66,16 @@ export default function SettingsScreen() {
           family={family}
           strong={strong}
         />
-        <SettingsRow
-          label={t('auth.display_name')}
-          sub={t('settings.display_name_hint')}
-          value={username ? `\u2066${username}\u2069` : ''}
-          locale={locale}
-          family={family}
-          strong={strong}
-        />
+        {PRODUCT_CONFIG.placeholderSettingsEnabled ? (
+          <SettingsRow
+            label={t('auth.display_name')}
+            sub={t('settings.display_name_hint')}
+            value={username ? `\u2066${username}\u2069` : ''}
+            locale={locale}
+            family={family}
+            strong={strong}
+          />
+        ) : null}
         <SettingsRow
           label={t('avatar.change')}
           locale={locale}
@@ -81,12 +83,14 @@ export default function SettingsScreen() {
           strong={strong}
           onPress={() => router.push('/avatar' as Href)}
         />
-        <SettingsRow
-          label={t('auth.password')}
-          locale={locale}
-          family={family}
-          strong={strong}
-        />
+        {PRODUCT_CONFIG.placeholderSettingsEnabled ? (
+          <SettingsRow
+            label={t('auth.password')}
+            locale={locale}
+            family={family}
+            strong={strong}
+          />
+        ) : null}
         <SettingsRow
           label={t('auth.email')}
           value={verified ? t('settings.email_verified') : ''}
@@ -127,15 +131,19 @@ export default function SettingsScreen() {
             </Pressable>
           );
         })}
-        <View style={[styles.divider, { marginStart: feedSep.grouped.insetSettings }]} />
-        <SettingsRow
-          label={t('settings.notifications')}
-          value={t('settings.notifications_val')}
-          locale={locale}
-          family={family}
-          strong={strong}
-          last
-        />
+        {PRODUCT_CONFIG.placeholderSettingsEnabled ? (
+          <>
+            <View style={[styles.divider, { marginStart: feedSep.grouped.insetSettings }]} />
+            <SettingsRow
+              label={t('settings.notifications')}
+              value={t('settings.notifications_val')}
+              locale={locale}
+              family={family}
+              strong={strong}
+              last
+            />
+          </>
+        ) : null}
       </FloatingSurface>
 
       {PRODUCT_CONFIG.placeholderSettingsEnabled ? (

@@ -80,8 +80,12 @@ export default function ProfileScreen() {
           </View>
           <View style={styles.stats}>
             <Stat n={ownPhotos.length} label={t('common.photos')} family={family} strong={strong} />
-            <Stat n={0} label={t('common.followers')} family={family} strong={strong} />
-            <Stat n={0} label={t('common.following_count')} family={family} strong={strong} />
+            {PRODUCT_CONFIG.followingTabEnabled ? (
+              <>
+                <Stat n={0} label={t('common.followers')} family={family} strong={strong} />
+                <Stat n={0} label={t('common.following_count')} family={family} strong={strong} />
+              </>
+            ) : null}
           </View>
         </View>
         <Text style={[styles.name, { fontFamily: strong }]}>{`\u2066${username}\u2069`}</Text>

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -91,6 +92,34 @@ describe('security extras', () => {
     expect(worker).toContain('nosniff');
     expect(worker).toContain('strict-origin-when-cross-origin');
     expect(worker).toContain("url.protocol !== 'http:'");
+    const headerLine = readFileSync(join(root, 'public/_headers'), 'utf8')
+      .split('\n')
+      .find((line) => line.includes('Content-Security-Policy:'));
+    const headerCsp = headerLine.split('Content-Security-Policy:')[1].trim();
+    const workerPolicy = execFileSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        "import { CONTENT_SECURITY_POLICY } from './worker/index.js'; process.stdout.write(CONTENT_SECURITY_POLICY);",
+      ],
+      { cwd: root, encoding: 'utf8' },
+    );
+    expect(workerPolicy).toBe(headerCsp);
+    function directive(policy, name) {
+      return (
+        policy
+          .split(';')
+          .map((part) => part.trim())
+          .find((part) => part === name || part.startsWith(`${name} `)) ?? ''
+      );
+    }
+    expect(directive(headerCsp, 'connect-src')).toContain('blob:');
+    for (const name of ['script-src', 'worker-src', 'default-src']) {
+      const part = directive(headerCsp, name);
+      expect(part).not.toContain('blob:');
+      expect(part).not.toContain('data:');
+    }
     expect(worker).toContain('zzrmqcyciiucdwgyehfn.supabase.co');
     expect(worker).not.toContain('*.supabase.co');
     expect(worker).not.toContain('unsafe-eval');

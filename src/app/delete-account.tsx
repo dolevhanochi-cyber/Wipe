@@ -76,14 +76,14 @@ function DeleteAccountBody() {
           {t('account.not_available')}
         </Text>
       ) : null}
-      {isAuthed && !done && ready !== false && !confirming ? (
+      {isAuthed && !done && ready === true && !confirming ? (
         <Button
           label={t('account.request')}
           onPress={() => setConfirming(true)}
           testID="request-account-deletion"
         />
       ) : null}
-      {isAuthed && !done && ready !== false && confirming ? (
+      {isAuthed && !done && ready === true && confirming ? (
         <>
           <Text style={styles.body}>{t('delete.confirm_label')}</Text>
           <TextField

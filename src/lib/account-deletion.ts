@@ -1,5 +1,8 @@
+import { fetchWithTimeout } from '@/lib/fetch-timeout';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { getSupabase } from '@/lib/supabase';
+
+const DELETION_PROBE_TIMEOUT_MS = 5000;
 
 /** Permanent purge stays off until Dolev turns the flag on. No job calls this. */
 export function purgeIsEnabled(flag: boolean = PRODUCT_CONFIG.accountPurgeEnabled): boolean {
@@ -39,15 +42,19 @@ export function capabilityFromHttp(status: number, body: unknown, rpcName: strin
 }
 
 /** Looks at the live API schema. Anything other than an explicit success is not available. */
-export async function accountDeletionReady(): Promise<boolean> {
-  if (!PRODUCT_CONFIG.accountDeletionEnabled) return false;
+export async function accountDeletionReady(
+  enabled: boolean = PRODUCT_CONFIG.accountDeletionEnabled,
+): Promise<boolean> {
+  if (enabled !== true) return false;
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim();
   if (!url || !key) return false;
   try {
-    const response = await fetch(`${url.replace(/\/$/, '')}/rest/v1/`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
-    });
+    const response = await fetchWithTimeout(
+      `${url.replace(/\/$/, '')}/rest/v1/`,
+      { headers: { apikey: key, Authorization: `Bearer ${key}` } },
+      DELETION_PROBE_TIMEOUT_MS,
+    );
     const body = await response.json().catch(() => null);
     return capabilityFromHttp(response.status, body, 'request_account_deletion');
   } catch {

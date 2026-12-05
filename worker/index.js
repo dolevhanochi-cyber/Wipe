@@ -8,20 +8,22 @@ const TURNSTILE = 'https://challenges.cloudflare.com';
 // style-src keeps unsafe-inline because React Native Web injects <style> tags
 // at runtime for layout. Those rules are not known at build time, so a hash
 // or nonce cannot list them. The static reset sheet is still a file.
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  `script-src 'self' ${TURNSTILE}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: ${SUPABASE}`,
+  "font-src 'self' data:",
+  `connect-src 'self' blob: ${SUPABASE} ${WSS} ${TURNSTILE}`,
+  `frame-src ${TURNSTILE}`,
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
 export function contentSecurityPolicy() {
-  return [
-    "default-src 'self'",
-    `script-src 'self' ${TURNSTILE}`,
-    "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: ${SUPABASE}`,
-    "font-src 'self' data:",
-    `connect-src 'self' ${SUPABASE} ${WSS} ${TURNSTILE}`,
-    `frame-src ${TURNSTILE}`,
-    "frame-ancestors 'none'",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-  ].join('; ');
+  return CONTENT_SECURITY_POLICY;
 }
 
 export const SECURITY_HEADERS = {
