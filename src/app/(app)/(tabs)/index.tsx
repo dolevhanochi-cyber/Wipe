@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -12,14 +12,16 @@ import {
 import { useAuth } from '@/auth/AuthProvider';
 import { preloadOverlayRolls } from '@/components/feed/OverlayRoll';
 import { HomeHeader, type HomeTab } from '@/components/home/HomeHeader';
+import { ReportReasons } from '@/components/account/ReportReasons';
 import { PhotoCard } from '@/components/feed/PhotoCard';
 import { Button } from '@/components/ui/Button';
 import { colors, font, rtlText } from '@/constants/theme';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { applyDemoVote, withDemoDeck } from '@/lib/demo-deck';
 import { emailIsVerified } from '@/lib/account-gate';
-import { blockErrorMessage, unblockUser } from '@/lib/blocks';
+import { blockErrorMessage, feedWithoutOwner, unblockUser } from '@/lib/blocks';
 import { fileReport } from '@/lib/admin';
+import { reportErrorMessage } from '@/lib/report-errors';
 import { castVote, clearVote, loadFeed, type FeedPhoto } from '@/lib/feed';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { feedCardAcceptsVote } from '@/lib/feed-visibility';
@@ -40,7 +42,11 @@ export default function HomeScreen() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [homeTab, setHomeTab] = useState<HomeTab>('public');
   const [blockToast, setBlockToast] = useState<FeedPhoto | null>(null);
+  const blockedPhotos = useRef<FeedPhoto[]>([]);
   const [reportAfterBlock, setReportAfterBlock] = useState<FeedPhoto | null>(null);
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [reportSent, setReportSent] = useState(false);
   const tabBarHeight = TABBAR.listPaddingBottom;
   const configured = getSupabaseConfigStatus() === 'ready';
   const visiblePhotos = userId ? photos : [];
@@ -182,9 +188,16 @@ export default function HomeScreen() {
               ownerView={photoDetailVisibility(userId, photo.owner_id).showDowns}
               emailVerified={emailIsVerified(session?.user.email_confirmed_at)}
               onBlocked={(blockedPhoto, alsoReport) => {
-                setPhotos((current) => current.filter((item) => item.id !== blockedPhoto.id));
+                setPhotos((current) => {
+                  const split = feedWithoutOwner(current, blockedPhoto.owner_id);
+                  blockedPhotos.current = split.hidden;
+                  return split.visible;
+                });
                 setBlockToast(blockedPhoto);
                 setReportAfterBlock(alsoReport ? blockedPhoto : null);
+                setReportError(null);
+                setReportSent(false);
+                setReportBusy(false);
               }}
               onVote={(value) => void onVote(photo, value)}
               onUndo={(previous) => {
@@ -227,9 +240,12 @@ export default function HomeScreen() {
               if (!userId) return;
               void unblockUser(userId, photo.owner_id)
                 .then(() => {
-                  setPhotos((current) =>
-                    current.some((item) => item.id === photo.id) ? current : [photo, ...current],
-                  );
+                  setPhotos((current) => {
+                    const ids = new Set(current.map((item) => item.id));
+                    const back = blockedPhotos.current.filter((item) => !ids.has(item.id));
+                    blockedPhotos.current = [];
+                    return [...back, ...current];
+                  });
                   setBlockToast(null);
                 })
                 .catch((undoError) => setError(blockErrorMessage(undoError)));
@@ -239,16 +255,23 @@ export default function HomeScreen() {
       ) : null}
       {reportAfterBlock && userId ? (
         <View style={styles.toast} testID="block-report-followup">
-          <Text style={styles.note}>{t('report.title')}</Text>
-          <Button
-            label={t('report.r_spam')}
-            testID="block-report-send"
-            onPress={() => {
+          <ReportReasons
+            title={t('report.title')}
+            busy={reportBusy}
+            error={reportError}
+            success={reportSent}
+            onPick={(reason) => {
+              const photo = reportAfterBlock;
+              setReportBusy(true);
+              setReportError(null);
               void fileReport({
                 reporterId: userId,
-                photoId: reportAfterBlock.id,
-                reason: t('report.r_spam'),
-              }).finally(() => setReportAfterBlock(null));
+                photoId: photo.id,
+                reason,
+              })
+                .then(() => setReportSent(true))
+                .catch((error) => setReportError(reportErrorMessage(error)))
+                .finally(() => setReportBusy(false));
             }}
           />
         </View>
