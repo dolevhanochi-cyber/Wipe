@@ -5,12 +5,16 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { BlockDialog } from '@/components/account/BlockDialog';
+import { ReportReasons } from '@/components/account/ReportReasons';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { colors, font, rtlText } from '@/constants/theme';
 import { emailIsVerified } from '@/lib/account-gate';
-import { blockErrorMessage, blockUser, isBlockLimit, loadBlockPeer, unblockUser } from '@/lib/blocks';
+import { fileReportOnOwnersPhoto } from '@/lib/admin';
+import { blockErrorMessage, blockUser, isBlockLimit, loadBlockList, loadBlockPeer, unblockUser } from '@/lib/blocks';
+import { reportErrorMessage } from '@/lib/report-errors';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
+import { loadPublicProfile } from '@/lib/public-profile';
 import { getSupabase } from '@/lib/supabase';
 
 type Person = { id: string; username: string; display_name: string | null };
@@ -27,51 +31,67 @@ export default function OtherProfileScreen() {
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [limitSub, setLimitSub] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [reportSent, setReportSent] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const mine = Boolean(userId && person && person.id === userId);
 
   useEffect(() => {
-    const supabase = getSupabase();
-    if (!supabase || !username) return undefined;
+    if (!username || !getSupabase()) return undefined;
     let active = true;
-    void supabase
-      .from('profiles')
-      .select('id, username, display_name')
-      .eq('username', username)
-      .maybeSingle()
-      .then(async ({ data }) => {
-        if (!active) return;
-        if (data) {
-          setPerson(data as Person);
-          setBlocked(false);
+    void loadPublicProfile(username).then(async (result) => {
+      if (!active) return;
+      if (result.status === 'error') {
+        setProfileError(result.message);
+        setPerson(undefined);
+        return;
+      }
+      setProfileError(null);
+      if (result.status === 'found') {
+        setPerson(result.person);
+        setBlocked(false);
+        return;
+      }
+      if (PRODUCT_CONFIG.blockingEnabled && userId) {
+        try {
+          const peers = await loadBlockList();
+          const match = peers.find((row) => row.username === username);
+          if (!active) return;
+          if (match?.username) {
+            setPerson({
+              id: match.blocked_id,
+              username: match.username,
+              display_name: match.display_name,
+            });
+            setBlocked(true);
+            return;
+          }
+        } catch {
+          if (!active) return;
+          setProfileError(t('err.generic'));
           return;
         }
-        if (!userId) {
-          setPerson(null);
-          return;
-        }
-        const { data: peers } = await supabase.rpc('my_block_list');
-        const match = ((peers ?? []) as { blocked_id: string; username: string; display_name: string | null }[]).find(
-          (row) => row.username === username,
-        );
-        if (!active) return;
-        if (match) {
-          setPerson({ id: match.blocked_id, username: match.username, display_name: match.display_name });
-          setBlocked(true);
-          return;
-        }
-        setPerson(null);
-      });
+      }
+      if (!active) return;
+      setPerson(null);
+    });
     return () => {
       active = false;
     };
-  }, [username, userId]);
+  }, [username, userId, t]);
 
   const name = person?.display_name || person?.username || username || '';
-  const unavailable = !username || !getSupabase() || person === null;
+  const unavailable = !profileError && (!username || !getSupabase() || person === null);
 
   return (
     <Screen>
-      {person === undefined && !unavailable ? null : unavailable ? (
+      {profileError ? (
+        <Text style={styles.title} testID="profile-error">
+          {t('err.generic')}
+        </Text>
+      ) : person === undefined && !unavailable ? null : unavailable ? (
         <Text style={styles.title} testID="profile-unavailable">
           {t('blocked.profile_unavailable_title')}
         </Text>
@@ -91,7 +111,7 @@ export default function OtherProfileScreen() {
       ) : (
         <View>
           <Text style={styles.title}>{name}</Text>
-          {!mine ? (
+          {PRODUCT_CONFIG.blockingEnabled && !mine ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('common.more')}
@@ -102,7 +122,7 @@ export default function OtherProfileScreen() {
               <Text style={styles.more}>···</Text>
             </Pressable>
           ) : null}
-          {menu && !mine ? (
+          {PRODUCT_CONFIG.blockingEnabled && menu && !mine ? (
             <View testID="other-menu-box">
               <Text style={styles.body}>{t('other.menu_report')}</Text>
               <Pressable
@@ -123,7 +143,7 @@ export default function OtherProfileScreen() {
               <Text style={styles.body}>{t('other.menu_copy')}</Text>
             </View>
           ) : null}
-          {confirm && person && userId ? (
+          {PRODUCT_CONFIG.blockingEnabled && confirm && person && userId ? (
             <BlockDialog
               username={name}
               error={error}
@@ -134,7 +154,11 @@ export default function OtherProfileScreen() {
                   .then(async () => {
                     setBlocked(true);
                     setConfirm(false);
-                    if (alsoReport) setError(t('report.title_user'));
+                    if (alsoReport) {
+                      setReportOpen(true);
+                      setReportSent(false);
+                      setReportError(null);
+                    }
                     await loadBlockPeer(person.id);
                   })
                   .catch((caught) => {
@@ -145,6 +169,22 @@ export default function OtherProfileScreen() {
                         : null,
                     );
                   });
+              }}
+            />
+          ) : null}
+          {reportOpen && userId && person ? (
+            <ReportReasons
+              title={t('report.title_user')}
+              busy={reportBusy}
+              error={reportError}
+              success={reportSent}
+              onPick={(reason) => {
+                setReportBusy(true);
+                setReportError(null);
+                void fileReportOnOwnersPhoto(userId, person.id, reason)
+                  .then(() => setReportSent(true))
+                  .catch((caught) => setReportError(reportErrorMessage(caught)))
+                  .finally(() => setReportBusy(false));
               }}
             />
           ) : null}
