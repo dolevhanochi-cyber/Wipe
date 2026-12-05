@@ -1,6 +1,14 @@
+import { t } from '@/i18n';
 import { fetchWithTimeout } from '@/lib/fetch-timeout';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { getSupabase } from '@/lib/supabase';
+
+/** Email fallback for deletion. An empty config value is not rendered as a blank address. */
+export function deletionEmailFallback(email: string = PRODUCT_CONFIG.contactEmail): string {
+  const value = email.trim();
+  if (!value) return t('account.email_fallback_app');
+  return t('account.email_fallback', { email: value });
+}
 
 const DELETION_PROBE_TIMEOUT_MS = 5000;
 

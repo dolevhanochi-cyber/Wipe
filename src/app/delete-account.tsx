@@ -11,6 +11,7 @@ import { TextField } from '@/components/ui/TextField';
 import { colors, font, rtlText } from '@/constants/theme';
 import {
   accountDeletionReady,
+  deletionEmailFallback,
   isMissingRpc,
   requestAccountDeletion,
 } from '@/lib/account-deletion';
@@ -70,11 +71,13 @@ function DeleteAccountBody() {
   return (
     <Screen>
       <Text style={styles.title}>{t('account.title')}</Text>
-      <Text style={styles.body} testID="delete-account-public">
-        {t('account.public_body')}
-      </Text>
+      {PRODUCT_CONFIG.accountDeletionEnabled ? (
+        <Text style={styles.body} testID="delete-account-public">
+          {t('account.public_body')}
+        </Text>
+      ) : null}
       <Text style={styles.body} testID="delete-account-email">
-        {t('account.email_fallback')}
+        {deletionEmailFallback()}
       </Text>
       {PRODUCT_CONFIG.accountDeletionEnabled ? (
         <Text style={styles.body}>{t('account.body')}</Text>
@@ -119,7 +122,7 @@ function DeleteAccountBody() {
           />
         </>
       ) : null}
-      {!isAuthed ? (
+      {PRODUCT_CONFIG.accountDeletionEnabled && !isAuthed ? (
         <Button
           label={t('account.sign_in')}
           variant="secondary"

@@ -9,6 +9,7 @@ import { useLocale } from '@/components/i18n/LocaleProvider';
 import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
 import { feedSep } from '@/constants/feed-sep';
+import { deletionEmailFallback } from '@/lib/account-deletion';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { colors, font } from '@/constants/theme';
 import type { LocaleChoice } from '@/i18n/locale';
@@ -226,28 +227,38 @@ export default function SettingsScreen() {
         />
       </FloatingSurface>
 
-      <FloatingSurface>
-        <SettingsRow
-          label={t('settings.delete_account')}
-          sub={
-            PRODUCT_CONFIG.accountDeletionEnabled
-              ? t('settings.delete_account_sub')
-              : t('settings.delete_account_public_sub')
-          }
-          danger={PRODUCT_CONFIG.accountDeletionEnabled}
-          locale={locale}
-          family={family}
-          strong={strong}
-          last
-          testID="open-delete-account"
-          onPress={() => router.push('/delete-account' as Href)}
-        />
-      </FloatingSurface>
       {PRODUCT_CONFIG.accountDeletionEnabled ? (
-        <Text style={[styles.note, { fontFamily: family }]} testID="settings-delete-note">
-          {t('settings.delete_account_note')}
-        </Text>
-      ) : null}
+        <>
+          <FloatingSurface>
+            <SettingsRow
+              label={t('settings.delete_account')}
+              sub={t('settings.delete_account_sub')}
+              danger
+              locale={locale}
+              family={family}
+              strong={strong}
+              last
+              testID="open-delete-account"
+              onPress={() => router.push('/delete-account' as Href)}
+            />
+          </FloatingSurface>
+          <Text style={[styles.note, { fontFamily: family }]} testID="settings-delete-note">
+            {t('settings.delete_account_note')}
+          </Text>
+        </>
+      ) : (
+        <FloatingSurface>
+          <SettingsRow
+            label={t('settings.delete_account')}
+            sub={deletionEmailFallback()}
+            locale={locale}
+            family={family}
+            strong={strong}
+            last
+            testID="delete-account-email-fallback"
+          />
+        </FloatingSurface>
+      )}
       <Text style={[styles.version, { fontFamily: family }]} testID="settings-version">
         {t('settings.version')}
       </Text>

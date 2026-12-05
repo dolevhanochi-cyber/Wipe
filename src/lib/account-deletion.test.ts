@@ -6,6 +6,7 @@ import { PRODUCT_CONFIG } from './product-config';
 import {
   accountDeletionReady,
   capabilityFromHttp,
+  deletionEmailFallback,
   deletionOnSignIn,
   isMissingRpc,
   purgeIsEnabled,
@@ -98,6 +99,16 @@ describe('account deletion', () => {
     else process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = previousKey;
   });
 
+  test('an empty contact email is not rendered as a blank address', () => {
+    expect(PRODUCT_CONFIG.contactEmail).toBe('');
+    expect(deletionEmailFallback('')).toBe(
+      'דרך האינטרנט, גם בלי האפליקציה, פנו אלינו דרך האפליקציה.',
+    );
+    expect(deletionEmailFallback('  ')).not.toContain('@');
+    expect(deletionEmailFallback('hello@wipe.test')).toContain('hello@wipe.test');
+    expect(deletionEmailFallback('hello@wipe.test')).not.toMatch(/\{\{email\}\}/);
+  });
+
   test('the public delete page stays up when signed out, and the 30-day promise stays behind the flag', () => {
     expect(PRODUCT_CONFIG.accountDeletionEnabled).toBe(false);
     const root = join(__dirname, '../..');
@@ -107,11 +118,16 @@ describe('account deletion', () => {
     expect(screen).not.toContain('return <Redirect');
     expect(screen).toContain('testID="delete-account-public"');
     expect(screen).toContain('testID="delete-account-email"');
-    expect(screen).toContain('testID="delete-account-sign-in"');
-    expect(screen).toContain('PRODUCT_CONFIG.accountDeletionEnabled && isAuthed');
-    const linkAt = settings.indexOf('testID="open-delete-account"');
-    expect(linkAt).toBeGreaterThan(-1);
-    expect(settings).toContain("router.push('/delete-account'");
+    expect(screen).toContain('deletionEmailFallback()');
+    expect(screen).toContain('PRODUCT_CONFIG.accountDeletionEnabled && !isAuthed');
+    const pushAt = settings.indexOf("router.push('/delete-account'");
+    const enabledAt = settings.lastIndexOf('accountDeletionEnabled', pushAt);
+    expect(pushAt).toBeGreaterThan(-1);
+    expect(settings.slice(enabledAt, pushAt)).toContain('?');
+    expect(settings).toContain('testID="delete-account-email-fallback"');
+    expect(settings.slice(settings.indexOf('delete-account-email-fallback') - 200)).not.toContain(
+      "router.push('/settings'",
+    );
     const noteAt = settings.indexOf('testID="settings-delete-note"');
     const flagAt = settings.lastIndexOf('PRODUCT_CONFIG.accountDeletionEnabled', noteAt);
     expect(flagAt).toBeGreaterThan(-1);

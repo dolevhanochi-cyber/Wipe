@@ -53,6 +53,8 @@ export const PRODUCT_CONFIG = {
   blockBurstLimit: 10,
   blockBurstWindowMinutes: 10,
   blockUndoSeconds: 5,
+  // Empty until Dolev sets a real address. The delete page must not print a blank.
+  contactEmail: '',
   // Reports from accounts younger than a day do not count toward the 3-report hide.
   reportMinAccountAgeHours: 24,
   // Off until the v7.1 migrations are applied and a real deletion page URL exists.
