@@ -93,11 +93,14 @@ const tabMarks = {
   home: 'M3.5 10.5 12 3.5l8.5 7V20',
   discover: 'M15.6 8.4l-2.1 5.1',
   stars: 'M12 3.2l2.7 5.5 6 .9',
-  'notifications-off': 'M6.15 7.25V16.35c0 1.55 2.6 2.7 5.85 2.7s5.85-1.15 5.85-2.7V7.25',
-  'notifications-on':
-    'M6.15 7.25V16.35c0 1.55 2.6 2.7 5.85 2.7s5.85-1.15 5.85-2.7V7.25c0 1.5-2.6 2.6-5.85 2.6S6.15 8.75 6.15 7.25z',
   profile: 'M3.3 7.4V17.4C3.3 19.2',
 };
+
+const bundledWebps = ['notifications-off', 'notifications-on'];
+
+const allWebpUrls = new Set();
+const anyWebp = /(?:\/|\.\/)?assets\/[^"'\\\s)]+\.webp/g;
+for (const match of bundle.matchAll(anyWebp)) allWebpUrls.add(match[0]);
 
 for (const [name, mark] of Object.entries(tabMarks)) {
   if (!bundle.includes(mark)) {
@@ -108,12 +111,37 @@ for (const [name, mark] of Object.entries(tabMarks)) {
   }
 }
 
-if (bundle.includes('notifications-poop') || /tabbar\/[^"'\\\s]*@[23]x/.test(bundle)) {
-  console.error('verify:export: unapproved or multi-scale tab icon shipped');
+if (bundle.includes('notifications-poop') || /@[23]x\.(?:png|webp)/.test(bundle)) {
+  console.error('verify:export: unapproved or multi-scale image shipped');
   failed += 1;
+}
+
+for (const name of bundledWebps) {
+  const urlsForName = [...allWebpUrls].filter((url) => {
+    const base = url.split('/').pop() ?? '';
+    return base.startsWith(`${name}.`) && !base.includes('@');
+  });
+  if (urlsForName.length !== 1) {
+    console.error(`verify:export: ${name}.webp must appear once, found ${urlsForName.length}`);
+    failed += 1;
+    continue;
+  }
+  const relative = urlsForName[0].replace(/^\.?\//, '');
+  try {
+    const bytes = await readFile(path.join(dist, relative));
+    if (!isWebp(bytes)) {
+      console.error(`verify:export: ${name} is not a WebP`);
+      failed += 1;
+    } else {
+      console.log(`ok ${name} ${bytes.length}`);
+    }
+  } catch {
+    console.error(`verify:export: missing WebP for ${name} (${urlsForName[0]})`);
+    failed += 1;
+  }
 }
 
 if (failed > 0) process.exit(1);
 console.log(
-  `verify:export: all ${FACES.length} overlay faces and the tab icons, including both ringing-roll states, are in the bundle`,
+  `verify:export: all ${FACES.length} overlay faces, the tab icons, and both notification images are in the bundle`,
 );

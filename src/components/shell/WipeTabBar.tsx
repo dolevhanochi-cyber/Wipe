@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { TabBarIcon } from '@/components/shell/TabBarIcon';
-import { colors, font } from '@/constants/theme';
+import { colors, font, size } from '@/constants/theme';
 
 const ORDER = ['index', 'discover', 'stars', 'notifications', 'profile'] as const;
 
@@ -27,6 +27,7 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
     (route) => route !== undefined,
   );
   const family = locale === 'en' ? font.english : font.medium;
+  const unreadCount = 0;
 
   return (
     <View
@@ -58,7 +59,20 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
             onPress={onPress}
             style={styles.item}
           >
-            <TabBarIcon name={meta.icon} active={focused} />
+            <View style={styles.iconSlot}>
+              <TabBarIcon name={meta.icon} active={focused} />
+              {route.name === 'notifications' ? (
+                <View
+                  pointerEvents="none"
+                  testID="tab-notif-badge"
+                  style={[
+                    styles.notifBadge,
+                    { top: size.tabNotifBadgeTop, right: size.tabNotifBadgeRight },
+                    unreadCount > 0 && styles.notifBadgeOn,
+                  ]}
+                />
+              ) : null}
+            </View>
             <Text style={[styles.label, { fontFamily: family }, focused && styles.labelActive]}>
               {label}
             </Text>
@@ -83,6 +97,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 52,
     gap: 2,
+  },
+  iconSlot: {
+    position: 'relative',
+  },
+  notifBadge: {
+    position: 'absolute',
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 4,
+  },
+  notifBadgeOn: {
+    backgroundColor: colors.unlike,
   },
   label: {
     fontSize: 11,

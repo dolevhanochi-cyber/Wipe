@@ -16,6 +16,11 @@ export const rtlText = {
   textAlign: 'auto' as const,
 };
 
+export const size = {
+  tabNotifBadgeRight: 5,
+  tabNotifBadgeTop: -3,
+} as const;
+
 export const ltrRow = {
   direction: 'ltr' as const,
   flexDirection: 'row' as const,
