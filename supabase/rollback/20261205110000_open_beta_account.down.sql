@@ -102,6 +102,7 @@ as $$
 declare
   desired text;
 begin
+  -- Trim only. Do not lowercase: the profile shows the typed case.
   desired := btrim(coalesce(new.raw_user_meta_data ->> 'username', ''));
 
   if desired = '' then
