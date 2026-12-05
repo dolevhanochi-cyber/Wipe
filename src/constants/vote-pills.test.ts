@@ -1,4 +1,11 @@
-import { voteFrameWidth, voteLayout, votePillPieces, voteRowStyle, VOTE_PILLS } from './vote-pills';
+import {
+  photoFrameStyle,
+  voteFrameWidth,
+  voteLayout,
+  votePillPieces,
+  voteRowStyle,
+  VOTE_PILLS,
+} from './vote-pills';
 
 const WIDTHS = [360, 375, 390, 414, 430];
 
@@ -29,6 +36,7 @@ describe('feed vote pill geometry', () => {
     expect(voteRowStyle.flexDirection).toBe('row');
     expect(voteRowStyle.gap).toBe(12);
     expect(voteRowStyle.marginLeft).toBe(voteRowStyle.marginRight);
+    expect(photoFrameStyle.touchAction).toBe('pan-y');
     expect(VOTE_PILLS.icon).toBe(38);
     expect(VOTE_PILLS.iconCircle).toBe(44);
     expect(VOTE_PILLS.iconGap).toBe(8);

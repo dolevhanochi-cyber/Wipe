@@ -65,6 +65,7 @@ export const voteRowStyle = {
 };
 
 export const photoFrameStyle = {
+  touchAction: 'pan-y' as const,
   marginLeft: VOTE_PILLS.frameInset,
   marginRight: VOTE_PILLS.frameInset,
   aspectRatio: 1 as const,
