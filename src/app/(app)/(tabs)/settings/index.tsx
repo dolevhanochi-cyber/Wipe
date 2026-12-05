@@ -9,7 +9,6 @@ import { useLocale } from '@/components/i18n/LocaleProvider';
 import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
 import { feedSep } from '@/constants/feed-sep';
-import { deletionEmailFallback } from '@/lib/account-deletion';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { colors, font } from '@/constants/theme';
 import type { LocaleChoice } from '@/i18n/locale';
@@ -147,18 +146,22 @@ export default function SettingsScreen() {
         ) : null}
       </FloatingSurface>
 
-      <SectionLabel title={t('settings.group_safety')} />
-      <FloatingSurface>
-        <SettingsRow
-          label={t('settings.blocked')}
-          locale={locale}
-          family={family}
-          strong={strong}
-          last
-          testID="open-blocked"
-          onPress={() => router.push('/settings/blocked' as Href)}
-        />
-      </FloatingSurface>
+      {PRODUCT_CONFIG.blockingEnabled ? (
+        <>
+          <SectionLabel title={t('settings.group_safety')} />
+          <FloatingSurface>
+            <SettingsRow
+              label={t('settings.blocked')}
+              locale={locale}
+              family={family}
+              strong={strong}
+              last
+              testID="open-blocked"
+              onPress={() => router.push('/settings/blocked' as Href)}
+            />
+          </FloatingSurface>
+        </>
+      ) : null}
 
       {PRODUCT_CONFIG.placeholderSettingsEnabled ? (
         <>
@@ -246,19 +249,7 @@ export default function SettingsScreen() {
             {t('settings.delete_account_note')}
           </Text>
         </>
-      ) : (
-        <FloatingSurface>
-          <SettingsRow
-            label={t('settings.delete_account')}
-            sub={deletionEmailFallback()}
-            locale={locale}
-            family={family}
-            strong={strong}
-            last
-            testID="delete-account-email-fallback"
-          />
-        </FloatingSurface>
-      )}
+      ) : null}
       <Text style={[styles.version, { fontFamily: family }]} testID="settings-version">
         {t('settings.version')}
       </Text>

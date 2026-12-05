@@ -59,8 +59,12 @@ export const PRODUCT_CONFIG = {
   reportMinAccountAgeHours: 24,
   // Off until the v7.1 migrations are applied and a real deletion page URL exists.
   privacyPageEnabled: false,
-  // Off until the account-deletion migration is applied and QA'd. The row and the route stay hidden.
-  accountDeletionEnabled: false,
+  // Off until the account-deletion migration is applied and QA'd. The row stays hidden and /delete-account redirects home.
+  accountDeletionEnabled: false as boolean,
+  // Off until the blocks migration is applied. No menu, row, or request may touch public.blocks before then.
+  blockingEnabled: false as boolean,
+  // Off until strip-photo-exif is deployed. A failed server strip must not fail an upload while this is false.
+  exifServerStripRequired: false as boolean,
   // Blocked users, reports, rules, terms, and help have no screens yet.
   placeholderSettingsEnabled: false,
   // The Following feed is not built. The chip stays hidden until it is.

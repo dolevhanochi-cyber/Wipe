@@ -1,4 +1,5 @@
 import { t } from '@/i18n';
+import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { getSupabase } from '@/lib/supabase';
 
 export type BlockedPerson = {
@@ -32,7 +33,23 @@ export function blockErrorMessage(error: unknown): string {
   return t('err.generic');
 }
 
+function blocksAreOff(): boolean {
+  return PRODUCT_CONFIG.blockingEnabled !== true;
+}
+
+/** Photos of one person leave the feed together. Undo puts the same set back. */
+export function feedWithoutOwner<T extends { owner_id: string }>(
+  photos: T[],
+  ownerId: string,
+): { visible: T[]; hidden: T[] } {
+  return {
+    visible: photos.filter((item) => item.owner_id !== ownerId),
+    hidden: photos.filter((item) => item.owner_id === ownerId),
+  };
+}
+
 export async function blockUser(blockerId: string, blockedId: string): Promise<void> {
+  if (blocksAreOff()) throw new Error('blocking_disabled');
   const supabase = getSupabase();
   if (!supabase) throw new Error('missing config');
   const { error } = await supabase.from('blocks').upsert(
@@ -46,6 +63,7 @@ export async function blockUser(blockerId: string, blockedId: string): Promise<v
 }
 
 export async function unblockUser(blockerId: string, blockedId: string): Promise<void> {
+  if (blocksAreOff()) throw new Error('blocking_disabled');
   const supabase = getSupabase();
   if (!supabase) throw new Error('missing config');
   const { error } = await supabase
@@ -57,16 +75,18 @@ export async function unblockUser(blockerId: string, blockedId: string): Promise
 }
 
 export async function loadBlockList(): Promise<BlockedPerson[]> {
+  if (blocksAreOff()) throw new Error('blocking_disabled');
   const supabase = getSupabase();
-  if (!supabase) return [];
+  if (!supabase) throw new Error('missing config');
   const { data, error } = await supabase.rpc('my_block_list');
   if (error) throw error;
   return (data ?? []) as BlockedPerson[];
 }
 
 export async function loadBlockPeer(peerId: string): Promise<BlockedPerson | null> {
+  if (blocksAreOff()) throw new Error('blocking_disabled');
   const supabase = getSupabase();
-  if (!supabase) return null;
+  if (!supabase) throw new Error('missing config');
   const { data, error } = await supabase.rpc('block_peer', { peer: peerId });
   if (error) throw error;
   const row = (data ?? [])[0] as Omit<BlockedPerson, 'blocked_id'> | undefined;

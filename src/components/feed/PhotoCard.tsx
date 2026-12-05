@@ -9,6 +9,7 @@ import { useLocale } from '@/components/i18n/LocaleProvider';
 import { feedSep } from '@/constants/feed-sep';
 import { colors, font, rtlText } from '@/constants/theme';
 import { BlockDialog } from '@/components/account/BlockDialog';
+import { REPORT_REASON_KEYS } from '@/components/account/ReportReasons';
 import { fileReport } from '@/lib/admin';
 import { blockErrorMessage, blockUser, isBlockLimit } from '@/lib/blocks';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
@@ -34,17 +35,6 @@ import {
 import { feedCardAcceptsVote } from '@/lib/feed-visibility';
 import { openUndo, type UndoWindow } from '@/lib/undo-window';
 import { canCastVote, type VoteValue } from '@/lib/votes';
-
-const REPORT_REASONS = [
-  'r_nudity',
-  'r_bullying',
-  'r_violence',
-  'r_hate',
-  'r_spam',
-  'r_consent',
-  'r_minor',
-  'r_other',
-] as const;
 
 const upRoll = require('@/assets/brand/buttons/btn-up.webp');
 const downRoll = require('@/assets/brand/buttons/btn-down.webp');
@@ -318,6 +308,7 @@ export function PhotoCard({
           >
             <Text style={styles.reportReason}>{t('card.menu_report')}</Text>
           </Pressable>
+          {PRODUCT_CONFIG.blockingEnabled ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('card.aria_block')}
@@ -337,9 +328,10 @@ export function PhotoCard({
           >
             <Text style={styles.reportReason}>{t('card.menu_block')}</Text>
           </Pressable>
+          ) : null}
         </View>
       ) : null}
-      {blockOpen && canReport && viewerId ? (
+      {PRODUCT_CONFIG.blockingEnabled && blockOpen && canReport && viewerId ? (
         <BlockDialog
           username={shownName}
           busy={blockBusy}
@@ -369,6 +361,7 @@ export function PhotoCard({
       {reportOpen && canReport && viewerId ? (
         <View style={styles.reportBox} testID={`report-box-${photo.id}`}>
           <Text style={styles.reportTitle}>{t('report.title')}</Text>
+          {PRODUCT_CONFIG.blockingEnabled ? (
           <Pressable
             accessibilityRole="button"
             testID={`report-block-user-${photo.id}`}
@@ -380,7 +373,8 @@ export function PhotoCard({
           >
             <Text style={styles.reportReason}>{t('report.block_user', { u: shownName })}</Text>
           </Pressable>
-          {REPORT_REASONS.map((reason) => (
+          ) : null}
+          {REPORT_REASON_KEYS.map((reason) => (
             <Pressable
               key={reason}
               accessibilityRole="button"

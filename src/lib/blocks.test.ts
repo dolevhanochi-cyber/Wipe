@@ -37,7 +37,15 @@ describe('user blocks', () => {
     expect(home).toContain('blockUndoSeconds');
     const blockedAt = settings.indexOf('testID="open-blocked"');
     expect(blockedAt).toBeGreaterThan(-1);
+    expect(settings.slice(blockedAt - 500, blockedAt)).toContain('blockingEnabled');
     expect(settings.slice(blockedAt - 500, blockedAt)).not.toContain('placeholderSettingsEnabled');
+    const cardBlock = card.indexOf('testID={`card-block-${photo.id}`}');
+    expect(card.slice(cardBlock - 250, cardBlock)).toContain('blockingEnabled');
+    const profile = readFileSync(join(root, 'app/(app)/u/[username].tsx'), 'utf8');
+    expect(profile.indexOf('testID="other-menu"')).toBeGreaterThan(-1);
+    expect(profile.slice(profile.indexOf('testID="other-menu"') - 200, profile.indexOf('testID="other-menu"'))).toContain(
+      'blockingEnabled',
+    );
     expect(readFileSync(join(root, 'app/(app)/admin.tsx'), 'utf8')).not.toContain("from('blocks')");
   });
 });

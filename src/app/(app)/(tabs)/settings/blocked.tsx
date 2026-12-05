@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { Redirect, useFocusEffect } from 'expo-router';
+import type { Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -7,7 +8,8 @@ import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { colors, font, rtlText } from '@/constants/theme';
-import { loadBlockList, unblockUser, type BlockedPerson } from '@/lib/blocks';
+import { blockErrorMessage, loadBlockList, unblockUser, type BlockedPerson } from '@/lib/blocks';
+import { PRODUCT_CONFIG } from '@/lib/product-config';
 
 export default function BlockedUsersScreen() {
   const { t } = useTranslation();
@@ -16,15 +18,24 @@ export default function BlockedUsersScreen() {
   const [people, setPeople] = useState<BlockedPerson[] | null>(null);
   const [pending, setPending] = useState<BlockedPerson | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const refresh = useCallback(() => {
+    if (!PRODUCT_CONFIG.blockingEnabled) return;
     if (!userId) {
       setPeople([]);
+      setLoadError(null);
       return;
     }
     loadBlockList()
-      .then(setPeople)
-      .catch(() => setPeople([]));
+      .then((rows) => {
+        setPeople(rows);
+        setLoadError(null);
+      })
+      .catch((error) => {
+        setPeople(null);
+        setLoadError(blockErrorMessage(error));
+      });
   }, [userId]);
 
   useFocusEffect(
@@ -32,6 +43,8 @@ export default function BlockedUsersScreen() {
       refresh();
     }, [refresh]),
   );
+
+  if (!PRODUCT_CONFIG.blockingEnabled) return <Redirect href={'/' as Href} />;
 
   return (
     <Screen>
@@ -42,7 +55,12 @@ export default function BlockedUsersScreen() {
             {note}
           </Text>
         ) : null}
-        {people && people.length === 0 ? (
+        {loadError ? (
+          <Text style={styles.body} testID="blocked-error">
+            {loadError}
+          </Text>
+        ) : null}
+        {people && people.length === 0 && !loadError ? (
           <Text style={styles.body} testID="blocked-empty">
             {t('blocked.empty')}
           </Text>
