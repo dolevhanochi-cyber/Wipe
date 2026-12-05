@@ -1,4 +1,4 @@
-const CACHE = 'wipe-shell-v57';
+const CACHE = 'wipe-shell-v58';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
