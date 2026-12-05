@@ -207,7 +207,12 @@ export async function uploadAvatar(
       .from('profiles')
       .update({ avatar_url: path })
       .eq('id', userId);
-    if (updateError) return { ok: false, message: mapAuthError(updateError) };
+    if (updateError) {
+      if (PRODUCT_CONFIG.exifServerStripRequired) {
+        await supabase.storage.from('avatars').remove([path]);
+      }
+      return { ok: false, message: mapAuthError(updateError) };
+    }
     return { ok: true, url: path };
   } catch (error) {
     if (error instanceof PhotoPrepareError) return { ok: false, message: error.message };
