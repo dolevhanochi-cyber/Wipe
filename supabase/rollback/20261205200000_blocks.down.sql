@@ -116,7 +116,7 @@ create policy photos_select_active
     and (
       owner_id = (select auth.uid())
       or public.viewer_is_admin()
-      or not public.owner_is_pending(owner_id)
+      or not private.owner_is_pending(owner_id)
     )
   );
 

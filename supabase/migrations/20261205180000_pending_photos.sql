@@ -10,8 +10,14 @@
 -- Anon can execute the helpers that anon-readable policies call.
 -- is_admin() stays revoked from anon.
 -- Not applied by the app.
+-- owner_is_pending lives in schema private so PostgREST /rpc cannot see it.
 
-create or replace function public.owner_is_pending(owner uuid)
+create schema if not exists private;
+revoke all on schema private from public;
+revoke all on schema private from anon, authenticated;
+grant usage on schema private to anon, authenticated;
+
+create or replace function private.owner_is_pending(owner uuid)
 returns boolean
 language sql
 stable
@@ -26,8 +32,10 @@ as $$
   );
 $$;
 
-revoke all on function public.owner_is_pending(uuid) from public;
-grant execute on function public.owner_is_pending(uuid) to anon, authenticated;
+revoke all on function private.owner_is_pending(uuid) from public;
+revoke all on function private.owner_is_pending(uuid) from anon, authenticated;
+grant execute on function private.owner_is_pending(uuid) to anon, authenticated;
+drop function if exists public.owner_is_pending(uuid);
 
 revoke all on function public.viewer_is_admin() from public;
 grant execute on function public.viewer_is_admin() to anon, authenticated;
@@ -47,7 +55,7 @@ create policy photos_select_active
     and (
       owner_id = (select auth.uid())
       or public.viewer_is_admin()
-      or not public.owner_is_pending(owner_id)
+      or not private.owner_is_pending(owner_id)
     )
   );
 

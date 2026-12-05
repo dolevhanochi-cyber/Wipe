@@ -124,7 +124,7 @@ check('anon can read a public profile', !profiles.error && profiles.rows?.length
 const adminExec = await su(
   `select
      has_function_privilege('anon', 'public.viewer_is_admin()', 'execute') as viewer,
-     has_function_privilege('anon', 'public.owner_is_pending(uuid)', 'execute') as pending,
+     has_function_privilege('anon', 'private.owner_is_pending(uuid)', 'execute') as pending,
      has_function_privilege('anon', 'public.is_admin()', 'execute') as admin`,
 );
 check(
@@ -204,6 +204,21 @@ check(
   'a path-only avatar is accepted',
   !accepted.error && accepted.rows?.[0]?.avatar_url === `${ownerId}/avatar`,
   accepted.error || JSON.stringify(accepted.rows),
+);
+
+const publicPending = await su(`select to_regprocedure('public.owner_is_pending(uuid)') as fn`);
+check('public.owner_is_pending does not exist', publicPending.rows?.[0]?.fn === null, String(publicPending.rows?.[0]?.fn));
+const exposedPending = await su(
+  `select count(*)::int as n
+   from pg_proc p
+   join pg_namespace n on n.oid = p.pronamespace
+   where p.proname = 'owner_is_pending'
+     and n.nspname = any (array['public', 'graphql_public'])`,
+);
+check(
+  'PostgREST exposed schemas cannot reach owner_is_pending',
+  exposedPending.rows?.[0]?.n === 0,
+  String(exposedPending.rows?.[0]?.n),
 );
 
 if (fails > 0) {

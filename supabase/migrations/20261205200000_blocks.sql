@@ -175,7 +175,7 @@ create policy photos_select_active
     and (
       owner_id = (select auth.uid())
       or public.viewer_is_admin()
-      or not public.owner_is_pending(owner_id)
+      or not private.owner_is_pending(owner_id)
     )
     and (
       owner_id = (select auth.uid())
@@ -260,7 +260,7 @@ as $$
     where item.deleted_at is null
       and item.hidden_at is null
       and item.created_at >= now() - interval '7 days'
-      and not public.owner_is_pending(item.owner_id)
+      and not private.owner_is_pending(item.owner_id)
       and not private.is_blocked_pair((select auth.uid()), item.owner_id)
   ) as ranked
   where ranked.place <= least(greatest(coalesce(limit_count, 20), 1), 50);

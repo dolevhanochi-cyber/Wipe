@@ -37,5 +37,6 @@ create policy photos_select_active
   );
 
 drop function if exists public.owner_is_pending(uuid);
+drop function if exists private.owner_is_pending(uuid);
 
 commit;
