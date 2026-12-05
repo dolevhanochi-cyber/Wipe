@@ -53,14 +53,22 @@ export default function SettingsScreen() {
             aria-checked={selected}
             testID={`locale-${item}`}
             onPress={() => void setChoice(item)}
-            style={[styles.row, selected && styles.rowOn]}
+            style={[styles.row, locale === 'en' && styles.rowLtr, selected && styles.rowOn]}
           >
-            <View style={styles.rowMain}>
+            <View style={[styles.rowMain, locale === 'en' && styles.rowLtr]}>
               <View style={[styles.radio, selected && styles.radioOn]}>
                 {selected ? <View style={styles.radioDot} /> : null}
               </View>
               <View style={styles.rowCopy}>
-                <Text style={[styles.rowLabel, { fontFamily: family }]}>{t(`lang.${item}`)}</Text>
+                <Text
+                  style={[
+                    styles.rowLabel,
+                    { fontFamily: family },
+                    locale === 'en' && styles.rowLtr,
+                  ]}
+                >
+                  {t(`lang.${item}`)}
+                </Text>
                 {item === 'auto' ? (
                   <Text style={[styles.rowSub, { fontFamily: family }]}>{t('lang.auto_sub')}</Text>
                 ) : null}
@@ -103,6 +111,12 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: colors.muted,
     marginBottom: 8,
+  },
+  rowLtr: {
+    direction: 'ltr',
+    writingDirection: 'ltr',
+    textAlign: 'left',
+    alignSelf: 'stretch',
   },
   row: {
     borderRadius: 16,

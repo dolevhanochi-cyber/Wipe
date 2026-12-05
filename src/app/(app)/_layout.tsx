@@ -10,8 +10,14 @@ import { colors, font, rtlText } from '@/constants/theme';
 import { shouldOpenAvatar } from '@/lib/auth-gate';
 
 function hidesPlus(pathname: string): boolean {
-  return ['/upload', '/settings', '/admin'].some(
-    (route) => pathname === route || pathname.endsWith(route),
+  return (
+    pathname === '/upload' ||
+    pathname.endsWith('/upload') ||
+    pathname === '/admin' ||
+    pathname.endsWith('/admin') ||
+    pathname === '/settings' ||
+    pathname.startsWith('/settings/') ||
+    pathname.endsWith('/settings')
   );
 }
 

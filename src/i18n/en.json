@@ -336,7 +336,7 @@
     "sub": "By default Wipe uses your phone's language.",
     "auto": "Match my phone",
     "auto_sub": "Hebrew on a Hebrew phone, English on any other",
-    "he": "\u2067עברית\u2069 (Hebrew)",
+    "he": "\u200E\u2066\u2068עברית\u2069 (Hebrew)\u2069",
     "en": "English",
     "note": "The layout flips automatically: Hebrew right-to-left, English left-to-right."
   },
