@@ -92,7 +92,15 @@ export default function UploadScreen() {
           testID="upload-camera"
         />
       </View>
-      {uri ? <Image source={{ uri }} style={styles.preview} contentFit="cover" /> : null}
+      {uri ? (
+        <Image
+          alt=""
+          accessibilityLabel=""
+          source={{ uri }}
+          style={styles.preview}
+          contentFit="cover"
+        />
+      ) : null}
       <TextField
         label={t('screen.caption_optional')}
         value={caption}

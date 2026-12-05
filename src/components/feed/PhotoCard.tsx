@@ -201,7 +201,12 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
     >
       <View style={styles.header}>
         {photo.avatar_url ? (
-          <Image source={{ uri: photo.avatar_url }} style={styles.avatar} />
+          <Image
+            alt=""
+            accessibilityLabel=""
+            source={{ uri: photo.avatar_url }}
+            style={styles.avatar}
+          />
         ) : (
           <View style={styles.avatar}>
             <Text style={styles.avatarLetter}>
@@ -231,6 +236,8 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
       >
         {photo.localImage || uri ? (
           <Image
+            alt=""
+            accessibilityLabel=""
             pointerEvents="none"
             source={photo.localImage ?? { uri: uri ?? '' }}
             style={styles.photo}
@@ -403,6 +410,8 @@ function RollButton({
       style={({ pressed }) => [pressed && !disabled && styles.pressed, disabled && styles.disabled]}
     >
       <Image
+        alt=""
+        accessibilityLabel=""
         pointerEvents="none"
         source={source}
         style={[

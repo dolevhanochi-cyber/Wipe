@@ -1,11 +1,4 @@
 /* eslint-disable import/first */
-jest.mock('@react-native-async-storage/async-storage', () => ({
-  default: {
-    getItem: jest.fn(async () => null),
-    setItem: jest.fn(async () => undefined),
-  },
-}));
-
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
 }));

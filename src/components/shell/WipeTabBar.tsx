@@ -55,6 +55,7 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
             accessibilityRole="tab"
             accessibilityLabel={label}
             accessibilityState={{ selected: focused }}
+            aria-selected={focused}
             testID={`tab-${route.name}`}
             onPress={onPress}
             style={styles.item}

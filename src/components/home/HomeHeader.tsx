@@ -83,6 +83,7 @@ export function HomeHeader({
         >
           {stars.map((photo) => (
             <View key={photo.id} style={styles.star}>
+              {/* Initials stand in until profile avatars exist. */}
               <Text style={styles.starName}>{photo.username.slice(0, 1)}</Text>
             </View>
           ))}
@@ -95,6 +96,7 @@ export function HomeHeader({
               <Image
                 testID="owner-thumb"
                 alt=""
+                accessibilityLabel=""
                 accessible={false}
                 source={typeof thumb === 'number' ? thumb : { uri: thumb ?? '' }}
                 style={styles.thumb}

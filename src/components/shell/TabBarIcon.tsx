@@ -149,6 +149,7 @@ function TalkingRollIcon({ active }: { active: boolean }) {
       style={{ width: SIZE, height: SIZE }}
       contentFit="contain"
       alt=""
+      accessibilityLabel=""
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"

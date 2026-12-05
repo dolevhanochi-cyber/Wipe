@@ -50,6 +50,7 @@ export default function SettingsScreen() {
             key={item}
             accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
+            aria-checked={selected}
             testID={`locale-${item}`}
             onPress={() => void setChoice(item)}
             style={[styles.row, selected && styles.rowOn]}

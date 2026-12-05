@@ -1,11 +1,3 @@
-/* eslint-disable import/first */
-jest.mock('@react-native-async-storage/async-storage', () => ({
-  default: {
-    getItem: jest.fn(async () => null),
-    setItem: jest.fn(async () => undefined),
-  },
-}));
-
 import { act, create } from 'react-test-renderer';
 
 import { PhotoCard } from '@/components/feed/PhotoCard';
