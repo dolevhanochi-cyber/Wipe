@@ -14,5 +14,10 @@ describe('home feed separation tokens', () => {
     expect(feedSep.sectionHeader.markerWidth).toBe(4);
     expect(feedSep.sectionHeader.markerHeight).toBe(16);
     expect(feedSep.sectionHeader.titleSize).toBe(17);
+    expect(feedSep.grouped.radius).toBe(20);
+    expect(feedSep.grouped.marginX).toBe(10);
+    expect(feedSep.settingsRow.height).toBe(48);
+    expect(feedSep.notificationRow.minHeight).toBe(64);
+    expect(feedSep.sectionHeaderCompact.paddingTop).toBe(6);
   });
 });

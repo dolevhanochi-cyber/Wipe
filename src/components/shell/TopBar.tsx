@@ -1,20 +1,29 @@
 import type { Href } from 'expo-router';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { Wordmark } from '@/components/logo/Wordmark';
 import { NavIcon } from '@/components/shell/NavIcon';
-import { colors } from '@/constants/theme';
+import { colors, font } from '@/constants/theme';
 
-export function TopBar({ showUpload = true }: { showUpload?: boolean }) {
+export function TopBar({ showUpload = true, title }: { showUpload?: boolean; title?: string }) {
   const { t } = useTranslation();
   const { locale } = useLocale();
 
   return (
     <View style={[styles.bar, locale === 'he' && styles.barRtl]} testID="topbar">
-      <Wordmark width={92} />
+      {title ? (
+        <Text
+          style={[styles.title, locale === 'en' ? styles.titleEn : styles.titleHe]}
+          numberOfLines={1}
+        >
+          {title}
+        </Text>
+      ) : (
+        <Wordmark width={92} />
+      )}
       {showUpload ? (
         <Pressable
           accessibilityRole="button"
@@ -45,6 +54,21 @@ const styles = StyleSheet.create({
   // Reversing the row keeps the wordmark on the left and the plus on the right.
   barRtl: {
     flexDirection: 'row-reverse',
+  },
+  title: {
+    flex: 1,
+    fontFamily: font.heading,
+    fontSize: 22,
+    color: colors.text,
+  },
+  titleHe: {
+    textAlign: 'right',
+    marginRight: 12,
+  },
+  titleEn: {
+    textAlign: 'left',
+    marginLeft: 4,
+    fontFamily: font.englishBold,
   },
   plus: {
     width: 48,

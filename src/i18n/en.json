@@ -30,6 +30,7 @@
     "unit_seconds": "Seconds",
     "today": "Today",
     "this_week": "This week",
+    "earlier": "Earlier",
     "admin_badge": "Admin"
   },
   "stage": {
@@ -181,6 +182,8 @@
     "tab_ontheway": "On the way",
     "tab_favorites": "Favorites",
     "owner_hint": "Only you can see the cards in this tab",
+    "achievements": "My achievements",
+    "live_now": "Live now",
     "empty_gallery": "No photos here yet. A photo that reaches Silver will show up here.",
     "empty_fav": "No favorites saved yet.",
     "admin_btn": "Admin panel"
@@ -229,6 +232,9 @@
     "when_2h": "2h ago",
     "when_3h": "3h ago",
     "when_4h": "4h ago",
+    "when_days": "{{n}} days ago",
+    "wow_many": "{{n}} people gave your photo \"{{t}}\" a wow",
+    "hidden_pending": "Your photo \"{{t}}\" is hidden pending review. The timer is paused.",
     "day_wed": "Wed",
     "day_tue": "Tue",
     "empty": "No new notifications. We'll tell you here when a photo moves up a stage."
@@ -301,6 +307,18 @@
     "done": "Your account is hidden. Sign in again to restore it.",
     "sign_in": "Sign in to delete your account"
   },
+  "avatar": {
+    "change": "Change face"
+  },
+  "bin": {
+    "badge": "In the Recycle Bin",
+    "missing_return": "{{n}} more to come back home",
+    "time_left_short": "{{t}} left"
+  },
+  "reaction": {
+    "notif": "{{n}} people reacted to your photo \"{{t}}\"",
+    "digest_title": "Today's reactions"
+  },
   "age": {
     "title": "Before we start",
     "sub": "What's your date of birth? It won't be shown to anyone.",
@@ -330,6 +348,13 @@
     "notifications_val": "Stage moments",
     "language": "Language",
     "language_val": "English",
+    "group_prefs": "Preferences",
+    "group_this_account": "Your account",
+    "display_name_hint": "You can change it once a week",
+    "email_verified": "Verified",
+    "username_locked_hint": "Can't be changed",
+    "delete_account_sub": "Hidden right away, and permanently deleted after 30 days",
+    "delete_account_note": "If you log back in within 30 days, you can restore the account.",
     "group_safety": "Privacy & safety",
     "blocked": "Blocked users",
     "my_reports": "My reports",

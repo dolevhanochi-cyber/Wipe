@@ -9,6 +9,21 @@ import { TopBar } from '@/components/shell/TopBar';
 import { colors, font, rtlText } from '@/constants/theme';
 import { shouldOpenAvatar } from '@/lib/auth-gate';
 
+function titleForPath(
+  pathname: string,
+  t: (key: string) => string,
+  username: string | undefined,
+  preview: boolean,
+): string | undefined {
+  if (pathname === '/notifications' || pathname.endsWith('/notifications')) return t('notif.title');
+  if (pathname === '/stars' || pathname.endsWith('/stars')) return t('stars.title');
+  if (pathname === '/profile' || pathname.endsWith('/profile')) {
+    const name = username || (preview ? t('err.preview_name') : '');
+    return name ? `\u2066${name}\u2069` : undefined;
+  }
+  return undefined;
+}
+
 function hidesPlus(pathname: string): boolean {
   return (
     pathname === '/upload' ||
@@ -25,9 +40,11 @@ function hidesPlus(pathname: string): boolean {
 
 export default function AppLayout() {
   const { t } = useTranslation();
-  const { preview, needsAvatar } = useAuth();
+  const { preview, needsAvatar, profile } = useAuth();
   const pathname = usePathname();
   const avatarStep = pathname === '/avatar' || pathname.endsWith('/avatar');
+  const settings = pathname === '/settings' || pathname.startsWith('/settings/');
+  const barTitle = titleForPath(pathname, (key) => String(t(key)), profile?.username, preview);
 
   if (shouldOpenAvatar(needsAvatar, pathname)) {
     return <Redirect href={'/avatar' as Href} />;
@@ -36,7 +53,9 @@ export default function AppLayout() {
   return (
     <View style={styles.root}>
       <SafeAreaView edges={['top']} style={styles.top}>
-        {avatarStep ? null : <TopBar showUpload={!hidesPlus(pathname)} />}
+        {avatarStep || settings ? null : (
+          <TopBar showUpload={!hidesPlus(pathname)} title={barTitle} />
+        )}
       </SafeAreaView>
       {preview && !avatarStep ? (
         <View style={styles.banner}>
