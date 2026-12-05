@@ -1,5 +1,5 @@
 import type { Href } from 'expo-router';
-import { Redirect, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
@@ -17,7 +17,6 @@ import {
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 
 export default function DeleteAccountScreen() {
-  if (!PRODUCT_CONFIG.accountDeletionEnabled) return <Redirect href={'/' as Href} />;
   return <DeleteAccountBody />;
 }
 
@@ -32,6 +31,10 @@ function DeleteAccountBody() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (!PRODUCT_CONFIG.accountDeletionEnabled) {
+      setReady(false);
+      return;
+    }
     let active = true;
     accountDeletionReady()
       .then((next) => {
@@ -68,22 +71,30 @@ function DeleteAccountBody() {
   return (
     <Screen>
       <Text style={styles.title}>{t('account.title')}</Text>
-      <Text style={styles.body}>{t('account.body')}</Text>
+      <Text style={styles.body} testID="delete-account-public">
+        {t('account.public_body')}
+      </Text>
+      <Text style={styles.body} testID="delete-account-email">
+        {t('account.email_fallback')}
+      </Text>
+      {PRODUCT_CONFIG.accountDeletionEnabled ? (
+        <Text style={styles.body}>{t('account.body')}</Text>
+      ) : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {done ? <Text style={styles.body}>{t('account.done')}</Text> : null}
-      {ready === false && !done ? (
+      {PRODUCT_CONFIG.accountDeletionEnabled && ready === false && !done ? (
         <Text style={styles.body} testID="delete-not-available">
           {t('account.not_available')}
         </Text>
       ) : null}
-      {isAuthed && !done && ready === true && !confirming ? (
+      {PRODUCT_CONFIG.accountDeletionEnabled && isAuthed && !done && ready === true && !confirming ? (
         <Button
           label={t('account.request')}
           onPress={() => setConfirming(true)}
           testID="request-account-deletion"
         />
       ) : null}
-      {isAuthed && !done && ready === true && confirming ? (
+      {PRODUCT_CONFIG.accountDeletionEnabled && isAuthed && !done && ready === true && confirming ? (
         <>
           <Text style={styles.body}>{t('delete.confirm_label')}</Text>
           <TextField

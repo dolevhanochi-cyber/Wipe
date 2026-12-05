@@ -215,25 +215,27 @@ export default function SettingsScreen() {
         />
       </FloatingSurface>
 
+      <FloatingSurface>
+        <SettingsRow
+          label={t('settings.delete_account')}
+          sub={
+            PRODUCT_CONFIG.accountDeletionEnabled
+              ? t('settings.delete_account_sub')
+              : t('settings.delete_account_public_sub')
+          }
+          danger={PRODUCT_CONFIG.accountDeletionEnabled}
+          locale={locale}
+          family={family}
+          strong={strong}
+          last
+          testID="open-delete-account"
+          onPress={() => router.push('/delete-account' as Href)}
+        />
+      </FloatingSurface>
       {PRODUCT_CONFIG.accountDeletionEnabled ? (
-        <>
-          <FloatingSurface>
-            <SettingsRow
-              label={t('settings.delete_account')}
-              sub={t('settings.delete_account_sub')}
-              danger
-              locale={locale}
-              family={family}
-              strong={strong}
-              last
-              testID="open-delete-account"
-              onPress={() => router.push('/delete-account' as Href)}
-            />
-          </FloatingSurface>
-          <Text style={[styles.note, { fontFamily: family }]} testID="settings-delete-note">
-            {t('settings.delete_account_note')}
-          </Text>
-        </>
+        <Text style={[styles.note, { fontFamily: family }]} testID="settings-delete-note">
+          {t('settings.delete_account_note')}
+        </Text>
       ) : null}
       <Text style={[styles.version, { fontFamily: family }]} testID="settings-version">
         {t('settings.version')}

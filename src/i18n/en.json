@@ -302,6 +302,8 @@
   "account": {
     "delete": "Delete account",
     "title": "Delete your account",
+    "public_body": "In the app: Settings, then Delete account. You confirm by typing your username.",
+    "email_fallback": "On the web, even without the app, write to [CONTACT EMAIL — TBD].",
     "body": "Your account is hidden for 30 days. Signing in during that time restores it. Nothing is permanently deleted unless that step is turned on later.",
     "request": "Hide my account",
     "done": "Your account is hidden. Sign in again to restore it.",
@@ -361,6 +363,7 @@
     "display_name_hint": "You can change it once a week",
     "email_verified": "Verified",
     "username_locked_hint": "Can't be changed",
+    "delete_account_public_sub": "In the app, or by email if you are signed out",
     "delete_account_sub": "Hidden right away, and permanently deleted after 30 days",
     "delete_account_note": "If you log back in within 30 days, you can restore the account.",
     "group_safety": "Privacy & safety",

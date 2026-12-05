@@ -98,16 +98,26 @@ describe('account deletion', () => {
     else process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = previousKey;
   });
 
-  test('the delete-account row is hidden and the route redirects home', () => {
+  test('the public delete page stays up when signed out, and the 30-day promise stays behind the flag', () => {
     expect(PRODUCT_CONFIG.accountDeletionEnabled).toBe(false);
     const root = join(__dirname, '../..');
     const screen = readFileSync(join(root, 'src/app/delete-account.tsx'), 'utf8');
     const settings = readFileSync(join(root, 'src/app/(app)/(tabs)/settings/index.tsx'), 'utf8');
-    expect(screen).toContain('if (!PRODUCT_CONFIG.accountDeletionEnabled) return <Redirect');
+    const privacy = readFileSync(join(root, 'src/app/privacy.tsx'), 'utf8');
+    expect(screen).not.toContain('return <Redirect');
+    expect(screen).toContain('testID="delete-account-public"');
+    expect(screen).toContain('testID="delete-account-email"');
+    expect(screen).toContain('testID="delete-account-sign-in"');
+    expect(screen).toContain('PRODUCT_CONFIG.accountDeletionEnabled && isAuthed');
     const linkAt = settings.indexOf('testID="open-delete-account"');
-    const flagAt = settings.lastIndexOf('PRODUCT_CONFIG.accountDeletionEnabled', linkAt);
+    expect(linkAt).toBeGreaterThan(-1);
+    expect(settings).toContain("router.push('/delete-account'");
+    const noteAt = settings.indexOf('testID="settings-delete-note"');
+    const flagAt = settings.lastIndexOf('PRODUCT_CONFIG.accountDeletionEnabled', noteAt);
     expect(flagAt).toBeGreaterThan(-1);
-    expect(settings.slice(flagAt, linkAt)).toContain('?');
+    expect(settings.slice(flagAt, noteAt)).toContain('?');
+    expect(privacy).toContain('testID="privacy-delete-account"');
+    expect(privacy).toContain("router.push('/delete-account'");
     expect(settings.indexOf("t('settings.blocked')")).toBeGreaterThan(
       settings.indexOf('PRODUCT_CONFIG.placeholderSettingsEnabled'),
     );

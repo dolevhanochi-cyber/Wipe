@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router';
-import { Redirect } from 'expo-router';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { Redirect, router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { Screen } from '@/components/ui/Screen';
@@ -23,6 +23,13 @@ export default function PrivacyScreen() {
 
   return (
     <Screen>
+      <Pressable
+        accessibilityRole="link"
+        testID="privacy-delete-account"
+        onPress={() => router.push('/delete-account' as Href)}
+      >
+        <Text style={[styles.line, { fontFamily: family }]}>/delete-account</Text>
+      </Pressable>
       <ScrollView testID="privacy-body">
         {text.split('\n').map((line, index) => (
           <Text key={`${index}-${line.slice(0, 24)}`} style={[styles.line, { fontFamily: family }]}>
