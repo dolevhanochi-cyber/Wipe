@@ -37,6 +37,7 @@ export const PRODUCT_CONFIG = {
   emailVerificationRequired: true,
   emailUnverifiedCannotVoteOrUpload: true,
   accountDeleteGraceDays: 30,
+  accountPurgeEnabled: false,
   backupRetentionDays: 30,
   backupRedeletePurgedAccountsOnRestore: true,
   hiddenNotifyOwner: true,

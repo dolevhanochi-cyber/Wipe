@@ -46,5 +46,6 @@ describe('product config', () => {
     expect(PRODUCT_CONFIG.wowCountsTowardActiveVoters).toBe(false);
     expect(PRODUCT_CONFIG.backupRedeletePurgedAccountsOnRestore).toBe(true);
     expect(PRODUCT_CONFIG.storeBirthDate).toBe(false);
+    expect(PRODUCT_CONFIG.accountPurgeEnabled).toBe(false);
   });
 });

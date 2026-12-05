@@ -293,6 +293,14 @@
     "display_name": "Display name (optional)",
     "age_16": "I am 16 or older"
   },
+  "account": {
+    "delete": "Delete account",
+    "title": "Delete your account",
+    "body": "Your account is hidden for 30 days. Signing in during that time restores it. Nothing is permanently deleted unless that step is turned on later.",
+    "request": "Hide my account",
+    "done": "Your account is hidden. Sign in again to restore it.",
+    "sign_in": "Sign in to delete your account"
+  },
   "age": {
     "title": "Before we start",
     "sub": "What's your date of birth? It won't be shown to anyone.",

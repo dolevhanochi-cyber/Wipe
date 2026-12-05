@@ -1,0 +1,83 @@
+import type { Href } from 'expo-router';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, Text } from 'react-native';
+
+import { useAuth } from '@/auth/AuthProvider';
+import { Button } from '@/components/ui/Button';
+import { Screen } from '@/components/ui/Screen';
+import { colors, font, rtlText } from '@/constants/theme';
+import { requestAccountDeletion } from '@/lib/account-deletion';
+
+export default function DeleteAccountScreen() {
+  const { t } = useTranslation();
+  const { isAuthed, signOut } = useAuth();
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onRequest() {
+    setBusy(true);
+    setError(null);
+    try {
+      await requestAccountDeletion();
+      setDone(true);
+      await signOut();
+    } catch {
+      setError(t('err.generic'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Screen>
+      <Text style={styles.title}>{t('account.title')}</Text>
+      <Text style={styles.body}>{t('account.body')}</Text>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {done ? <Text style={styles.body}>{t('account.done')}</Text> : null}
+      {isAuthed && !done ? (
+        <Button
+          label={t('account.request')}
+          onPress={() => void onRequest()}
+          loading={busy}
+          testID="request-account-deletion"
+        />
+      ) : null}
+      {!isAuthed ? (
+        <Button
+          label={t('account.sign_in')}
+          variant="secondary"
+          onPress={() => router.push('/login' as Href)}
+          testID="delete-account-sign-in"
+        />
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  title: {
+    ...rtlText,
+    fontFamily: font.heading,
+    fontSize: 32,
+    color: colors.text,
+    marginBottom: 12,
+  },
+  body: {
+    ...rtlText,
+    fontFamily: font.regular,
+    fontSize: 16,
+    lineHeight: 24,
+    color: colors.text,
+    marginBottom: 16,
+  },
+  error: {
+    ...rtlText,
+    fontFamily: font.medium,
+    fontSize: 14,
+    color: colors.danger,
+    marginBottom: 12,
+  },
+});

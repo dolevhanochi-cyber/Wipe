@@ -102,6 +102,12 @@ export default function ProfileScreen() {
         onPress={() => void signOut()}
         testID="sign-out"
       />
+      <Button
+        label={t('account.delete')}
+        variant="secondary"
+        onPress={() => router.push('/delete-account' as Href)}
+        testID="open-delete-account"
+      />
       <Text style={styles.section}>{t('profile.tab_ontheway')}</Text>
       {galleryError ? (
         <View style={styles.galleryError}>

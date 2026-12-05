@@ -5,6 +5,7 @@ import { STAGE_CONFIG } from '@/lib/stage-config';
 import { mapAuthError } from '@/lib/auth-errors';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { getAuthRedirect } from '@/lib/linking';
+import { restoreAccountOnSignIn } from '@/lib/account-deletion';
 import { getSupabase } from '@/lib/supabase';
 import {
   hasErrors,
@@ -90,6 +91,7 @@ export async function signIn(
 
   if (error) return { ok: false, message: mapAuthError(error) };
   if (!data.session) return { ok: false, message: loginNeedsConfirmMessage };
+  await restoreAccountOnSignIn();
   return { ok: true, session: data.session };
 }
 

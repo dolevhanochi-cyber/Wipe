@@ -17,7 +17,9 @@ function hidesPlus(pathname: string): boolean {
     pathname.endsWith('/admin') ||
     pathname === '/settings' ||
     pathname.startsWith('/settings/') ||
-    pathname.endsWith('/settings')
+    pathname.endsWith('/settings') ||
+    pathname === '/delete-account' ||
+    pathname.endsWith('/delete-account')
   );
 }
 

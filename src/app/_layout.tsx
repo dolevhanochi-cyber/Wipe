@@ -97,6 +97,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
+        <Stack.Screen name="delete-account" />
         <Stack.Protected guard={gate.showApp} redirectTo={gate.appRedirect as Href}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
