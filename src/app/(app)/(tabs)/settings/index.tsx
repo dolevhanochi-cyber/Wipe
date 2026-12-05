@@ -67,6 +67,7 @@ export default function SettingsScreen() {
                     locale === 'en' && styles.rowLtr,
                   ]}
                 >
+                  {locale === 'en' && item === 'he' ? '\u200E' : ''}
                   {t(`lang.${item}`)}
                 </Text>
                 {item === 'auto' ? (
