@@ -51,12 +51,12 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
     void i18n.changeLanguage(locale);
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       document.documentElement.lang = locale;
       document.documentElement.dir = directionFor(locale);
     }
+    if (!ready) return;
     const rtl = locale === 'he';
     if (I18nManager.isRTL !== rtl) {
       I18nManager.allowRTL(true);

@@ -148,6 +148,8 @@ function TalkingRollIcon({ active }: { active: boolean }) {
       source={active ? talkingRoll.on : talkingRoll.off}
       style={{ width: SIZE, height: SIZE }}
       contentFit="contain"
+      alt=""
+      accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     />

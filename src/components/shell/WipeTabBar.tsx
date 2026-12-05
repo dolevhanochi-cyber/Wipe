@@ -52,7 +52,7 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
         return (
           <Pressable
             key={route.key}
-            accessibilityRole="button"
+            accessibilityRole="tab"
             accessibilityLabel={label}
             accessibilityState={{ selected: focused }}
             testID={`tab-${route.name}`}
@@ -61,14 +61,13 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
           >
             <View style={styles.iconSlot}>
               <TabBarIcon name={meta.icon} active={focused} />
-              {route.name === 'notifications' ? (
+              {route.name === 'notifications' && unreadCount > 0 ? (
                 <View
                   pointerEvents="none"
                   testID="tab-notif-badge"
                   style={[
                     styles.notifBadge,
                     { top: size.tabNotifBadgeTop, right: size.tabNotifBadgeRight },
-                    unreadCount > 0 && styles.notifBadgeOn,
                   ]}
                 />
               ) : null}
@@ -107,8 +106,6 @@ const styles = StyleSheet.create({
     height: 16,
     borderRadius: 8,
     paddingHorizontal: 4,
-  },
-  notifBadgeOn: {
     backgroundColor: colors.unlike,
   },
   label: {

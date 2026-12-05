@@ -142,7 +142,14 @@ export default function HomeScreen() {
       ) : null}
       {!loaded && userId ? <ActivityIndicator color={colors.text} style={styles.spinner} /> : null}
       {userId ? (
-        <HomeHeader photos={photos} viewerId={userId} tab={homeTab} onTab={setHomeTab} />
+        <HomeHeader
+          photos={photos}
+          viewerId={userId}
+          tab={homeTab}
+          onTab={setHomeTab}
+          nowMs={nowMs}
+          onRetry={() => void onRefresh()}
+        />
       ) : null}
       {homeTab !== 'public' ? <Text style={styles.empty}>{t('home.coming_soon')}</Text> : null}
       {homeTab === 'public' &&

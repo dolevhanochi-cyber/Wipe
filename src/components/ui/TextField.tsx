@@ -44,6 +44,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
         keyboardType={keyboardType}
         autoComplete={autoComplete}
         textContentType={textContentType}
+        accessibilityLabel={label}
         autoCapitalize="none"
         autoCorrect={false}
         ref={ref}

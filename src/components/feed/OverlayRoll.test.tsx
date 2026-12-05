@@ -29,10 +29,10 @@ describe('overlay face crossfade', () => {
     });
     const overlays = () =>
       tree!.root.findAll(
-        (node) =>
-          typeof node.props.testID === 'string' && node.props.testID.startsWith('overlay-'),
+        (node) => typeof node.props.testID === 'string' && node.props.testID.startsWith('overlay-'),
       );
-    const styleFor = (id: string) => overlays().find((node) => node.props.testID === id)?.props.style;
+    const styleFor = (id: string) =>
+      overlays().find((node) => node.props.testID === id)?.props.style;
     expect(new Set(overlays().map((node) => node.props.testID)).size).toBe(6);
     expect(styleFor('overlay-like-mild')).toEqual(
       expect.arrayContaining([

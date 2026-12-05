@@ -22,7 +22,9 @@ export default function AppLayout() {
   return (
     <View style={styles.root}>
       <SafeAreaView edges={['top']} style={styles.top}>
-        {avatarStep ? null : <TopBar />}
+        {avatarStep ? null : (
+          <TopBar showUpload={pathname !== '/settings' && !pathname.endsWith('/settings')} />
+        )}
       </SafeAreaView>
       {preview && !avatarStep ? (
         <View style={styles.banner}>

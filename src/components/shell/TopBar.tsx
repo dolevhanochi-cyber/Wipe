@@ -7,21 +7,25 @@ import { Wordmark } from '@/components/logo/Wordmark';
 import { NavIcon } from '@/components/shell/NavIcon';
 import { colors } from '@/constants/theme';
 
-export function TopBar() {
+export function TopBar({ showUpload = true }: { showUpload?: boolean }) {
   const { t } = useTranslation();
 
   return (
     <View style={styles.bar}>
       <Wordmark width={92} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('nav.aria_upload')}
-        testID="topbar-upload"
-        onPress={() => router.push('/upload' as Href)}
-        style={({ pressed }) => [styles.plus, pressed && styles.pressed]}
-      >
-        <NavIcon name="plus" color={colors.ink} size={26} />
-      </Pressable>
+      {showUpload ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('nav.aria_upload')}
+          testID="topbar-upload"
+          onPress={() => router.push('/upload' as Href)}
+          style={({ pressed }) => [styles.plus, pressed && styles.pressed]}
+        >
+          <NavIcon name="plus" color={colors.ink} size={26} />
+        </Pressable>
+      ) : (
+        <View style={styles.plusSpacer} />
+      )}
     </View>
   );
 }
@@ -49,5 +53,9 @@ const styles = StyleSheet.create({
   },
   pressed: {
     transform: [{ scale: 0.96 }],
+  },
+  plusSpacer: {
+    width: 48,
+    height: 48,
   },
 });

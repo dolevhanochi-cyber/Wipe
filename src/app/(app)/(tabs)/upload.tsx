@@ -65,7 +65,9 @@ export default function UploadScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>{t('upload.title')}</Text>
+      <Text testID="upload-screen" style={styles.title}>
+        {t('upload.title')}
+      </Text>
       <Text style={styles.note}>
         {t('screen.upload_note', {
           hours: STAGE_CONFIG.newWindowHours,

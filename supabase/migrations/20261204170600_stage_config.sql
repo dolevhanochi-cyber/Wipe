@@ -2,7 +2,7 @@
 -- Not applied by the app. photos_before_insert and the grace check read
 -- public.stage_rules() instead of their own literals.
 
-create table public.stage_config (
+create table if not exists public.stage_config (
   id boolean primary key default true check (id),
   new_like_goal integer not null,
   silver_like_goal integer not null,
@@ -30,7 +30,8 @@ insert into public.stage_config (
   caption_max
 ) values (
   true, 100, 300, 1000, 24, 24, 2, 20, 1600, 5242880, 200
-);
+)
+on conflict (id) do nothing;
 
 alter table public.stage_config enable row level security;
 alter table public.stage_config force row level security;

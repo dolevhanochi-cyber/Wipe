@@ -19,10 +19,10 @@ export default function TabLayout() {
       <Tabs.Screen name="stars" options={{ title: t('nav.stars') }} />
       <Tabs.Screen name="notifications" options={{ title: t('nav.notifications') }} />
       <Tabs.Screen name="profile" options={{ title: t('nav.profile') }} />
-      <Tabs.Screen name="upload" options={{ href: null }} />
-      <Tabs.Screen name="search" options={{ href: null }} />
-      <Tabs.Screen name="leaderboard" options={{ href: null }} />
-      <Tabs.Screen name="favorites" options={{ href: null }} />
+      <Tabs.Screen name="upload" />
+      <Tabs.Screen name="search" />
+      <Tabs.Screen name="leaderboard" />
+      <Tabs.Screen name="favorites" />
     </Tabs>
   );
 }

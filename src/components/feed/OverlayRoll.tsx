@@ -90,6 +90,8 @@ export function OverlayRoll({
                 ]}
                 contentFit="contain"
                 cachePolicy="memory-disk"
+                alt=""
+                accessible={false}
                 accessibilityElementsHidden
                 importantForAccessibility="no-hide-descendants"
               />

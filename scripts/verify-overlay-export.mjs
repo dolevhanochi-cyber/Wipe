@@ -149,6 +149,25 @@ for (const name of bundledWebps) {
   }
 }
 
+const scaled = files.filter((file) => {
+  const relative = path.relative(dist, file);
+  // Expo Router ships its own navigation glyphs at @2x/@3x. App assets must not.
+  return (
+    !relative.includes(`${path.sep}node_modules${path.sep}`) &&
+    /@[23]x\.(?:png|webp|jpe?g|gif)$/i.test(path.basename(file))
+  );
+});
+if (scaled.length > 0) {
+  console.error(
+    `verify:export: multi-scale file in dist: ${scaled
+      .map((file) => path.relative(dist, file))
+      .join(', ')}`,
+  );
+  failed += 1;
+} else {
+  console.log('ok no app @2x/@3x files in dist');
+}
+
 if (failed > 0) process.exit(1);
 console.log(
   `verify:export: all ${FACES.length} overlay faces, the tab icons, both notification images, and the demo cards are in the bundle`,
