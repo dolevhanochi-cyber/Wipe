@@ -9,6 +9,7 @@ import { useLocale } from '@/components/i18n/LocaleProvider';
 import { feedSep } from '@/constants/feed-sep';
 import { colors, font, rtlText } from '@/constants/theme';
 import { fileReport } from '@/lib/admin';
+import { reportErrorMessage } from '@/lib/report-errors';
 import { avatarSource } from '@/lib/avatar-url';
 import type { FeedPhoto } from '@/lib/feed';
 import { photoUrl } from '@/lib/feed';
@@ -306,7 +307,7 @@ export function PhotoCard({
                     setReportNote(t('report.sent_title'));
                     setReportOpen(false);
                   })
-                  .catch(() => setReportNote(t('err.generic')));
+                  .catch((error) => setReportNote(reportErrorMessage(error)));
               }}
             >
               <Text style={styles.reportReason}>{t(`report.${reason}`)}</Text>

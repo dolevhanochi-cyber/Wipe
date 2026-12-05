@@ -46,6 +46,8 @@ export const PRODUCT_CONFIG = {
   uploadAutoModeration: false,
   // A person can file 10 reports a day. Enough to flag a bad evening, not a script.
   reportDailyQuota: 10,
+  // Five reports in a rolling hour. A burst cannot spend the whole day in one minute.
+  reportHourlyQuota: 5,
   // Reports from accounts younger than a day do not count toward the 3-report hide.
   reportMinAccountAgeHours: 24,
   // Off until the v7.1 migrations are applied and a real deletion page URL exists.

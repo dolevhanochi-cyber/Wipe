@@ -17,6 +17,7 @@ Production already has the migrations through `20261204170400_admin_badge_and_re
 9. `20261205160000_report_limits.sql`
 10. `20261205170000_avatar_ref.sql`
 11. `20261205180000_pending_photos.sql`
+12. `20261205190000_report_hourly.sql`
 
 `20261205101200` stops if `public.stage_config` is missing. `20261205150000` stops if `photos.hidden_at` or `profiles.deletion_requested_at` is missing. Each file has `rollback/<name>.down.sql`.
 
@@ -61,6 +62,7 @@ Leaked-password protection was not turned on. Supabase marks it as a feature tha
 Chosen values, both in `PRODUCT_CONFIG` and in `product_config`:
 
 - `report_daily_quota = 10`. A person can file ten reports between midnights in Asia/Jerusalem. That is enough to flag a bad evening and too small for a script to fill the queue. Parallel reports take an advisory lock so two requests cannot both slip past the count.
+- `report_hourly_quota = 5`. The same person can file at most five reports in any rolling hour, so a burst cannot spend the whole daily quota in one minute.
 - `report_min_account_age_hours = 24`. A confirmed account can report on day one, but those reports do not count toward the 3-report hide until the account is a day old. A new mailbox cannot hide someone else's photo on the day it is opened.
 - Only an email-confirmed user can insert a report. `email_confirmed(uuid)` is the internal check and is not granted to anon or authenticated. `email_is_verified(uuid)` returns true only for the signed-in caller, so one user cannot ask whether someone else has confirmed.
 
