@@ -6,12 +6,14 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))),
-      )
-      .then(() => self.clients.claim()),
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
+      const cache = await caches.open(CACHE);
+      const stale = await cache.keys();
+      await Promise.all(stale.map((request) => cache.delete(request)));
+      await self.clients.claim();
+    })(),
   );
 });
 
