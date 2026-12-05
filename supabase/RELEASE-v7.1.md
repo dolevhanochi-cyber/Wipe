@@ -117,14 +117,14 @@ Expect `200`, `content-type` containing `text/html` (the SPA fallback), and the 
 
 ## Privacy page
 
-This deploy is frontend only. `PRODUCT_CONFIG.privacyPageEnabled` is false, `/privacy` redirects home, and Settings does not show the privacy link. The beta text describes account deletion, reports, and email verification, and those are not on the server until the v7.1 migrations are applied. The content files stay as they are. The only placeholder that may remain is the contact email. A website deletion URL placeholder is not a substitute for a real page.
+`PRODUCT_CONFIG.privacyPageEnabled` is false. `/privacy` redirects home, and Settings does not show the privacy link. Leave it off until security approves the text. The deletion page in that text is `/delete-account`. The only placeholder left is the contact email. NAS backups, the weekly board, owner notifications, and community rules are not described.
 
-`PRODUCT_CONFIG.accountDeletionEnabled` is false. Settings does not show Delete account, and `/delete-account` redirects home. The availability check treats 401, 403, 404, 5xx, a network error, a timeout, and malformed JSON as not available. Turn `accountDeletionEnabled` on only after the v7.1 migrations are applied and QA has passed that flow.
+`/delete-account` is a public page. It works signed out, Settings links to it, and it explains in-app deletion plus the email fallback. `PRODUCT_CONFIG.accountDeletionEnabled` is still false, so the page does not run the deletion request. The 30-day note stays hidden. Turn `accountDeletionEnabled` on only after the v7.1 migrations are applied and QA has passed that flow. The availability check treats 401, 403, 404, 5xx, a network error, a timeout, and malformed JSON as not available.
 
 Turn `privacyPageEnabled` on only after both of these are true:
 
-1. The v7.1 migrations in the apply order above have been applied.
-2. A real deletion page URL exists. Do not publish the page while that address is still a placeholder.
+1. Security has approved the current text.
+2. The v7.1 migrations in the apply order above have been applied.
 
 Turnstile lines are shown only when `EXPO_PUBLIC_TURNSTILE_SITE_KEY` is set. Push lines are shown only when `pushNotificationsEnabled` is true. Push delivery is not built, so that flag is false and those lines are omitted in this build. In-app notifications stay in the text.
 
