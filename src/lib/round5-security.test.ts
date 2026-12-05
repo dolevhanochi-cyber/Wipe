@@ -79,8 +79,10 @@ describe('security extras', () => {
     expect(settings.slice(flagAt, linkAt)).toContain('?');
     const he = readFileSync(join(root, 'src/content/privacy-beta-he.md'), 'utf8');
     const en = readFileSync(join(root, 'src/content/privacy-beta-en.md'), 'utf8');
-    expect(he).toContain('[\u05db\u05ea\u05d5\u05d1\u05ea \u05de\u05d9\u05d9\u05dc \u05dc\u05d9\u05e6\u05d9\u05e8\u05ea \u05e7\u05e9\u05e8 \u2014 \u05d9\u05ea\u05d5\u05d5\u05e1\u05e3]');
-    expect(en).toContain('[CONTACT EMAIL — TBD]');
+    expect(he).toContain('{contact_email}');
+    expect(en).toContain('{contact_email}');
+    expect(he.split('\n')[1]).not.toContain('\u05d8\u05d9\u05d5\u05d8\u05d4');
+    expect(en.split('\n')[1].toLowerCase()).not.toContain('draft');
     expect(he + en).not.toMatch(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
   });
 

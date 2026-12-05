@@ -1,5 +1,5 @@
 > **Beta version, December 5, 2026.** This policy describes only what exists in the current beta. We will update it as features are added to the app.
-> **DRAFT. Not legal advice.** This text has not been reviewed by a lawyer.
+> **Not legal advice.** This text has not been reviewed by a lawyer.
 > The Hebrew version is the source text; this English version says the same.
 
 # Privacy Policy – Wipe (Beta)
@@ -9,7 +9,7 @@
 ## 1. Who we are
 Wipe is an app for rating photos (not people). Users upload photos, and others vote on them with wipe up or wipe down. Wipe is owned and operated by **Dolev Hanochi** ("we", "us"). We are the controller of the personal data collected in the app.
 
-For any privacy question or request: **[CONTACT EMAIL — TBD]**
+For any privacy question or request: **{contact_email}**
 
 ## 2. Scope
 This policy covers the Wipe app: the web app (PWA) and, later, the iPhone and Android apps. It explains what data we collect, why, who sees it, how long we keep it and what rights you have.
@@ -28,6 +28,7 @@ Wipe is for people aged **16 and over**. If we learn that someone younger signed
 | **Photos you upload** | The photo, an optional short caption if you choose to add one, and the upload time. You can upload up to 3 photos a day, and have up to 3 live photos at a time | To show the photos in the feed |
 | **Votes** | Wipe up and wipe down votes you gave | To run the ranking and prevent abuse |
 | **Reports** | Reports you submitted, and admin decisions on reports | Safety and enforcing the rules |
+| **Blocks** | Who blocked whom, and when. The blocked person is not shown this record | So you do not see each other in the feed, search, notifications, or rankings |
 | **Notifications** | In-app notifications. If you also agree to push notifications: the browser or device identifier needed to send you a message | To update you about your photos |
 | **Technical data on your device** | A sign-in token (to keep you signed in) and your language preference, stored on your device | Normal operation |
 | **Technical data on the server** | Basic server logs, such as IP address and request times | Security and fixing problems |
@@ -71,11 +72,12 @@ We do not sell personal data. We share only with:
 - **Account, profile, photos and activity:** until you delete your account, or until a photo is removed after an admin review. After a deletion request: 30 days hidden, then deletion (section 10).
 - **Hidden photos:** a photo hidden because of reports is kept until an admin reviews it. If no violation is found, it is restored. If a violation is found, it is removed.
 - **Reports and admin records:** kept as long as needed to protect users and record decisions.
+- **Blocks:** who blocked whom, and when. Kept until the block is removed or the account is deleted. Not shown to the blocked person.
 
 ## 10. Deleting your account
 **How to delete:**
 - **In the app:** Settings → Delete account. You confirm by typing your username.
-- **On the web, even without the app:** on **/delete-account**, or by writing to **[CONTACT EMAIL — TBD]**.
+- **On the web, even without the app:** on **/delete-account**, or by writing to **{contact_email}**.
 
 **What happens after you ask: 30 days to change your mind**
 1. **On the day you ask,** your account and photos are **hidden from everyone** in the app. No other user sees them.
@@ -97,7 +99,7 @@ Under the Israeli Protection of Privacy Law, 5741-1981, and, for people in the E
 - withdraw consent, for example for push notifications, at any time, without affecting processing done before;
 - complain to the Israeli Privacy Protection Authority, or to the data protection authority in your EU country.
 
-To make a request: **[CONTACT EMAIL — TBD]**. We aim to answer within 30 days. To protect you, we may ask you to confirm you own the account.
+To make a request: **{contact_email}**. We aim to answer within 30 days. To protect you, we may ask you to confirm you own the account.
 
 ## 12. Security
 We take reasonable steps to protect data: encrypted connections, and server-side access controls (for example only admins can use the admin screen, and wipe downs are revealed only to photo owners). No system is 100% secure. If a security incident affects you, we will act as the law requires, including notifying you and the authorities if required.
@@ -109,4 +111,4 @@ During the beta, moderation is **manual**: user reports and review by an admin. 
 If we make a material change, we will tell you in the app before it takes effect. We will also update this policy when new features that affect privacy are added to the app. Continued use afterwards counts as acceptance, as far as the law allows.
 
 ## 15. Contact
-**[CONTACT EMAIL — TBD]** · Dolev Hanochi
+**{contact_email}** · Dolev Hanochi
