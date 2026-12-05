@@ -48,10 +48,10 @@ export default function BlockedUsersScreen() {
           </Text>
         ) : null}
         {people?.map((person) => {
+          const label = person.username
+            ? person.display_name || person.username
+            : t('blocked.profile_unavailable_title');
           const unavailable = !person.username;
-          const name = unavailable
-            ? t('blocked.profile_unavailable_title')
-            : person.display_name || person.username;
           return (
             <View
               key={person.blocked_id}
@@ -59,9 +59,9 @@ export default function BlockedUsersScreen() {
               testID={unavailable ? 'blocked-row-unavailable' : `blocked-row-${person.username}`}
             >
               <View style={styles.avatar}>
-                <Text style={styles.letter}>{unavailable ? '' : name.slice(0, 1)}</Text>
+                <Text style={styles.letter}>{unavailable ? '' : label.slice(0, 1)}</Text>
               </View>
-              <Text style={styles.name}>{name}</Text>
+              <Text style={styles.name}>{label}</Text>
               <Pressable
                 accessibilityRole="button"
                 testID={unavailable ? 'unblock-unavailable' : `unblock-${person.username}`}
