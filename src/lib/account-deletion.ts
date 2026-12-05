@@ -81,18 +81,10 @@ export async function accountIsPendingDeletion(userId: string): Promise<boolean>
   return pending != null && pending !== '';
 }
 
-/** The signed-in person chose restore. A missing function means the migration is not applied. */
+/** The signed-in person chose restore. Any error stays on the choice screen. */
 export async function restoreAccountOnSignIn(): Promise<void> {
   const supabase = getSupabase();
-  if (!supabase) return;
+  if (!supabase) throw new Error('missing config');
   const { error } = await supabase.rpc('restore_pending_deletion');
-  if (!error) return;
-  const text = error.message.toLowerCase();
-  if (
-    text.includes('could not find') ||
-    text.includes('schema cache') ||
-    text.includes('pgrst202')
-  ) {
-    return;
-  }
+  if (error) throw error;
 }

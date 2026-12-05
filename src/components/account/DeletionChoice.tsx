@@ -6,7 +6,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { colors, font, rtlText } from '@/constants/theme';
-import { isMissingRpc, restoreAccountOnSignIn } from '@/lib/account-deletion';
+import { restoreAccountOnSignIn } from '@/lib/account-deletion';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 
 export function DeletionChoice() {
@@ -21,10 +21,8 @@ export function DeletionChoice() {
     try {
       await restoreAccountOnSignIn();
       clearPendingDeletion();
-    } catch (caught) {
-      setError(isMissingRpc(caught as { message?: string; code?: string })
-        ? t('account.not_available')
-        : t('err.generic'));
+    } catch {
+      setError(t('delete.restore_failed'));
     } finally {
       setBusy(false);
     }

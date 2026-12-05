@@ -14,9 +14,10 @@ Production is behind these unapplied files. Apply them in this order:
 8. `20261205150000_public_board.sql`
 9. `20261205160000_report_limits.sql`
 10. `20261205170000_avatar_ref.sql`
+11. `20261205180000_pending_photos.sql`
 
 `20261205101200` checks that `public.stage_config` exists and stops if `20261204170500` and `20261204170600` have not been applied. `20261205150000` checks that `photos.hidden_at` and `profiles.deletion_requested_at` exist.
 
-Each of the eight files has a matching `rollback/<name>.down.sql`. Roll them back in reverse order. The rollbacks do not delete existing profile or photo rows.
+Each of these files has a matching `rollback/<name>.down.sql`. Roll them back in reverse order. The rollbacks do not delete existing profile or photo rows.
 
 `account_purge_enabled` stays false. `purge_expired_accounts` deletes nothing while that flag is off, and it is not scheduled.
