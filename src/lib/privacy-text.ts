@@ -23,11 +23,17 @@ function stripPushClause(line: string): string {
     .replace(PUSH_EXAMPLE_EN, '');
 }
 
+/** The page stays off while there is no contact address, even if the flag is true. */
+export function privacyPageCanShow(enabled: boolean, contactEmail: string): boolean {
+  return enabled === true && contactEmail.trim().length > 0;
+}
+
 /** The source files stay complete. Lines for features that are off are omitted at render time. */
 export function visiblePrivacyText(
   source: string,
-  flags: { turnstile: boolean; push: boolean },
+  flags: { turnstile: boolean; push: boolean; contactEmail: string },
 ): string {
+  const email = flags.contactEmail.trim();
   return source
     .split('\n')
     .filter((line) => {
@@ -36,5 +42,6 @@ export function visiblePrivacyText(
       return true;
     })
     .map((line) => (flags.push ? line : stripPushClause(line)))
+    .map((line) => line.split('{contact_email}').join(email))
     .join('\n');
 }

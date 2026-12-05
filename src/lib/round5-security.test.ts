@@ -72,7 +72,8 @@ describe('security extras', () => {
     expect(PRODUCT_CONFIG.pushNotificationsEnabled).toBe(false);
     const privacy = readFileSync(join(root, 'src/app/privacy.tsx'), 'utf8');
     const settings = readFileSync(join(root, 'src/app/(app)/(tabs)/settings/index.tsx'), 'utf8');
-    expect(privacy).toContain('if (!PRODUCT_CONFIG.privacyPageEnabled) return <Redirect');
+    expect(privacy).toContain('privacyPageCanShow(PRODUCT_CONFIG.privacyPageEnabled, PRODUCT_CONFIG.contactEmail)');
+    expect(privacy).toContain('return <Redirect');
     const linkAt = settings.indexOf('testID="open-privacy"');
     const flagAt = settings.lastIndexOf('PRODUCT_CONFIG.privacyPageEnabled', linkAt);
     expect(flagAt).toBeGreaterThan(-1);
@@ -135,10 +136,10 @@ describe('security extras', () => {
     );
     expect(avatar).toContain('zzrmqcyciiucdwgyehfn');
     expect(avatar).not.toContain('[a-z0-9]+\\.supabase');
-    const strip = readFileSync(
-      join(root, 'supabase/functions/strip-photo-exif/index.ts'),
-      'utf8',
-    );
+    const strip = [
+      readFileSync(join(root, 'supabase/functions/strip-photo-exif/index.ts'), 'utf8'),
+      readFileSync(join(root, 'supabase/functions/strip-photo-exif/strip-bytes.ts'), 'utf8'),
+    ].join('\n');
     expect(strip).toContain("request.method === 'OPTIONS'");
     expect(strip).toContain("path.includes('..')");
     expect(strip).toContain('wipe.dlvhawk.workers.dev');

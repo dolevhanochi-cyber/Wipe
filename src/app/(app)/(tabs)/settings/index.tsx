@@ -10,6 +10,7 @@ import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
 import { feedSep } from '@/constants/feed-sep';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
+import { privacyPageCanShow } from '@/lib/privacy-text';
 import { colors, font } from '@/constants/theme';
 import type { LocaleChoice } from '@/i18n/locale';
 
@@ -183,13 +184,14 @@ export default function SettingsScreen() {
         </>
       ) : null}
 
-      {PRODUCT_CONFIG.privacyPageEnabled || PRODUCT_CONFIG.placeholderSettingsEnabled ? (
+      {privacyPageCanShow(PRODUCT_CONFIG.privacyPageEnabled, PRODUCT_CONFIG.contactEmail) ||
+      PRODUCT_CONFIG.placeholderSettingsEnabled ? (
         <>
           <View testID="settings-part-2">
             <SectionLabel title={t('settings.group_info')} />
           </View>
           <FloatingSurface>
-            {PRODUCT_CONFIG.privacyPageEnabled ? (
+            {privacyPageCanShow(PRODUCT_CONFIG.privacyPageEnabled, PRODUCT_CONFIG.contactEmail) ? (
               <SettingsRow
                 label={t('settings.privacy')}
                 locale={locale}

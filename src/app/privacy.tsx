@@ -8,16 +8,19 @@ import privacyEn from '@/content/privacy-beta-en.md';
 import privacyHe from '@/content/privacy-beta-he.md';
 import { colors, font, rtlText } from '@/constants/theme';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
-import { visiblePrivacyText } from '@/lib/privacy-text';
+import { privacyPageCanShow, visiblePrivacyText } from '@/lib/privacy-text';
 import { turnstileEnabled } from '@/lib/turnstile';
 
 export default function PrivacyScreen() {
   const { locale } = useLocale();
-  if (!PRODUCT_CONFIG.privacyPageEnabled) return <Redirect href={'/' as Href} />;
+  if (!privacyPageCanShow(PRODUCT_CONFIG.privacyPageEnabled, PRODUCT_CONFIG.contactEmail)) {
+    return <Redirect href={'/' as Href} />;
+  }
   const source = locale === 'en' ? privacyEn : privacyHe;
   const text = visiblePrivacyText(source, {
     turnstile: turnstileEnabled(),
     push: PRODUCT_CONFIG.pushNotificationsEnabled,
+    contactEmail: PRODUCT_CONFIG.contactEmail,
   });
   const family = locale === 'en' ? font.english : font.regular;
 
