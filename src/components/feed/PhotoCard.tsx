@@ -5,8 +5,10 @@ import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { OverlayRoll } from '@/components/feed/OverlayRoll';
+import { VotePills } from '@/components/feed/VotePills';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { feedSep } from '@/constants/feed-sep';
+import { photoFrameStyle, VOTE_PILLS } from '@/constants/vote-pills';
 import { colors, font, rtlText } from '@/constants/theme';
 import { BlockDialog } from '@/components/account/BlockDialog';
 import { REPORT_REASON_KEYS } from '@/components/account/ReportReasons';
@@ -399,7 +401,8 @@ export function PhotoCard({
       ) : null}
       {reportNote ? <Text style={styles.reportNote}>{reportNote}</Text> : null}
       <View
-        style={[styles.photoSlot, floating && styles.photoFloating]}
+        testID={floating ? 'photo-frame' : undefined}
+        style={floating ? photoFrameStyle : styles.photoSlot}
         onTouchStart={
           voting
             ? (event) => {
@@ -416,6 +419,7 @@ export function PhotoCard({
         }
         {...(voting ? responder.panHandlers : {})}
       >
+        <View style={floating ? styles.photoInner : styles.photoFill}>
         {photo.localImage || uri ? (
           <Image
             alt=""
@@ -459,26 +463,33 @@ export function PhotoCard({
             </View>
           </View>
         ) : null}
+        </View>
       </View>
       {remaining && !floating ? (
         <Text style={[styles.timer, ownerView && deadline?.danger && styles.danger]}>
           {ownerView && deadline?.danger ? t('time.danger', { t: remaining }) : remaining}
         </Text>
       ) : null}
-      {photo.caption ? (
-        <Text style={[styles.caption, floating && styles.captionFloating]} numberOfLines={2}>
-          {floating ? <Text style={styles.captionName}>{shownName} </Text> : null}
+      {!floating && photo.caption ? (
+        <Text style={styles.caption} numberOfLines={2}>
           {photo.caption}
         </Text>
       ) : null}
-      {ownerView ? null : (
-        <View
-          style={[
-            styles.actions,
-            floating && styles.actionsFloating,
-            floating && locale === 'he' && styles.actionsRtl,
-          ]}
-        >
+      {ownerView ? null : floating ? (
+        <VotePills
+          locale={locale}
+          likes={photo.likes_count}
+          myVote={photo.my_vote}
+          downAllowed={downAllowed}
+          busy={busy}
+          reducedMotion={reduced}
+          label={t('card.vote_label')}
+          likeLabel={t('card.aria_wipe_up')}
+          unlikeLabel={t('card.aria_wipe_down')}
+          onVote={commitVote}
+        />
+      ) : (
+        <View style={styles.actions}>
           {downAllowed ? (
             <View style={styles.voteSide}>
               <RollButton
@@ -492,17 +503,13 @@ export function PhotoCard({
                 disabled={busy}
                 onPress={() => commitVote('down')}
               />
-              {floating ? <Text style={styles.downLabel}>{t('common.wipe_down')}</Text> : null}
             </View>
           ) : (
-            <View style={[styles.rollSpacer, floating && { width: feedSep.card.rollSize }]} />
+            <View style={styles.rollSpacer} />
           )}
           <View style={styles.actionMiddle} />
           <View style={styles.likeCluster}>
-            <Text style={[styles.likeCount, floating && styles.likeCountFloating]}>
-              {photo.likes_count}
-            </Text>
-            {floating ? <Text style={styles.upLabel}>{t('common.wipe_up')}</Text> : null}
+            <Text style={styles.likeCount}>{photo.likes_count}</Text>
             <RollButton
               label={t('card.aria_wipe_up')}
               testID="roll-up"
@@ -517,6 +524,16 @@ export function PhotoCard({
           </View>
         </View>
       )}
+      {floating && photo.caption ? (
+        <Text
+          testID="card-caption"
+          style={[styles.caption, styles.captionFloating, ownerView && styles.captionAfterPhoto]}
+          numberOfLines={2}
+        >
+          <Text style={styles.captionName}>{shownName} </Text>
+          {photo.caption}
+        </Text>
+      ) : null}
       {ownerView && progress ? (
         <View style={styles.progressBlock}>
           {missingLabel ? <Text style={styles.missing}>{missingLabel}</Text> : null}
@@ -769,10 +786,18 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 18,
   },
-  photoFloating: {
-    marginHorizontal: feedSep.card.photoInset,
-    borderRadius: feedSep.card.photoRadius,
+  photoInner: {
+    flex: 1,
+    borderRadius: VOTE_PILLS.imageRadius,
     overflow: 'hidden',
+    backgroundColor: colors.elevated,
+  },
+  photoFill: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
   },
   badgePhysicalRight: {
     position: 'absolute',
@@ -906,14 +931,6 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 16,
   },
-  actionsFloating: {
-    paddingTop: feedSep.card.actionPaddingTop,
-    paddingHorizontal: feedSep.card.actionPaddingX,
-    paddingBottom: feedSep.card.actionPaddingBottom,
-  },
-  actionsRtl: {
-    flexDirection: 'row-reverse',
-  },
   voteSide: {
     direction: 'ltr',
     flexDirection: 'row',
@@ -923,21 +940,15 @@ const styles = StyleSheet.create({
   actionMiddle: {
     flex: 1,
   },
-  downLabel: {
-    color: feedSep.card.downColor,
-    fontFamily: font.bold,
-    fontSize: feedSep.card.labelSize,
-  },
-  upLabel: {
-    color: feedSep.card.upColor,
-    fontFamily: font.bold,
-    fontSize: feedSep.card.labelSize,
-  },
   captionFloating: {
-    paddingTop: feedSep.card.captionPaddingTop,
-    paddingHorizontal: feedSep.card.captionPaddingX,
-    fontSize: feedSep.card.captionSize,
-    lineHeight: feedSep.card.captionSize * feedSep.card.captionLine,
+    marginTop: VOTE_PILLS.rowToCaption,
+    paddingTop: 0,
+    paddingHorizontal: VOTE_PILLS.captionPadX,
+    fontSize: VOTE_PILLS.captionSize,
+    lineHeight: VOTE_PILLS.captionLine,
+  },
+  captionAfterPhoto: {
+    marginTop: VOTE_PILLS.photoToRow,
   },
   captionName: {
     fontFamily: font.bold,
@@ -954,10 +965,6 @@ const styles = StyleSheet.create({
     fontFamily: font.bold,
     fontSize: 15,
     color: colors.like,
-  },
-  likeCountFloating: {
-    fontSize: feedSep.card.countSize,
-    fontFamily: font.bold,
   },
   rollSpacer: {
     width: 72,

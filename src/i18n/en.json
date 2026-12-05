@@ -89,6 +89,7 @@
     "menu_block": "Block user",
     "menu_copy": "Copy link",
     "menu_favorite": "Add to favorites",
+    "vote_label": "Wipe",
     "aria_wipe_up": "Wipe up, like",
     "aria_wipe_down": "Wipe down, dislike",
     "aria_share": "Share photo",
