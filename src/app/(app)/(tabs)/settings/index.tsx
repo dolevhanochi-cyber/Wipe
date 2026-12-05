@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    paddingBottom: 36,
+    paddingBottom: 100,
     gap: feedSep.grouped.gap,
   },
   header: {

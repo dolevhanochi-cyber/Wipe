@@ -1,4 +1,5 @@
 import { t } from '@/i18n';
+import { TABBAR } from '@/constants/tabbar';
 import { STAGE_CONFIG } from '@/lib/stage-config';
 
 export type PhotoStage = 'new' | 'silver' | 'gold' | 'star';
@@ -98,8 +99,8 @@ export function feedCardHeight(
   topInset: number,
   bottomInset: number,
 ): number {
-  const tabBar = FEED_TAB_PADDING + FEED_TAB_ICON + Math.max(bottomInset, FEED_TAB_PADDING);
-  return Math.max(320, Math.round(windowHeight - topInset - FEED_TOP_BAR - tabBar));
+  void bottomInset;
+  return Math.max(320, Math.round(windowHeight - topInset - FEED_TOP_BAR - TABBAR.listPaddingBottom));
 }
 
 /** Progress toward the next stage. Star is complete and has no bar. Ratio stays within 0..1. */

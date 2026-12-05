@@ -142,11 +142,11 @@ const talkingRoll = {
   on: require('@/assets/brand/tabbar/notifications-on.webp'),
 };
 
-function TalkingRollIcon({ active }: { active: boolean }) {
+function TalkingRollIcon({ active, size = SIZE }: { active: boolean; size?: number }) {
   return (
     <Image
       source={active ? talkingRoll.on : talkingRoll.off}
-      style={{ width: SIZE, height: SIZE }}
+      style={{ width: size, height: size }}
       contentFit="contain"
       alt=""
       accessibilityLabel=""
@@ -230,5 +230,5 @@ export function TabBarIcon({
   if (name === 'stars') return <StarsIcon active={active} />;
   if (name === 'profile') return <ProfileRoll active={active} />;
   const Notification = NOTIFICATION_ICONS[TAB_NOTIFICATION_ICON];
-  return <Notification active={active} />;
+  return <Notification active={active} size={34} />;
 }

@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    paddingBottom: 28,
+    paddingBottom: 100,
     gap: feedSep.grouped.gap,
   },
   group: {

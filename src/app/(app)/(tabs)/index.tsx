@@ -9,8 +9,6 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { useAuth } from '@/auth/AuthProvider';
 import { preloadOverlayRolls } from '@/components/feed/OverlayRoll';
 import { HomeHeader, type HomeTab } from '@/components/home/HomeHeader';
@@ -26,7 +24,8 @@ import { castVote, clearVote, loadFeed, type FeedPhoto } from '@/lib/feed';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { feedCardAcceptsVote } from '@/lib/feed-visibility';
 import { subscribePhotoRefresh } from '@/lib/photo-refresh';
-import { FEED_TAB_ICON, FEED_TAB_PADDING, photoDetailVisibility } from '@/lib/photo-rules';
+import { TABBAR } from '@/constants/tabbar';
+import { photoDetailVisibility } from '@/lib/photo-rules';
 import type { VoteValue } from '@/lib/votes';
 
 export default function HomeScreen() {
@@ -42,8 +41,7 @@ export default function HomeScreen() {
   const [homeTab, setHomeTab] = useState<HomeTab>('public');
   const [blockToast, setBlockToast] = useState<FeedPhoto | null>(null);
   const [reportAfterBlock, setReportAfterBlock] = useState<FeedPhoto | null>(null);
-  const insets = useSafeAreaInsets();
-  const tabBarHeight = FEED_TAB_PADDING + FEED_TAB_ICON + Math.max(insets.bottom, FEED_TAB_PADDING);
+  const tabBarHeight = TABBAR.listPaddingBottom;
   const configured = getSupabaseConfigStatus() === 'ready';
   const visiblePhotos = userId ? photos : [];
 
@@ -218,7 +216,7 @@ export default function HomeScreen() {
           ))
         : null}
       {blockToast ? (
-        <View style={styles.toast} testID="block-toast">
+        <View style={[styles.toast, { bottom: TABBAR.undoToastBottom }]} testID="block-toast">
           <Text style={styles.note}>{t('toast.blocked', { u: blockToast.username })}</Text>
           <Button
             label={t('toast.undo')}
@@ -285,7 +283,9 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   toast: {
-    margin: 16,
+    position: 'absolute',
+    left: 16,
+    right: 16,
     gap: 8,
   },
   empty: {

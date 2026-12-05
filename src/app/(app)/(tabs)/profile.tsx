@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingTop: 8,
-    paddingBottom: 28,
+    paddingBottom: 100,
     gap: feedSep.grouped.gap,
   },
   identity: {

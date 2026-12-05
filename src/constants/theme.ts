@@ -17,7 +17,7 @@ export const rtlText = {
 };
 
 export const size = {
-  tabNotifBadgeRight: 5,
+  tabNotifBadgeLeft: -5,
   tabNotifBadgeTop: -3,
 } as const;
 
