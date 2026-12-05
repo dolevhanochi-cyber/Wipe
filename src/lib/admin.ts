@@ -41,6 +41,13 @@ export async function fileReport(input: {
   if (error) throw error;
 }
 
+export async function restoreHiddenPhoto(photoId: string): Promise<void> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error('missing config');
+  const { error } = await supabase.rpc('restore_hidden_photo', { target: photoId });
+  if (error) throw error;
+}
+
 export async function loadReports(): Promise<ReportRow[]> {
   const supabase = getSupabase();
   if (!supabase) return [];

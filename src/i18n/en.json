@@ -289,6 +289,7 @@
     "err_password_short": "Password is too short (at least 8 characters)",
     "err_password_match": "Passwords don't match",
     "err_login": "Wrong email or password",
+    "restore_photo": "Restore photo",
     "display_name": "Display name (optional)",
     "age_16": "I am 16 or older"
   },
@@ -464,6 +465,8 @@
     "photo_upload": "We couldn't upload the photo. Try again.",
     "photo_save": "We couldn't save the photo. Try again.",
     "private_counts": "We couldn't load this photo's details. Try again.",
+    "photo_hidden": "Your photo was hidden for review.",
+    "photo_restored": "Your photo is visible again.",
     "gallery": "We couldn't load the photos. Try again.",
     "reports": "We couldn't load the reports.",
     "camera_permission": "Allow the camera to take a photo.",

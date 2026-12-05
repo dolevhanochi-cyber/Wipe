@@ -7,7 +7,8 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@/auth/AuthProvider';
 import { BackLink } from '@/components/ui/BackLink';
 import { colors, font, rtlText } from '@/constants/theme';
-import { adminScreenGate, loadReports, type ReportRow } from '@/lib/admin';
+import { adminScreenGate, loadReports, restoreHiddenPhoto, type ReportRow } from '@/lib/admin';
+import { Button } from '@/components/ui/Button';
 
 const STATUS_KEY: Record<ReportRow['status'], string> = {
   open: 'err.admin_open',
@@ -63,6 +64,12 @@ export default function AdminScreen() {
         <View key={report.id} style={styles.row}>
           <Text style={styles.reason}>{report.reason}</Text>
           <Text style={styles.meta}>{t(STATUS_KEY[report.status])}</Text>
+          <Button
+            label={t('auth.restore_photo')}
+            variant="secondary"
+            onPress={() => void restoreHiddenPhoto(report.photo_id)}
+            testID={`restore-${report.photo_id}`}
+          />
         </View>
       ))}
     </View>
