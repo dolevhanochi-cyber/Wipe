@@ -50,6 +50,8 @@ await db.exec(`
 for (const name of fs.readdirSync(path.join(root, 'migrations')).filter((n) => n.endsWith('.sql')).sort()) {
   await db.exec(fs.readFileSync(path.join(root, 'migrations', name), 'utf8'));
 }
+await db.exec(fs.readFileSync(path.join(root, 'migrations', '20261205200000_blocks.sql'), 'utf8'));
+console.log('REAPPLY 200000');
 
 async function asRole(role, uid, sql, params) {
   await db.exec(`reset role; select set_config('request.jwt.claim.sub', '${uid ?? ''}', false); set role ${role}`);
@@ -228,6 +230,19 @@ const daily = await asRole(
   [alpha, targets[20]],
 );
 check('the 21st block in a day is rejected', Boolean(daily.error) && daily.error.includes('block_daily_limit'), daily.error || 'inserted');
+const beforeRepeat = await db.query(`select count(*)::int as n from public.blocks where blocker_id = $1`, [alpha]);
+const repeat = await asRole(
+  'authenticated',
+  alpha,
+  `insert into public.blocks (blocker_id, blocked_id) values ($1, $2)`,
+  [alpha, targets[0]],
+);
+const afterRepeat = await db.query(`select count(*)::int as n from public.blocks where blocker_id = $1`, [alpha]);
+check(
+  'a repeat block at the limit is a quiet no-op',
+  !repeat.error && afterRepeat.rows[0].n === beforeRepeat.rows[0].n,
+  repeat.error || `${beforeRepeat.rows[0].n} -> ${afterRepeat.rows[0].n}`,
+);
 await asRole('authenticated', alpha, `delete from public.blocks where blocker_id = $1 and blocked_id = $2`, [alpha, targets[0]]);
 const afterUndo = await asRole(
   'authenticated',

@@ -35,10 +35,13 @@ export function blockErrorMessage(error: unknown): string {
 export async function blockUser(blockerId: string, blockedId: string): Promise<void> {
   const supabase = getSupabase();
   if (!supabase) throw new Error('missing config');
-  const { error } = await supabase.from('blocks').insert({
-    blocker_id: blockerId,
-    blocked_id: blockedId,
-  });
+  const { error } = await supabase.from('blocks').upsert(
+    {
+      blocker_id: blockerId,
+      blocked_id: blockedId,
+    },
+    { onConflict: 'blocker_id,blocked_id', ignoreDuplicates: true },
+  );
   if (error) throw error;
 }
 

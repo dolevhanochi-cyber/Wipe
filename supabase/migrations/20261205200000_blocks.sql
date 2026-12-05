@@ -6,6 +6,8 @@
 -- is_blocked_pair lives in schema private so PostgREST /rpc cannot see it.
 -- PostgREST exposes public (and graphql_public), not private.
 
+begin;
+
 create schema if not exists private;
 revoke all on schema private from public;
 revoke all on schema private from anon, authenticated;
@@ -33,7 +35,7 @@ $$;
 revoke all on function public.product_rules() from public, anon;
 grant execute on function public.product_rules() to authenticated;
 
-create table public.blocks (
+create table if not exists public.blocks (
   blocker_id uuid not null references public.profiles (id) on delete cascade,
   blocked_id uuid not null references public.profiles (id) on delete cascade,
   created_at timestamptz not null default now(),
@@ -45,18 +47,21 @@ alter table public.blocks enable row level security;
 revoke all on table public.blocks from public, anon, authenticated;
 grant select, insert, delete on table public.blocks to authenticated;
 
+drop policy if exists blocks_select_own on public.blocks;
 create policy blocks_select_own
   on public.blocks
   for select
   to authenticated
   using (blocker_id = (select auth.uid()));
 
+drop policy if exists blocks_insert_own on public.blocks;
 create policy blocks_insert_own
   on public.blocks
   for insert
   to authenticated
   with check (blocker_id = (select auth.uid()));
 
+drop policy if exists blocks_delete_own on public.blocks;
 create policy blocks_delete_own
   on public.blocks
   for delete
@@ -105,6 +110,11 @@ begin
     raise exception 'block_self';
   end if;
 
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtext('wipe-block-' || new.blocker_id::text)
+  );
+
+  -- After the lock, a duplicate is a quiet no-op and does not use a slot.
   if exists (
     select 1
     from public.blocks
@@ -117,10 +127,6 @@ begin
   if not public.email_confirmed(new.blocker_id) then
     raise exception 'email_unverified';
   end if;
-
-  perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtext('wipe-block-' || new.blocker_id::text)
-  );
 
   select * into rules from public.product_rules();
 
@@ -156,6 +162,7 @@ $$;
 
 revoke all on function public.blocks_before_insert() from public, anon, authenticated;
 
+drop trigger if exists blocks_before_insert on public.blocks;
 create trigger blocks_before_insert
   before insert on public.blocks
   for each row execute function public.blocks_before_insert();
@@ -335,3 +342,5 @@ end;
 $$;
 
 revoke all on function public.apply_vote() from public, anon, authenticated;
+
+commit;
