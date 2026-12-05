@@ -1,5 +1,11 @@
+// @ts-nocheck
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { PRODUCT_CONFIG } from './product-config';
 import {
+  accountDeletionReady,
+  capabilityFromHttp,
   deletionOnSignIn,
   isMissingRpc,
   purgeIsEnabled,
@@ -34,5 +40,59 @@ describe('account deletion', () => {
       display_name: 'Dolev',
     });
     expect(Object.keys(data).join(' ')).not.toMatch(/birth|dob|date/i);
+  });
+
+  test('401, 404, and any non-success mean deletion is not available', async () => {
+    const listed = { paths: { '/rpc/request_account_deletion': {} } };
+    expect(capabilityFromHttp(401, listed, 'request_account_deletion')).toBe(false);
+    expect(capabilityFromHttp(403, listed, 'request_account_deletion')).toBe(false);
+    expect(capabilityFromHttp(404, listed, 'request_account_deletion')).toBe(false);
+    expect(capabilityFromHttp(500, listed, 'request_account_deletion')).toBe(false);
+    expect(capabilityFromHttp(200, null, 'request_account_deletion')).toBe(false);
+    expect(capabilityFromHttp(200, 'nope', 'request_account_deletion')).toBe(false);
+    expect(capabilityFromHttp(200, { paths: {} }, 'request_account_deletion')).toBe(false);
+    expect(capabilityFromHttp(200, listed, 'request_account_deletion')).toBe(true);
+
+    const previousUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+    const previousKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+    process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = 'anon';
+    const previousFetch = global.fetch;
+    global.fetch = jest.fn(async () => ({
+      status: 401,
+      json: async () => listed,
+    })) as unknown as typeof fetch;
+    await expect(accountDeletionReady()).resolves.toBe(false);
+    global.fetch = jest.fn(async () => ({
+      status: 404,
+      json: async () => {
+        throw new Error('not json');
+      },
+    })) as unknown as typeof fetch;
+    await expect(accountDeletionReady()).resolves.toBe(false);
+    global.fetch = jest.fn(async () => {
+      throw new Error('network');
+    }) as unknown as typeof fetch;
+    await expect(accountDeletionReady()).resolves.toBe(false);
+    global.fetch = previousFetch;
+    if (previousUrl === undefined) delete process.env.EXPO_PUBLIC_SUPABASE_URL;
+    else process.env.EXPO_PUBLIC_SUPABASE_URL = previousUrl;
+    if (previousKey === undefined) delete process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+    else process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = previousKey;
+  });
+
+  test('the delete-account row is hidden and the route redirects home', () => {
+    expect(PRODUCT_CONFIG.accountDeletionEnabled).toBe(false);
+    const root = join(__dirname, '../..');
+    const screen = readFileSync(join(root, 'src/app/delete-account.tsx'), 'utf8');
+    const settings = readFileSync(join(root, 'src/app/(app)/(tabs)/settings/index.tsx'), 'utf8');
+    expect(screen).toContain('if (!PRODUCT_CONFIG.accountDeletionEnabled) return <Redirect');
+    const linkAt = settings.indexOf('testID="open-delete-account"');
+    const flagAt = settings.lastIndexOf('PRODUCT_CONFIG.accountDeletionEnabled', linkAt);
+    expect(flagAt).toBeGreaterThan(-1);
+    expect(settings.slice(flagAt, linkAt)).toContain('?');
+    expect(settings.indexOf("t('settings.blocked')")).toBeGreaterThan(
+      settings.indexOf('PRODUCT_CONFIG.placeholderSettingsEnabled'),
+    );
   });
 });

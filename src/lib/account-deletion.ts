@@ -26,20 +26,32 @@ export function rpcListed(spec: { paths?: Record<string, unknown> }, name: strin
   return Object.keys(spec.paths ?? {}).some((path) => path.includes(`/rpc/${name}`));
 }
 
-/** Looks at the live API schema. A failed lookup does not pretend the feature is off. */
+/**
+ * A capability probe is available only on an explicit 2xx with the expected payload.
+ * 401, 403, 404, 5xx, a network error, a timeout, and malformed JSON are not available.
+ */
+export function capabilityFromHttp(status: number, body: unknown, rpcName: string): boolean {
+  if (!Number.isInteger(status) || status < 200 || status >= 300) return false;
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) return false;
+  const paths = (body as { paths?: unknown }).paths;
+  if (paths === null || typeof paths !== 'object' || Array.isArray(paths)) return false;
+  return rpcListed({ paths: paths as Record<string, unknown> }, rpcName);
+}
+
+/** Looks at the live API schema. Anything other than an explicit success is not available. */
 export async function accountDeletionReady(): Promise<boolean> {
+  if (!PRODUCT_CONFIG.accountDeletionEnabled) return false;
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim();
-  if (!url || !key) return true;
+  if (!url || !key) return false;
   try {
     const response = await fetch(`${url.replace(/\/$/, '')}/rest/v1/`, {
       headers: { apikey: key, Authorization: `Bearer ${key}` },
     });
-    if (!response.ok) return true;
-    const spec = (await response.json()) as { paths?: Record<string, unknown> };
-    return rpcListed(spec, 'request_account_deletion');
+    const body = await response.json().catch(() => null);
+    return capabilityFromHttp(response.status, body, 'request_account_deletion');
   } catch {
-    return true;
+    return false;
   }
 }
 

@@ -56,6 +56,7 @@ describe('owner card', () => {
     expect(text).toContain('Your photo is on its way to Silver');
     expect(text).not.toContain('on its way to Gold');
     expect(text).toContain('Only you can see this');
+    expect(text).not.toContain('Following');
     expect(tree!.root.findByProps({ testID: 'owner-thumb' })).toBeTruthy();
     expect(tree!.root.findByProps({ testID: 'owner-timer' })).toBeTruthy();
     expect(tree!.root.findByProps({ testID: 'owner-progress' })).toBeTruthy();

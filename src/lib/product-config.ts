@@ -50,6 +50,12 @@ export const PRODUCT_CONFIG = {
   reportMinAccountAgeHours: 24,
   // Off until the v7.1 migrations are applied and a real deletion page URL exists.
   privacyPageEnabled: false,
+  // Off until the account-deletion migration is applied and QA'd. The row and the route stay hidden.
+  accountDeletionEnabled: false,
+  // Blocked users, reports, rules, terms, and help have no screens yet.
+  placeholderSettingsEnabled: false,
+  // The Following feed is not built. The chip stays hidden until it is.
+  followingTabEnabled: false,
   // No push delivery is built. The privacy page hides the push lines while this is false.
   pushNotificationsEnabled: false,
 } as const;

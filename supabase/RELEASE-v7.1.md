@@ -49,7 +49,9 @@ What happens to people who already have an account:
 
 Cloudflare Turnstile is the free captcha. It is off unless `EXPO_PUBLIC_TURNSTILE_SITE_KEY` is set. With no key, sign-up and sign-in work exactly as they do now.
 
-The site key is public. The secret is not in the repo. After QA GO, put the secret in Supabase Auth → Bot and Abuse Protection → Captcha (Turnstile). The app sends the token on sign-up, sign-in, and password reset only when the site key exists, and Supabase checks it. Turn the secret on only in a build that already has the site key, or password reset fails. That check is included with Auth. It is not a paid Turnstile plan and not a paid Supabase add-on.
+The site key is public. The secret is not in the repo. The app sends the token on sign-up, sign-in, and password reset only when the site key exists, and Supabase checks it. That check is included with Auth. It is not a paid Turnstile plan and not a paid Supabase add-on.
+
+Do not enable captcha (Turnstile) in the Supabase dashboard before `EXPO_PUBLIC_TURNSTILE_SITE_KEY` is set in the build and that build is deployed. If the dashboard secret is on and the live build has no site key, sign-up, sign-in, and password reset fail.
 
 Leaked-password protection was not turned on. Supabase marks it as a feature that may require a paid plan, and this round does not change any hosted Auth setting.
 
@@ -111,6 +113,8 @@ Expect `200`, `content-type` containing `text/html` (the SPA fallback), and the 
 ## Privacy page
 
 This deploy is frontend only. `PRODUCT_CONFIG.privacyPageEnabled` is false, `/privacy` redirects home, and Settings does not show the privacy link. The beta text describes account deletion, reports, and email verification, and those are not on the server until the v7.1 migrations are applied. The content files stay as they are. The only placeholder that may remain is the contact email. A website deletion URL placeholder is not a substitute for a real page.
+
+`PRODUCT_CONFIG.accountDeletionEnabled` is false. Settings does not show Delete account, and `/delete-account` redirects home. The availability check treats 401, 403, 404, 5xx, a network error, a timeout, and malformed JSON as not available. Turn `accountDeletionEnabled` on only after the v7.1 migrations are applied and QA has passed that flow.
 
 Turn `privacyPageEnabled` on only after both of these are true:
 

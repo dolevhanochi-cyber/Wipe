@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { feedSep } from '@/constants/feed-sep';
 import { colors, font } from '@/constants/theme';
 import { photoUrl, type FeedPhoto } from '@/lib/feed';
+import { PRODUCT_CONFIG } from '@/lib/product-config';
 import {
   deletionDeadline,
   formatRemaining,
@@ -178,7 +179,9 @@ export function HomeHeader({
         </View>
       ) : null}
       <View style={styles.tabs}>
-        {(['public', 'following', 'theme'] as const).map((item) => (
+        {(['public', 'following', 'theme'] as const)
+          .filter((item) => item !== 'following' || PRODUCT_CONFIG.followingTabEnabled)
+          .map((item) => (
           <Pressable
             key={item}
             accessibilityRole="button"

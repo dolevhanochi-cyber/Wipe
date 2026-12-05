@@ -1,5 +1,5 @@
 import type { Href } from 'expo-router';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
@@ -14,8 +14,14 @@ import {
   isMissingRpc,
   requestAccountDeletion,
 } from '@/lib/account-deletion';
+import { PRODUCT_CONFIG } from '@/lib/product-config';
 
 export default function DeleteAccountScreen() {
+  if (!PRODUCT_CONFIG.accountDeletionEnabled) return <Redirect href={'/' as Href} />;
+  return <DeleteAccountBody />;
+}
+
+function DeleteAccountBody() {
   const { t } = useTranslation();
   const { isAuthed, signOut, profile } = useAuth();
   const [ready, setReady] = useState<boolean | null>(null);
@@ -32,7 +38,7 @@ export default function DeleteAccountScreen() {
         if (active) setReady(next);
       })
       .catch(() => {
-        if (active) setReady(true);
+        if (active) setReady(false);
       });
     return () => {
       active = false;

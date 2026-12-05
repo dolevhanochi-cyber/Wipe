@@ -50,6 +50,9 @@ describe('product config', () => {
     expect(PRODUCT_CONFIG.reportDailyQuota).toBe(10);
     expect(PRODUCT_CONFIG.reportMinAccountAgeHours).toBe(24);
     expect(PRODUCT_CONFIG.privacyPageEnabled).toBe(false);
+    expect(PRODUCT_CONFIG.accountDeletionEnabled).toBe(false);
+    expect(PRODUCT_CONFIG.placeholderSettingsEnabled).toBe(false);
+    expect(PRODUCT_CONFIG.followingTabEnabled).toBe(false);
     expect(PRODUCT_CONFIG.pushNotificationsEnabled).toBe(false);
   });
 });

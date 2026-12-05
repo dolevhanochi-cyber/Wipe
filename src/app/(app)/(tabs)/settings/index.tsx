@@ -138,36 +138,61 @@ export default function SettingsScreen() {
         />
       </FloatingSurface>
 
-      <SectionLabel title={t('settings.group_safety')} />
-      <FloatingSurface>
-        <SettingsRow label={t('settings.blocked')} locale={locale} family={family} strong={strong} />
-        <SettingsRow label={t('settings.my_reports')} locale={locale} family={family} strong={strong} />
-        <SettingsRow
-          label={t('settings.rules')}
-          locale={locale}
-          family={family}
-          strong={strong}
-          last
-        />
-      </FloatingSurface>
+      {PRODUCT_CONFIG.placeholderSettingsEnabled ? (
+        <>
+          <SectionLabel title={t('settings.group_safety')} />
+          <FloatingSurface>
+            <SettingsRow label={t('settings.blocked')} locale={locale} family={family} strong={strong} />
+            <SettingsRow
+              label={t('settings.my_reports')}
+              locale={locale}
+              family={family}
+              strong={strong}
+            />
+            <SettingsRow
+              label={t('settings.rules')}
+              locale={locale}
+              family={family}
+              strong={strong}
+              last
+            />
+          </FloatingSurface>
+        </>
+      ) : null}
 
-      <View testID="settings-part-2">
-        <SectionLabel title={t('settings.group_info')} />
-      </View>
-      <FloatingSurface>
-        {PRODUCT_CONFIG.privacyPageEnabled ? (
-          <SettingsRow
-            label={t('settings.privacy')}
-            locale={locale}
-            family={family}
-            strong={strong}
-            testID="open-privacy"
-            onPress={() => router.push('/privacy' as Href)}
-          />
-        ) : null}
-        <SettingsRow label={t('settings.terms')} locale={locale} family={family} strong={strong} />
-        <SettingsRow label={t('settings.help')} locale={locale} family={family} strong={strong} last />
-      </FloatingSurface>
+      {PRODUCT_CONFIG.privacyPageEnabled || PRODUCT_CONFIG.placeholderSettingsEnabled ? (
+        <>
+          <View testID="settings-part-2">
+            <SectionLabel title={t('settings.group_info')} />
+          </View>
+          <FloatingSurface>
+            {PRODUCT_CONFIG.privacyPageEnabled ? (
+              <SettingsRow
+                label={t('settings.privacy')}
+                locale={locale}
+                family={family}
+                strong={strong}
+                testID="open-privacy"
+                onPress={() => router.push('/privacy' as Href)}
+              />
+            ) : null}
+            {PRODUCT_CONFIG.placeholderSettingsEnabled ? (
+              <>
+                <SettingsRow label={t('settings.terms')} locale={locale} family={family} strong={strong} />
+                <SettingsRow
+                  label={t('settings.help')}
+                  locale={locale}
+                  family={family}
+                  strong={strong}
+                  last
+                />
+              </>
+            ) : null}
+          </FloatingSurface>
+        </>
+      ) : (
+        <View testID="settings-part-2" />
+      )}
 
       <SectionLabel title={t('settings.group_this_account')} />
       <FloatingSurface>
@@ -182,22 +207,26 @@ export default function SettingsScreen() {
         />
       </FloatingSurface>
 
-      <FloatingSurface>
-        <SettingsRow
-          label={t('settings.delete_account')}
-          sub={t('settings.delete_account_sub')}
-          danger
-          locale={locale}
-          family={family}
-          strong={strong}
-          last
-          testID="open-delete-account"
-          onPress={() => router.push('/delete-account' as Href)}
-        />
-      </FloatingSurface>
-      <Text style={[styles.note, { fontFamily: family }]} testID="settings-delete-note">
-        {t('settings.delete_account_note')}
-      </Text>
+      {PRODUCT_CONFIG.accountDeletionEnabled ? (
+        <>
+          <FloatingSurface>
+            <SettingsRow
+              label={t('settings.delete_account')}
+              sub={t('settings.delete_account_sub')}
+              danger
+              locale={locale}
+              family={family}
+              strong={strong}
+              last
+              testID="open-delete-account"
+              onPress={() => router.push('/delete-account' as Href)}
+            />
+          </FloatingSurface>
+          <Text style={[styles.note, { fontFamily: family }]} testID="settings-delete-note">
+            {t('settings.delete_account_note')}
+          </Text>
+        </>
+      ) : null}
       <Text style={[styles.version, { fontFamily: family }]} testID="settings-version">
         {t('settings.version')}
       </Text>
