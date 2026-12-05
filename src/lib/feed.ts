@@ -209,6 +209,16 @@ export async function uploadPhoto(input: {
     });
   if (uploadError) throw new Error(t('err.photo_upload'));
 
+  if (PRODUCT_CONFIG.exifServerStripRequired) {
+    try {
+      await stripStoredExif('photos', path);
+    } catch (error) {
+      await supabase.storage.from('photos').remove([path]);
+      if (error instanceof Error && error.message) throw error;
+      throw new Error(t('err.exif_strip'));
+    }
+  }
+
   const { error: insertError } = await supabase.from('photos').insert({
     owner_id: input.userId,
     storage_path: path,
@@ -222,7 +232,7 @@ export async function uploadPhoto(input: {
     if (text.includes('caption_too_long')) throw new Error(t('err.caption_long'));
     throw new Error(t('err.photo_save'));
   }
-  await stripStoredExif('photos', path);
+  if (!PRODUCT_CONFIG.exifServerStripRequired) await stripStoredExif('photos', path);
 }
 
 export function photoUrl(path: string): string | null {

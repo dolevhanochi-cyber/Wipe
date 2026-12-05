@@ -534,6 +534,7 @@
     "upload_live_limit": "You can have 3 live photos. A hidden photo still counts.",
     "photo_prepare": "We couldn't prepare the photo. Try another one.",
     "photo_upload": "We couldn't upload the photo. Try again.",
+    "exif_strip": "We couldn't remove the location data, so the photo was not saved.",
     "photo_save": "We couldn't save the photo. Try again.",
     "private_counts": "We couldn't load this photo's details. Try again.",
     "photo_hidden": "Your photo was hidden for review.",

@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 
 import { t } from '@/i18n';
 import { preparePhotoJpeg, PhotoPrepareError } from '@/lib/prepare-photo';
+import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { stripStoredExif } from '@/lib/strip-stored';
 import { STAGE_CONFIG } from '@/lib/stage-config';
 import { mapAuthError } from '@/lib/auth-errors';
@@ -169,12 +170,28 @@ export async function uploadAvatar(
     }
     // One object per user. The profile stores the path, not an arbitrary URL.
     const path = `${userId}/avatar`;
+    if (PRODUCT_CONFIG.exifServerStripRequired) {
+      const pending = `${userId}/avatar-pending`;
+      const { error: pendingError } = await supabase.storage.from('avatars').upload(pending, prepared.bytes, {
+        contentType: 'image/jpeg',
+        upsert: true,
+      });
+      if (pendingError) return { ok: false, message: mapAuthError(pendingError) };
+      try {
+        await stripStoredExif('avatars', pending);
+      } catch (error) {
+        await supabase.storage.from('avatars').remove([pending]);
+        if (error instanceof PhotoPrepareError) return { ok: false, message: error.message };
+        return { ok: false, message: t('err.exif_strip') };
+      }
+      await supabase.storage.from('avatars').remove([pending]);
+    }
     const { error: uploadError } = await supabase.storage.from('avatars').upload(path, prepared.bytes, {
       contentType: 'image/jpeg',
       upsert: true,
     });
     if (uploadError) return { ok: false, message: mapAuthError(uploadError) };
-    await stripStoredExif('avatars', path);
+    if (!PRODUCT_CONFIG.exifServerStripRequired) await stripStoredExif('avatars', path);
     await supabase.storage
       .from('avatars')
       .remove([

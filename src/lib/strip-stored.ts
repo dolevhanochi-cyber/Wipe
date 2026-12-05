@@ -1,12 +1,35 @@
+import { t } from '@/i18n';
+import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { getSupabase } from '@/lib/supabase';
 
-/** Ask the free edge function to strip the stored object again. A missing function does not fail the upload. */
+export class StripStoredError extends Error {
+  constructor() {
+    super(t('err.exif_strip'));
+    this.name = 'StripStoredError';
+  }
+}
+
+/**
+ * Asks the free edge function to strip the stored object again.
+ * While exifServerStripRequired is false, a missing function does not fail the upload.
+ * When the flag is on, any failure throws and the caller removes the object it just stored.
+ */
 export async function stripStoredExif(bucket: 'photos' | 'avatars', path: string): Promise<void> {
+  const required = PRODUCT_CONFIG.exifServerStripRequired === true;
   const supabase = getSupabase();
-  if (!supabase) return;
+  if (!supabase) {
+    if (required) throw new StripStoredError();
+    return;
+  }
   try {
-    await supabase.functions.invoke('strip-photo-exif', { body: { bucket, path } });
-  } catch {
-    // The bytes were already stripped on the device.
+    const { error } = await supabase.functions.invoke('strip-photo-exif', {
+      body: { bucket, path },
+    });
+    if (error) throw error;
+  } catch (error) {
+    if (required) {
+      if (error instanceof StripStoredError) throw error;
+      throw new StripStoredError();
+    }
   }
 }

@@ -2,8 +2,12 @@
 // Free Supabase Edge Function. Re-strips EXIF and XMP from a JPEG the caller owns.
 // SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are injected
 // by Supabase when the function is deployed. Do not put them in the repo.
-// Deploy is on the free tier. If the function is not deployed, the app still works:
-// the client already stripped the file before upload.
+// Deploy is on the free tier and is not part of this round:
+//   supabase functions deploy strip-photo-exif --project-ref zzrmqcyciiucdwgyehfn
+// Supabase injects SUPABASE_URL, SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY.
+// Do not copy those into the repo. Leave exifServerStripRequired false until a
+// call to this function returns 200. If the function is not deployed, the app
+// still works: the client already stripped the file before upload.
 
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 

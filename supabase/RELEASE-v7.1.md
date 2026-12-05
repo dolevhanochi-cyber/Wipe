@@ -73,7 +73,15 @@ Chosen values, both in `PRODUCT_CONFIG` and in `product_config`:
 
 Avatar upload uses the same `preparePhotoJpeg` path as a feed photo, so EXIF and GPS are removed before the bytes are stored. The profile stores `{user id}/avatar`, not an arbitrary URL. A new check rejects any other value. It is `NOT VALID`, so existing rows are not scanned and no file is rewritten or deleted.
 
-After a successful upload the app asks the free Edge Function `strip-photo-exif` to strip the stored object again. The function is in `supabase/functions/strip-photo-exif`. Its service-role key is injected by Supabase at deploy time and is not in the repo. If the function is not deployed, the upload still succeeds because the device already stripped the file. Deploying it is on the free tier.
+After a successful upload the app asks the free Edge Function `strip-photo-exif` to strip the stored object again. The function is in `supabase/functions/strip-photo-exif`. Its service-role key is injected by Supabase at deploy time and is not in the repo. `exifServerStripRequired` is false, so a missing function does not fail the upload: the device already stripped the file.
+
+Deploy, only when Dolev asks, from a machine logged into the Supabase CLI for project `zzrmqcyciiucdwgyehfn`:
+
+```
+supabase functions deploy strip-photo-exif --project-ref zzrmqcyciiucdwgyehfn
+```
+
+Supabase injects `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`. Do not put those in the repo or the dashboard by hand. The function is on the free tier. It is not deployed in this round. Turn `exifServerStripRequired` on only after a call to the function returns 200. While that flag is true, a failed strip removes the object that was just uploaded and the upload fails in the open. It does not delete any older file.
 
 Direct links to a hidden or deleted photo still work while the buckets are public. This round does not delete or move any stored file. Proposed follow-up, after QA, with no deletes in the migration itself:
 
