@@ -1,4 +1,15 @@
-import { TABBAR, tabBadgeLabel, tabBarBottom, tabBarChrome, tabBarFlow, TAB_ORDER } from './tabbar';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import {
+  TABBAR,
+  tabBadgeLabel,
+  tabBarBottom,
+  tabBarChrome,
+  tabBarFlow,
+  tabScrollPadding,
+  TAB_ORDER,
+} from './tabbar';
 
 describe('floating tab bar', () => {
   test('uses the decision 61 capsule, not the old 86 or 67 bar', () => {
@@ -18,6 +29,19 @@ describe('floating tab bar', () => {
   });
 
   test('bottom is 20 on a notched iPhone and 12 without a home indicator', () => {
+    expect(tabScrollPadding(34)).toBe(134);
+    expect(tabScrollPadding(0)).toBe(100);
+    const tabs = join(__dirname, '../app/(app)/(tabs)');
+    for (const name of [
+      'upload.tsx',
+      'index.tsx',
+      'stars.tsx',
+      'notifications.tsx',
+      'profile.tsx',
+      'settings/index.tsx',
+    ]) {
+      expect(readFileSync(join(tabs, name), 'utf8')).toContain('tabScrollPadding');
+    }
     expect(tabBarBottom(34)).toBe(20);
     expect(tabBarBottom(0)).toBe(12);
     expect(tabBarBottom(8)).toBe(12);

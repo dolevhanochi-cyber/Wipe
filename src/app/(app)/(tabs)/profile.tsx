@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { useLocale } from '@/components/i18n/LocaleProvider';
@@ -11,6 +12,7 @@ import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
 import { Button } from '@/components/ui/Button';
 import { feedSep } from '@/constants/feed-sep';
+import { tabScrollPadding } from '@/constants/tabbar';
 import { colors, font } from '@/constants/theme';
 import { adminBadgeLabel } from '@/lib/admin';
 import { avatarSource } from '@/lib/avatar-url';
@@ -33,6 +35,7 @@ export default function ProfileScreen() {
   const [galleryLoaded, setGalleryLoaded] = useState(false);
   const [nowMs] = useState(() => Date.now());
   const [tab, setTab] = useState<ProfileTab>('gallery');
+  const insets = useSafeAreaInsets();
   const family = locale === 'en' ? font.english : font.regular;
   const strong = locale === 'en' ? font.englishBold : font.bold;
   const owner = photoDetailVisibility(userId ?? (preview ? 'preview' : null), userId ?? (preview ? 'preview' : ''));
@@ -66,7 +69,11 @@ export default function ProfileScreen() {
   useEffect(() => subscribePhotoRefresh(() => void reloadGallery()), [reloadGallery]);
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} testID="profile-screen">
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}
+      testID="profile-screen"
+    >
       <FloatingSurface testID="profile-identity">
         <View style={styles.identity}>
           <View style={styles.avatarRing}>
@@ -385,7 +392,6 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingTop: 8,
-    paddingBottom: 100,
     gap: feedSep.grouped.gap,
   },
   identity: {

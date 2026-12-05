@@ -1,11 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
 import { feedSep } from '@/constants/feed-sep';
+import { tabScrollPadding } from '@/constants/tabbar';
 import { colors, font } from '@/constants/theme';
 
 type Accent = 'gold' | 'danger';
@@ -32,11 +34,12 @@ export default function NotificationsScreen() {
   const photo = t('stars.photo_of_week');
   const tr = (key: string, options?: Record<string, unknown>) => String(t(key, options as never));
   const groups = preview ? previewGroups(tr, name, photo) : [];
+  const insets = useSafeAreaInsets();
 
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}
       testID="notif-screen"
     >
       {groups.length === 0 ? (
@@ -165,7 +168,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    paddingBottom: 100,
     gap: feedSep.grouped.gap,
   },
   group: {

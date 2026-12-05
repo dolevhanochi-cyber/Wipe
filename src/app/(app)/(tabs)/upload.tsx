@@ -3,10 +3,12 @@ import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
+import { tabScrollPadding } from '@/constants/tabbar';
 import { colors, font, rtlText } from '@/constants/theme';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { STAGE_CONFIG } from '@/lib/stage-config';
@@ -22,6 +24,7 @@ export default function UploadScreen() {
   const [success, setSuccess] = useState(false);
   const [uploading, setUploading] = useState(false);
   const configured = getSupabaseConfigStatus() === 'ready';
+  const insets = useSafeAreaInsets();
 
   async function pick(source: 'library' | 'camera') {
     setError(null);
@@ -68,7 +71,10 @@ export default function UploadScreen() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}
+    >
       <Text testID="upload-screen" style={styles.title}>
         {t('upload.title')}
       </Text>

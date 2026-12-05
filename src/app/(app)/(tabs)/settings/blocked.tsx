@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
+import { TABBAR } from '@/constants/tabbar';
 import { colors, font, rtlText } from '@/constants/theme';
 import { blockErrorMessage, loadBlockList, unblockUser, type BlockedPerson } from '@/lib/blocks';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
@@ -48,7 +49,7 @@ export default function BlockedUsersScreen() {
 
   return (
     <Screen>
-      <ScrollView>
+      <ScrollView contentContainerStyle={styles.list}>
         <Text style={styles.title}>{t('blocked.title')}</Text>
         {note ? (
           <Text style={styles.body} testID="unblock-toast">
@@ -141,6 +142,9 @@ export default function BlockedUsersScreen() {
 }
 
 const styles = StyleSheet.create({
+  list: {
+    paddingBottom: TABBAR.listPaddingBottom,
+  },
   title: {
     ...rtlText,
     fontFamily: font.heading,

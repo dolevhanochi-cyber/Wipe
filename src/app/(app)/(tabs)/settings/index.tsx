@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import type { Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -9,6 +10,7 @@ import { useLocale } from '@/components/i18n/LocaleProvider';
 import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
 import { feedSep } from '@/constants/feed-sep';
+import { tabScrollPadding } from '@/constants/tabbar';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { privacyPageCanShow } from '@/lib/privacy-text';
 import { colors, font } from '@/constants/theme';
@@ -25,11 +27,12 @@ export default function SettingsScreen() {
   const heading = locale === 'en' ? font.englishBold : font.heading;
   const username = profile?.username ?? (preview ? t('err.preview_name') : '');
   const verified = Boolean(session?.user.email);
+  const insets = useSafeAreaInsets();
 
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}
       testID="settings-screen"
     >
       <View style={styles.header}>
@@ -329,7 +332,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    paddingBottom: 100,
     gap: feedSep.grouped.gap,
   },
   header: {

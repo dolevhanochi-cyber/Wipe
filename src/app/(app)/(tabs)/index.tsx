@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/auth/AuthProvider';
 import { preloadOverlayRolls } from '@/components/feed/OverlayRoll';
 import { HomeHeader, type HomeTab } from '@/components/home/HomeHeader';
@@ -26,7 +27,7 @@ import { castVote, clearVote, loadFeed, type FeedPhoto } from '@/lib/feed';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { feedCardAcceptsVote } from '@/lib/feed-visibility';
 import { subscribePhotoRefresh } from '@/lib/photo-refresh';
-import { TABBAR } from '@/constants/tabbar';
+import { TABBAR, tabScrollPadding } from '@/constants/tabbar';
 import { photoDetailVisibility } from '@/lib/photo-rules';
 import type { VoteValue } from '@/lib/votes';
 
@@ -47,7 +48,7 @@ export default function HomeScreen() {
   const [reportBusy, setReportBusy] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const [reportSent, setReportSent] = useState(false);
-  const tabBarHeight = TABBAR.listPaddingBottom;
+  const insets = useSafeAreaInsets();
   const configured = getSupabaseConfigStatus() === 'ready';
   const visiblePhotos = userId ? photos : [];
 
@@ -138,7 +139,7 @@ export default function HomeScreen() {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight }]}
+      contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
     >
       {!configured ? (

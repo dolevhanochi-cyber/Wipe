@@ -38,6 +38,11 @@ export const TABBAR = {
   undoToastBottom: 96,
 } as const;
 
+/** Scroll clearance for the floating bar: about 100px, plus the safe-area inset. */
+export function tabScrollPadding(safeAreaBottom: number): number {
+  return TABBAR.listPaddingBottom + Math.max(0, safeAreaBottom);
+}
+
 /** bottom = max(safe-area-inset-bottom - 14, 12). A 34px home indicator lands at 20. */
 export function tabBarBottom(safeAreaBottom: number): number {
   return Math.max(safeAreaBottom - 14, 12);
