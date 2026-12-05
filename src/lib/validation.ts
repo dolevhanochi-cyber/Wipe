@@ -1,4 +1,5 @@
 import { t } from '@/i18n';
+import { isCommonPassword } from '@/lib/common-passwords';
 import { PRODUCT_CONFIG, usernameIsReserved, usernameMatchesPattern } from '@/lib/product-config';
 
 export const USERNAME_MIN = PRODUCT_CONFIG.usernameMinLength;
@@ -88,7 +89,9 @@ export function validateEmail(value: string): string | null {
 
 export function validatePassword(value: string): string | null {
   if (!value) return t('err.password_required');
-  if (value.length < 8) return t('err.password_short');
+  if (value.length < PRODUCT_CONFIG.passwordMinLength) return t('err.password_short');
+  if (!/[A-Za-z]/.test(value) || !/[0-9]/.test(value)) return t('err.password_mix');
+  if (isCommonPassword(value)) return t('err.password_common');
   return null;
 }
 

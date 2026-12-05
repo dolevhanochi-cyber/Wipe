@@ -55,7 +55,9 @@ The site key is public. The secret is not in the repo. The app sends the token o
 
 Do not enable captcha (Turnstile) in the Supabase dashboard before `EXPO_PUBLIC_TURNSTILE_SITE_KEY` is set in the build and that build is deployed. If the dashboard secret is on and the live build has no site key, sign-up, sign-in, and password reset fail.
 
-Leaked-password protection was not turned on. Supabase marks it as a feature that may require a paid plan, and this round does not change any hosted Auth setting.
+Leaked-password protection stays off. Supabase documents it as a Pro plan feature, and this repo does not turn it on.
+
+The free password rule is enforced in the app: at least 10 characters, at least one letter and one digit, and a small bundled list of common passwords. In the Supabase dashboard, on the free plan, set Authentication → Providers → Email → minimum password length to 10. If that screen offers a free letters-and-digits requirement, turn it on. Do not enable leaked-password protection. This note does not change the hosted project by itself.
 
 ## Reports
 

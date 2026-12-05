@@ -34,6 +34,7 @@ export const PRODUCT_CONFIG = {
   wowPushMaxPerDay: 3,
   minAge: 16,
   storeBirthDate: false,
+  passwordMinLength: 10,
   emailVerificationRequired: true,
   emailUnverifiedCannotVoteOrUpload: true,
   accountDeleteGraceDays: 30,

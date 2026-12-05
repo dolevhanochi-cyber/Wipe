@@ -55,13 +55,15 @@ describe('email and password', () => {
     expect(validateEmail(' person@example.com ')).toBeNull();
   });
 
-  test('requires eight characters and a matching confirmation', () => {
+  test('requires ten characters, a letter and a digit, and rejects a common password', () => {
     expect(validatePassword('')).toBe('יש להזין סיסמה');
-    expect(validatePassword('short')).toBe('הסיסמה חייבת להכיל לפחות 8 תווים');
-    expect(validatePassword('long-enough')).toBeNull();
-    expect(validatePasswordConfirm('long-enough', '')).toBe('יש לאמת את הסיסמה');
-    expect(validatePasswordConfirm('long-enough', 'other-one')).toBe('הסיסמאות אינן תואמות');
-    expect(validatePasswordConfirm('long-enough', 'long-enough')).toBeNull();
+    expect(validatePassword('short')).toBe('הסיסמה חייבת להכיל לפחות 10 תווים');
+    expect(validatePassword('long-enough')).toBe('הסיסמה צריכה לכלול אות ומספר');
+    expect(validatePassword('password123')).toBe('הסיסמה הזאת נפוצה מדי');
+    expect(validatePassword('long-enough1')).toBeNull();
+    expect(validatePasswordConfirm('long-enough1', '')).toBe('יש לאמת את הסיסמה');
+    expect(validatePasswordConfirm('long-enough1', 'other-one')).toBe('הסיסמאות אינן תואמות');
+    expect(validatePasswordConfirm('long-enough1', 'long-enough1')).toBeNull();
   });
 
   test('collects every sign-up field and only requires a password on login', () => {
@@ -83,8 +85,8 @@ describe('email and password', () => {
         validateSignUp({
           username: 'dolev',
           email: 'dolev@example.com',
-          password: 'long-enough',
-          confirmPassword: 'long-enough',
+          password: 'long-enough1',
+          confirmPassword: 'long-enough1',
           ageConfirmed: true,
         }),
       ),
@@ -93,8 +95,8 @@ describe('email and password', () => {
       validateSignUp({
         username: 'dolev',
         email: 'dolev@example.com',
-        password: 'long-enough',
-        confirmPassword: 'long-enough',
+        password: 'long-enough1',
+        confirmPassword: 'long-enough1',
         ageConfirmed: false,
       }).age,
     ).toBeTruthy();

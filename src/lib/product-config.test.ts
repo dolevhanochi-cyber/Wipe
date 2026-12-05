@@ -49,6 +49,7 @@ describe('product config', () => {
     expect(PRODUCT_CONFIG.accountPurgeEnabled).toBe(false);
     expect(PRODUCT_CONFIG.reportDailyQuota).toBe(10);
     expect(PRODUCT_CONFIG.reportHourlyQuota).toBe(5);
+    expect(PRODUCT_CONFIG.passwordMinLength).toBe(10);
     expect(PRODUCT_CONFIG.reportMinAccountAgeHours).toBe(24);
     expect(PRODUCT_CONFIG.privacyPageEnabled).toBe(false);
     expect(PRODUCT_CONFIG.accountDeletionEnabled).toBe(false);
