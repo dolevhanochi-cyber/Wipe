@@ -5,6 +5,8 @@ import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { OverlayRoll } from '@/components/feed/OverlayRoll';
+import { useLocale } from '@/components/i18n/LocaleProvider';
+import { feedSep } from '@/constants/feed-sep';
 import { colors, font, rtlText } from '@/constants/theme';
 import type { FeedPhoto } from '@/lib/feed';
 import { photoUrl } from '@/lib/feed';
@@ -38,10 +40,22 @@ type Props = {
   ownerView: boolean;
   onVote: (value: VoteValue) => void;
   onUndo: (previous: VoteValue | null) => void;
+  /** Home feed only. Profile keeps the previous card. */
+  floating?: boolean;
 };
 
-export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onUndo }: Props) {
+export function PhotoCard({
+  photo,
+  viewerId,
+  nowMs,
+  busy,
+  ownerView,
+  onVote,
+  onUndo,
+  floating = false,
+}: Props) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const deadline = deletionDeadline({
     stage: photo.stage,
     expires_at: photo.expires_at,
@@ -182,7 +196,10 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
   const intensity = blockedLeft ? 0 : swipeIntensity(dx, cardWidth);
   const direction = dx === 0 || blockedLeft ? null : dx > 0 ? 'like' : 'down';
   const tilt = blockedLeft ? 0 : swipeTiltDeg(dx, cardWidth, reduced);
-  const activeSize = reduced ? 72 : cardWidth * (0.1 + intensity * 0.22);
+  const rollSize = floating ? feedSep.card.rollSize : 72;
+  const activeSize = reduced ? rollSize : cardWidth * (0.1 + intensity * 0.22);
+  const shownName = photo.demo ? t('demo.badge') : photo.username;
+  const hours = hoursAgo(photo.created_at, nowMs);
 
   return (
     <View
@@ -194,30 +211,57 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
       }}
       style={[
         styles.card,
+        floating && styles.cardFloating,
         !reduced && {
           transform: [{ translateX: displayDx }, { rotateZ: `${tilt}deg` }],
         },
       ]}
     >
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          floating && styles.headerFloating,
+        ]}
+      >
         {photo.avatar_url ? (
           <Image
             alt=""
             accessibilityLabel=""
             source={{ uri: photo.avatar_url }}
-            style={styles.avatar}
+            style={[styles.avatar, floating && styles.avatarFloating]}
           />
         ) : (
-          <View style={styles.avatar}>
-            <Text style={styles.avatarLetter}>
-              {(photo.demo ? t('demo.badge') : photo.username).slice(0, 1)}
-            </Text>
+          <View style={[styles.avatar, floating && styles.avatarFloating]}>
+            <Text style={styles.avatarLetter}>{shownName.slice(0, 1)}</Text>
           </View>
         )}
-        <Text style={styles.username}>{photo.demo ? t('demo.badge') : photo.username}</Text>
+        {floating ? (
+          <View style={styles.who}>
+            <Text
+              style={[styles.displayName, locale === 'en' && styles.englishName]}
+              numberOfLines={1}
+            >
+              {shownName}
+            </Text>
+            <Text style={styles.metaLine} numberOfLines={1}>
+              <Text style={styles.handle}>{`\u2066@${shownName}\u2069`}</Text>
+              {` · ${t('home.when_hours', { n: hours })}`}
+            </Text>
+          </View>
+        ) : (
+          <Text style={styles.username}>{shownName}</Text>
+        )}
+        {floating && remaining ? (
+          <Text style={[styles.timerChip, deadline?.danger && styles.danger]}>{remaining}</Text>
+        ) : null}
+        {floating ? (
+          <Text accessibilityLabel={t('common.more')} style={styles.more}>
+            ···
+          </Text>
+        ) : null}
       </View>
       <View
-        style={styles.photoSlot}
+        style={[styles.photoSlot, floating && styles.photoFloating]}
         onTouchStart={
           voting
             ? (event) => {
@@ -250,7 +294,10 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
           downAllowed={downAllowed && voting}
           reducedMotion={reduced}
         />
-        <View style={styles.badgeOnPhoto} pointerEvents="none">
+        <View
+          style={floating ? styles.badgePhysicalRight : styles.badgeOnPhoto}
+          pointerEvents="none"
+        >
           {photo.demo ? (
             <Text testID="demo-badge" style={styles.demoBadge}>
               {t('demo.badge')}
@@ -275,38 +322,56 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
           </View>
         ) : null}
       </View>
-      {remaining ? (
+      {remaining && !floating ? (
         <Text style={[styles.timer, ownerView && deadline?.danger && styles.danger]}>
           {ownerView && deadline?.danger ? t('time.danger', { t: remaining }) : remaining}
         </Text>
       ) : null}
       {photo.caption ? (
-        <Text style={styles.caption} numberOfLines={2}>
+        <Text style={[styles.caption, floating && styles.captionFloating]} numberOfLines={2}>
+          {floating ? <Text style={styles.captionName}>{shownName} </Text> : null}
           {photo.caption}
         </Text>
       ) : null}
       {ownerView ? null : (
-        <View style={styles.actions}>
+        <View
+          style={[
+            styles.actions,
+            floating && styles.actionsFloating,
+            floating && locale === 'he' && styles.actionsRtl,
+          ]}
+        >
           {downAllowed ? (
-            <RollButton
-              label={t('card.aria_wipe_down')}
-              testID="roll-down"
-              source={downRoll}
-              size={direction === 'down' && intensity > 0 ? Math.max(72, activeSize) : 72}
-              selected={photo.my_vote === 'down'}
-              disabled={busy}
-              onPress={() => commitVote('down')}
-            />
+            <View style={styles.voteSide}>
+              <RollButton
+                label={t('card.aria_wipe_down')}
+                testID="roll-down"
+                source={downRoll}
+                size={
+                  direction === 'down' && intensity > 0 ? Math.max(rollSize, activeSize) : rollSize
+                }
+                selected={photo.my_vote === 'down'}
+                disabled={busy}
+                onPress={() => commitVote('down')}
+              />
+              {floating ? <Text style={styles.downLabel}>{t('common.wipe_down')}</Text> : null}
+            </View>
           ) : (
-            <View style={styles.rollSpacer} />
+            <View style={[styles.rollSpacer, floating && { width: feedSep.card.rollSize }]} />
           )}
+          <View style={styles.actionMiddle} />
           <View style={styles.likeCluster}>
-            <Text style={styles.likeCount}>{photo.likes_count}</Text>
+            <Text style={[styles.likeCount, floating && styles.likeCountFloating]}>
+              {photo.likes_count}
+            </Text>
+            {floating ? <Text style={styles.upLabel}>{t('common.wipe_up')}</Text> : null}
             <RollButton
               label={t('card.aria_wipe_up')}
               testID="roll-up"
               source={upRoll}
-              size={direction === 'like' && intensity > 0 ? Math.max(72, activeSize) : 72}
+              size={
+                direction === 'like' && intensity > 0 ? Math.max(rollSize, activeSize) : rollSize
+              }
               selected={photo.my_vote === 'like'}
               disabled={busy}
               onPress={() => commitVote('like')}
@@ -356,6 +421,12 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
       ) : null}
     </View>
   );
+}
+
+function hoursAgo(createdAt: string, nowMs: number): number {
+  const ms = nowMs - new Date(createdAt).getTime();
+  if (!Number.isFinite(ms) || ms <= 0) return 1;
+  return Math.max(1, Math.round(ms / 3600000));
 }
 
 function StagePill({ stage }: { stage: PhotoStage }) {
@@ -470,6 +541,17 @@ const styles = StyleSheet.create({
     boxShadow: '0 12px 32px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.4)',
     ...noTextSelect,
   },
+  cardFloating: {
+    marginHorizontal: feedSep.card.marginX,
+    marginBottom: feedSep.card.gap,
+    borderRadius: feedSep.card.radius,
+    paddingBottom: feedSep.card.paddingBottom,
+    backgroundColor: feedSep.card.surfaceTop,
+    borderWidth: 1,
+    borderColor: feedSep.card.borderColor,
+    boxShadow: feedSep.card.shadow,
+    experimental_backgroundImage: `linear-gradient(180deg, ${feedSep.card.surfaceTop}, ${feedSep.card.surfaceBottom})`,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -495,6 +577,64 @@ const styles = StyleSheet.create({
     fontFamily: font.bold,
     fontSize: 16,
     color: colors.text,
+  },
+  headerFloating: {
+    height: feedSep.card.headerHeight,
+    paddingHorizontal: feedSep.card.headerPaddingX,
+    paddingVertical: 0,
+    gap: feedSep.card.headerGap,
+  },
+  avatarFloating: {
+    width: feedSep.card.avatarSize,
+    height: feedSep.card.avatarSize,
+    borderRadius: feedSep.card.avatarSize / 2,
+    borderWidth: 1.5,
+    borderColor: feedSep.card.avatarRing,
+  },
+  who: {
+    flex: 1,
+    gap: 2,
+  },
+  displayName: {
+    fontFamily: font.bold,
+    fontSize: feedSep.card.displayNameSize,
+    color: colors.text,
+    textAlign: 'auto',
+  },
+  englishName: {
+    fontFamily: font.englishBold,
+  },
+  metaLine: {
+    fontFamily: font.regular,
+    fontSize: feedSep.card.usernameSize,
+    color: feedSep.card.usernameColor,
+    textAlign: 'auto',
+  },
+  handle: {
+    writingDirection: 'ltr',
+  },
+  timerChip: {
+    fontFamily: font.medium,
+    fontSize: 12,
+    color: colors.muted,
+  },
+  more: {
+    width: feedSep.card.moreWidth,
+    height: feedSep.card.moreHeight,
+    textAlign: 'center',
+    lineHeight: feedSep.card.moreHeight,
+    color: colors.muted,
+    fontSize: 18,
+  },
+  photoFloating: {
+    marginHorizontal: feedSep.card.photoInset,
+    borderRadius: feedSep.card.photoRadius,
+    overflow: 'hidden',
+  },
+  badgePhysicalRight: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
   },
   photoSlot: {
     aspectRatio: 1,
@@ -623,6 +763,42 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 16,
   },
+  actionsFloating: {
+    paddingTop: feedSep.card.actionPaddingTop,
+    paddingHorizontal: feedSep.card.actionPaddingX,
+    paddingBottom: feedSep.card.actionPaddingBottom,
+  },
+  actionsRtl: {
+    flexDirection: 'row-reverse',
+  },
+  voteSide: {
+    direction: 'ltr',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  actionMiddle: {
+    flex: 1,
+  },
+  downLabel: {
+    color: feedSep.card.downColor,
+    fontFamily: font.bold,
+    fontSize: feedSep.card.labelSize,
+  },
+  upLabel: {
+    color: feedSep.card.upColor,
+    fontFamily: font.bold,
+    fontSize: feedSep.card.labelSize,
+  },
+  captionFloating: {
+    paddingTop: feedSep.card.captionPaddingTop,
+    paddingHorizontal: feedSep.card.captionPaddingX,
+    fontSize: feedSep.card.captionSize,
+    lineHeight: feedSep.card.captionSize * feedSep.card.captionLine,
+  },
+  captionName: {
+    fontFamily: font.bold,
+  },
   likeCluster: {
     direction: 'ltr',
     flexDirection: 'row',
@@ -635,6 +811,10 @@ const styles = StyleSheet.create({
     fontFamily: font.bold,
     fontSize: 15,
     color: colors.like,
+  },
+  likeCountFloating: {
+    fontSize: feedSep.card.countSize,
+    fontFamily: font.bold,
   },
   rollSpacer: {
     width: 72,

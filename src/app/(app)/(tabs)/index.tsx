@@ -28,7 +28,7 @@ import type { VoteValue } from '@/lib/votes';
 export default function HomeScreen() {
   const { t } = useTranslation();
   const { session, preview } = useAuth();
-  const userId = session?.user.id ?? null;
+  const userId = session?.user.id ?? (preview ? 'preview' : null);
   const [photos, setPhotos] = useState<FeedPhoto[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -164,6 +164,7 @@ export default function HomeScreen() {
         ? visiblePhotos.map((photo) => (
             <PhotoCard
               key={photo.id}
+              floating
               photo={photo}
               viewerId={userId}
               nowMs={nowMs}

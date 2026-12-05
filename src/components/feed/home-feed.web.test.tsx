@@ -52,7 +52,7 @@ jest.mock('@/lib/feed', () => ({
 import { Image } from 'react-native';
 import { act, create } from 'react-test-renderer';
 
-import HomeScreen from './index';
+import HomeScreen from '@/app/(app)/(tabs)/index';
 
 describe('web feed', () => {
   beforeAll(() => {

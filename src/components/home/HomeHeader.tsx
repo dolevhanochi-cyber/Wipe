@@ -7,6 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { Button } from '@/components/ui/Button';
+import { feedSep } from '@/constants/feed-sep';
 import { colors, font } from '@/constants/theme';
 import { photoUrl, type FeedPhoto } from '@/lib/feed';
 import {
@@ -64,7 +65,10 @@ export function HomeHeader({
   return (
     <View style={styles.wrap}>
       <View style={styles.starsHead}>
-        <Text style={[styles.section, { fontFamily: heading }]}>{t('home.stars_title')}</Text>
+        <View style={styles.sectionTitle}>
+          <View style={styles.sectionMark} />
+          <Text style={[styles.section, { fontFamily: heading }]}>{t('home.stars_title')}</Text>
+        </View>
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push('/stars' as Href)}
@@ -196,7 +200,6 @@ export function HomeHeader({
 
 const styles = StyleSheet.create({
   wrap: {
-    paddingHorizontal: 16,
     paddingTop: 8,
     gap: 10,
   },
@@ -204,10 +207,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingTop: feedSep.sectionHeader.paddingTop,
+    paddingHorizontal: feedSep.sectionHeader.paddingX,
+    paddingBottom: feedSep.sectionHeader.paddingBottom,
+  },
+  sectionTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: feedSep.sectionHeader.markerGap,
+  },
+  sectionMark: {
+    width: feedSep.sectionHeader.markerWidth,
+    height: feedSep.sectionHeader.markerHeight,
+    borderRadius: feedSep.sectionHeader.markerRadius,
+    backgroundColor: feedSep.sectionHeader.markerColor,
   },
   section: {
     fontFamily: font.heading,
-    fontSize: 18,
+    fontSize: feedSep.sectionHeader.titleSize,
     color: colors.text,
   },
   linkHit: {
@@ -224,9 +241,11 @@ const styles = StyleSheet.create({
     fontFamily: font.regular,
     fontSize: 14,
     color: colors.muted,
+    marginHorizontal: 16,
   },
   starRow: {
     gap: 10,
+    paddingHorizontal: 16,
   },
   star: {
     width: 56,
@@ -244,8 +263,12 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   mine: {
-    backgroundColor: colors.card,
-    borderRadius: 20,
+    marginHorizontal: feedSep.card.marginX,
+    backgroundColor: feedSep.card.surfaceTop,
+    borderRadius: feedSep.card.radius,
+    borderWidth: 1,
+    borderColor: feedSep.card.borderColor,
+    boxShadow: feedSep.card.shadow,
     padding: 14,
     gap: 10,
   },
@@ -298,6 +321,7 @@ const styles = StyleSheet.create({
   tabs: {
     flexDirection: 'row',
     gap: 8,
+    paddingHorizontal: 16,
   },
   tab: {
     borderRadius: 999,

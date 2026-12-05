@@ -3,15 +3,17 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useLocale } from '@/components/i18n/LocaleProvider';
 import { Wordmark } from '@/components/logo/Wordmark';
 import { NavIcon } from '@/components/shell/NavIcon';
 import { colors } from '@/constants/theme';
 
 export function TopBar({ showUpload = true }: { showUpload?: boolean }) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
 
   return (
-    <View style={styles.bar} testID="topbar">
+    <View style={[styles.bar, locale === 'he' && styles.barRtl]} testID="topbar">
       <Wordmark width={92} />
       {showUpload ? (
         <Pressable
@@ -32,14 +34,17 @@ export function TopBar({ showUpload = true }: { showUpload?: boolean }) {
 
 const styles = StyleSheet.create({
   bar: {
-    // Physical right in Hebrew and English. Do not follow the page direction.
-    direction: 'ltr',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     height: 56,
     paddingHorizontal: 16,
     backgroundColor: colors.background,
+  },
+  // The page is RTL in Hebrew, which would put the plus on the left.
+  // Reversing the row keeps the wordmark on the left and the plus on the right.
+  barRtl: {
+    flexDirection: 'row-reverse',
   },
   plus: {
     width: 48,
