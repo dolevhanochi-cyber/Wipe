@@ -39,4 +39,27 @@ create policy photos_select_active
 drop function if exists public.owner_is_pending(uuid);
 drop function if exists private.owner_is_pending(uuid);
 
+-- Drop private only when nothing remains in it. RESTRICT would abort this
+-- whole down if a later migration still keeps a function there.
+do $$
+begin
+  if to_regnamespace('private') is not null
+     and not exists (
+       select 1
+       from pg_proc as fn
+       join pg_namespace as ns on ns.oid = fn.pronamespace
+       where ns.nspname = 'private'
+     )
+     and not exists (
+       select 1
+       from pg_class as rel
+       join pg_namespace as ns on ns.oid = rel.relnamespace
+       where ns.nspname = 'private'
+     )
+  then
+    drop schema private restrict;
+  end if;
+end
+$$;
+
 commit;

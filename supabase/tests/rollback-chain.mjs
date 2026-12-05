@@ -100,5 +100,11 @@ if (gone.rows[0].fn) {
   process.exit(1);
 }
 
+const privateSchema = await db.query(`select to_regnamespace('private') as ns`);
+if (privateSchema.rows[0].ns) {
+  console.error('ROLLBACK FAIL private schema still exists');
+  process.exit(1);
+}
+
 console.log('CHAIN OK', files('migrations').length, 'migrations,', rollbacks.length, 'rollbacks');
 await db.close();
