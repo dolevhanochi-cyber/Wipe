@@ -1,11 +1,17 @@
-const SUPABASE = 'https://*.supabase.co';
-const WSS = 'wss://*.supabase.co';
+// This project's Supabase host only. A wildcard would allow any other project.
+const SUPABASE_HOST = 'zzrmqcyciiucdwgyehfn.supabase.co';
+const SUPABASE = `https://${SUPABASE_HOST}`;
+const WSS = `wss://${SUPABASE_HOST}`;
 const TURNSTILE = 'https://challenges.cloudflare.com';
 
+// script-src has no unsafe-inline: locale-boot.js and sw-register.js are files.
+// style-src keeps unsafe-inline because React Native Web injects <style> tags
+// at runtime for layout. Those rules are not known at build time, so a hash
+// or nonce cannot list them. The static reset sheet is still a file.
 export function contentSecurityPolicy() {
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline' ${TURNSTILE}`,
+    `script-src 'self' ${TURNSTILE}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${SUPABASE}`,
     "font-src 'self' data:",
@@ -49,7 +55,7 @@ export default {
   async fetch(request, env) {
     const redirected = redirectHttps(request);
     if (redirected) return applySecurityHeaders(redirected);
-    if (!env.ASSETS) {
+    if (!env.ASSETS || typeof env.ASSETS.fetch !== 'function') {
       return applySecurityHeaders(new Response('Wipe', { status: 200 }));
     }
     const asset = await env.ASSETS.fetch(request);

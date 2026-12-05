@@ -116,15 +116,20 @@ export function signUpUserData(input: { username: string; displayName?: string }
   };
 }
 
-export async function sendPasswordReset(email: string): Promise<{ ok: true } | ActionFailure> {
+export async function sendPasswordReset(
+  email: string,
+  captchaToken?: string | null,
+): Promise<{ ok: true } | ActionFailure> {
   const emailError = validateEmail(email);
   if (emailError) return { ok: false, message: emailError };
+  if (turnstileEnabled() && !captchaToken) return { ok: false, message: captchaMessage };
 
   const supabase = getSupabase();
   if (!supabase) return missingConfig();
 
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
     redirectTo: getAuthRedirect('/reset-password'),
+    ...(captchaToken ? { captchaToken } : {}),
   });
 
   if (error) return { ok: false, message: mapAuthError(error) };

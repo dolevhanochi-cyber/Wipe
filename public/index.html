@@ -18,52 +18,9 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#0B1424" />
-    <style id="expo-reset">
-      html,
-      body {
-        height: 100%;
-        background: #0b1424;
-      }
-      body {
-        overflow: hidden;
-      }
-      #root {
-        display: flex;
-        height: 100%;
-        flex: 1;
-      }
-    </style>
-    <script>
-      (function () {
-        try {
-          var stored = localStorage.getItem('wipe.locale');
-          var lang = stored === 'he' || stored === 'en' ? stored : '';
-          if (!lang) {
-            var code = (navigator.language || '').toLowerCase();
-            lang =
-              code === 'he' ||
-              code === 'iw' ||
-              code.indexOf('he-') === 0 ||
-              code.indexOf('iw-') === 0
-                ? 'he'
-                : 'en';
-          }
-          document.documentElement.lang = lang;
-          document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
-        } catch (error) {
-          // The app sets lang and dir again after it reads the saved choice.
-        }
-      })();
-    </script>
-    <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js').catch(() => {
-            // The app still runs if the service worker cannot register.
-          });
-        });
-      }
-    </script>
+    <link rel="stylesheet" href="/expo-reset.css" />
+    <script src="/locale-boot.js"></script>
+    <script src="/sw-register.js"></script>
   </head>
 
   <body>

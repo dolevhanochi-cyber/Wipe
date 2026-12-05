@@ -12,7 +12,7 @@ as $$
   select value is null
     or value = profile_id::text || '/avatar'
     or value ~ (
-      '^https://[a-z0-9]+\.supabase\.co/storage/v1/object/public/avatars/'
+      '^https://zzrmqcyciiucdwgyehfn\.supabase\.co/storage/v1/object/public/avatars/'
       || profile_id::text
       || '/avatar(\?v=[0-9]+)?$'
     );

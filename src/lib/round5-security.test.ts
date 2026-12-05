@@ -80,11 +80,31 @@ describe('security extras', () => {
 
   test('the worker redirects http and sets the security headers', () => {
     const worker = readFileSync(join(root, 'worker/index.js'), 'utf8');
+    const wrangler = readFileSync(join(root, 'wrangler.jsonc'), 'utf8');
     expect(worker).toContain("frame-ancestors 'none'");
     expect(worker).toContain('Strict-Transport-Security');
     expect(worker).toContain('nosniff');
     expect(worker).toContain('strict-origin-when-cross-origin');
     expect(worker).toContain("url.protocol !== 'http:'");
+    expect(worker).toContain('zzrmqcyciiucdwgyehfn.supabase.co');
+    expect(worker).not.toContain('*.supabase.co');
     expect(worker).not.toContain('unsafe-eval');
+    expect(worker).not.toContain("script-src 'self' 'unsafe-inline'");
+    expect(wrangler).toContain('"run_worker_first": true');
+    expect(wrangler).toContain('"binding": "ASSETS"');
+    expect(wrangler).toContain('"not_found_handling": "single-page-application"');
+    const avatar = readFileSync(
+      join(root, 'supabase/migrations/20261205170000_avatar_ref.sql'),
+      'utf8',
+    );
+    expect(avatar).toContain('zzrmqcyciiucdwgyehfn');
+    expect(avatar).not.toContain('[a-z0-9]+\\.supabase');
+    const strip = readFileSync(
+      join(root, 'supabase/functions/strip-photo-exif/index.ts'),
+      'utf8',
+    );
+    expect(strip).toContain("request.method === 'OPTIONS'");
+    expect(strip).toContain("path.includes('..')");
+    expect(strip).toContain('wipe.dlvhawk.workers.dev');
   });
 });

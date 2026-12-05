@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
 
+import { Turnstile } from '@/components/auth/Turnstile';
 import { ConfigNotice } from '@/components/ConfigNotice';
 import { BackLink } from '@/components/ui/BackLink';
 import { Button } from '@/components/ui/Button';
@@ -19,6 +20,7 @@ export default function ForgotPasswordScreen() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
   async function onSubmit() {
     const emailError = validateEmail(email);
@@ -33,7 +35,7 @@ export default function ForgotPasswordScreen() {
 
     setSubmitting(true);
     try {
-      const result = await raceWithTimeout(sendPasswordReset(email));
+      const result = await raceWithTimeout(sendPasswordReset(email, captchaToken));
       if (!result.ok) {
         setError(result.message);
         return;
@@ -62,6 +64,7 @@ export default function ForgotPasswordScreen() {
         textContentType="emailAddress"
         testID="forgot-email"
       />
+      <Turnstile onToken={setCaptchaToken} />
       {sent ? <Text style={styles.sent}>{t('err.forgot_sent')}</Text> : null}
       <FormErrorSummary visible={Boolean(error)} />
       <Button

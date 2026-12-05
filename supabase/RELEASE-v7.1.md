@@ -21,7 +21,23 @@ Production already has the migrations through `20261204170400_admin_badge_and_re
 
 ## Email confirmation
 
-Do not switch this on as part of applying the migrations. After QA GO, in the hosted Auth settings set Confirm email on (`mailer_autoconfirm` off). The secret and the dashboard stay out of this repo.
+Do not switch this on as part of applying the migrations, and do not switch it on until custom SMTP is working. Supabase's built-in mailer only delivers to members of the Supabase organization, and only about 2 messages an hour ([Auth SMTP](https://supabase.com/docs/guides/auth/auth-smtp)). A new person who is not on that list would see "Email address not authorized" and could not sign up or reset a password.
+
+The planned mailer is a free Wipe Gmail account and a Google app password. Create the account, turn on 2-step verification, and create an app password. Enter these in Supabase Auth → SMTP. Do not put the app password in this repo.
+
+| Field | Value |
+|---|---|
+| Host | `smtp.gmail.com` |
+| Port | `465` (SSL) or `587` (STARTTLS) |
+| Username | the Wipe Gmail address |
+| Password | the Google app password. This is a secret. It never goes in the repo. |
+| Sender email | the same Gmail address |
+| Sender name | `Wipe` |
+| Minimum interval | 60 seconds, so one person cannot request a burst |
+
+A personal Gmail account can send about 500 emails in a rolling 24-hour period. Google documents that limit at [Gmail sending limits](https://support.google.com/mail/answer/22839). That is enough for this beta and it is not a paid mailbox.
+
+Send a test message to an address that is not a Supabase org member. Only after that message arrives, set Confirm email on (`mailer_autoconfirm` off). The secret and the dashboard stay out of this repo.
 
 What happens to people who already have an account:
 
@@ -33,7 +49,7 @@ What happens to people who already have an account:
 
 Cloudflare Turnstile is the free captcha. It is off unless `EXPO_PUBLIC_TURNSTILE_SITE_KEY` is set. With no key, sign-up and sign-in work exactly as they do now.
 
-The site key is public. The secret is not in the repo. After QA GO, put the secret in Supabase Auth → Bot and Abuse Protection → Captcha (Turnstile). The app sends the token only when the site key exists, and Supabase checks it. That check is included with Auth. It is not a paid Turnstile plan and not a paid Supabase add-on.
+The site key is public. The secret is not in the repo. After QA GO, put the secret in Supabase Auth → Bot and Abuse Protection → Captcha (Turnstile). The app sends the token on sign-up, sign-in, and password reset only when the site key exists, and Supabase checks it. Turn the secret on only in a build that already has the site key, or password reset fails. That check is included with Auth. It is not a paid Turnstile plan and not a paid Supabase add-on.
 
 Leaked-password protection was not turned on. Supabase marks it as a feature that may require a paid plan, and this round does not change any hosted Auth setting.
 
@@ -60,7 +76,37 @@ Direct links to a hidden or deleted photo still work while the buckets are publi
 
 ## Worker
 
-`worker/index.js` adds Content-Security-Policy (self, inline scripts the shell needs, Supabase, and Turnstile; no `unsafe-eval`), HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and `frame-ancestors 'none'`. An `http://` request is redirected to `https://`. The same header values are in `public/_headers` for Pages. `wrangler.jsonc` points the worker at the exported `dist` directory.
+`wrangler.jsonc` sets `assets.binding` to `ASSETS`, `run_worker_first` to true, and `not_found_handling` to `single-page-application`. The worker runs on every request, including files. It calls `env.ASSETS.fetch`. A missing path still returns `index.html`, so the Expo routes keep working. An `http://` request is answered with `301` and a `Location` on `https://`.
+
+`script-src` is `'self'` plus Turnstile. The locale and service-worker boot scripts are files (`/locale-boot.js`, `/sw-register.js`), so scripts do not use `'unsafe-inline'`. `style-src` keeps `'unsafe-inline'` because React Native Web injects `<style>` tags at runtime for layout. Those rules are created in the browser and are not known when the app is exported, so a hash or a nonce cannot list them. The static reset sheet is still `/expo-reset.css`. `img-src` and `connect-src` allow only `https://zzrmqcyciiucdwgyehfn.supabase.co` (and `wss://` for the same host), not `*.supabase.co`.
+
+`public/_headers` carries the same header values for a Pages deploy. The worker is what production should run, because `_headers` cannot redirect `http` to `https`.
+
+After `npx wrangler deploy` (from a machine that already ran `npm run export:web`, so `dist/` exists), check:
+
+```bash
+curl -sI http://wipe.dlvhawk.workers.dev/
+```
+
+Expect a `301` (or `308`) and `location: https://wipe.dlvhawk.workers.dev/`.
+
+```bash
+curl -sI https://wipe.dlvhawk.workers.dev/
+```
+
+Expect `200` and these headers (names are case-insensitive):
+
+- `content-security-policy` contains `script-src 'self' https://challenges.cloudflare.com` and does not contain `unsafe-inline` on that script directive. It does contain `style-src 'self' 'unsafe-inline'` (see above). It contains `https://zzrmqcyciiucdwgyehfn.supabase.co` and does not contain `*.supabase.co`. It contains `frame-ancestors 'none'`.
+- `strict-transport-security: max-age=31536000; includeSubDomains`
+- `x-content-type-options: nosniff`
+- `referrer-policy: strict-origin-when-cross-origin`
+- `permissions-policy: camera=(self), microphone=(), geolocation=()`
+
+```bash
+curl -sI https://wipe.dlvhawk.workers.dev/settings
+```
+
+Expect `200`, `content-type` containing `text/html` (the SPA fallback), and the same security headers.
 
 ## Privacy page
 

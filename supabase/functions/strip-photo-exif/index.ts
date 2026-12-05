@@ -5,13 +5,21 @@
 // Deploy is on the free tier. If the function is not deployed, the app still works:
 // the client already stripped the file before upload.
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.120.0';
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
 const SOI = 0xd8;
 const SOS = 0xda;
 const APP1 = 0xe1;
+const ORIGINS = new Set([
+  'https://wipe.dlvhawk.workers.dev',
+  'http://localhost:8081',
+  'http://127.0.0.1:8081',
+]);
+const WINDOW_MS = 10 * 60 * 1000;
+const MAX_PER_WINDOW = 20;
+const hits = new Map();
 
-function textAt(bytes: Uint8Array, start: number, length: number): string {
+function textAt(bytes, start, length) {
   let text = '';
   const end = Math.min(bytes.length, start + length);
   for (let index = start; index < end; index += 1) {
@@ -20,9 +28,9 @@ function textAt(bytes: Uint8Array, start: number, length: number): string {
   return text;
 }
 
-function stripJpegExif(bytes: Uint8Array): Uint8Array {
+function stripJpegExif(bytes) {
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== SOI) return bytes;
-  const kept: Uint8Array[] = [bytes.subarray(0, 2)];
+  const kept = [bytes.subarray(0, 2)];
   let index = 2;
   while (index + 1 < bytes.length) {
     if (bytes[index] !== 0xff) {
@@ -64,12 +72,59 @@ function stripJpegExif(bytes: Uint8Array): Uint8Array {
   return out;
 }
 
-Deno.serve(async (request: Request) => {
-  if (request.method !== 'POST') return new Response('method', { status: 405 });
+function corsHeaders(request) {
+  const origin = request.headers.get('Origin') ?? '';
+  if (!ORIGINS.has(origin)) return null;
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  };
+}
+
+function ownedPath(userId, path) {
+  if (typeof path !== 'string' || path.length === 0 || path.length > 200) return false;
+  if (path.includes('..') || path.includes('\\') || path.includes('://') || path.startsWith('/')) {
+    return false;
+  }
+  if (!path.startsWith(`${userId}/`)) return false;
+  const name = path.slice(userId.length + 1);
+  return /^[A-Za-z0-9._-]+$/.test(name);
+}
+
+function rateLimited(userId) {
+  const now = Date.now();
+  const recent = (hits.get(userId) ?? []).filter((at) => now - at < WINDOW_MS);
+  if (recent.length >= MAX_PER_WINDOW) {
+    hits.set(userId, recent);
+    return true;
+  }
+  recent.push(now);
+  hits.set(userId, recent);
+  return false;
+}
+
+function reply(request, body, status) {
+  const headers = corsHeaders(request) ?? {};
+  return new Response(body, { status, headers });
+}
+
+Deno.serve(async (request) => {
+  if (request.method === 'OPTIONS') {
+    const headers = corsHeaders(request);
+    if (!headers) return new Response('origin', { status: 403 });
+    return new Response(null, { status: 204, headers });
+  }
+  if (request.method !== 'POST') return reply(request, 'method', 405);
+
+  const origin = request.headers.get('Origin');
+  if (origin && !ORIGINS.has(origin)) return new Response('origin', { status: 403 });
+
   const url = Deno.env.get('SUPABASE_URL') ?? '';
   const anon = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
   const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-  if (!url || !anon || !service) return new Response('unconfigured', { status: 503 });
+  if (!url || !anon || !service) return reply(request, 'unconfigured', 503);
 
   const authorization = request.headers.get('Authorization') ?? '';
   const userClient = createClient(url, anon, {
@@ -77,23 +132,24 @@ Deno.serve(async (request: Request) => {
   });
   const { data: userData } = await userClient.auth.getUser();
   const user = userData.user;
-  if (!user) return new Response('unauthorized', { status: 401 });
+  if (!user) return reply(request, 'unauthorized', 401);
+  if (rateLimited(user.id)) return reply(request, 'rate', 429);
 
-  const body = (await request.json().catch(() => ({}))) as { path?: string; bucket?: string };
+  const body = await request.json().catch(() => ({}));
   const path = typeof body.path === 'string' ? body.path : '';
   const bucket = body.bucket === 'avatars' ? 'avatars' : 'photos';
-  if (!path.startsWith(`${user.id}/`)) return new Response('forbidden', { status: 403 });
+  if (!ownedPath(user.id, path)) return reply(request, 'forbidden', 403);
 
   const admin = createClient(url, service);
   const downloaded = await admin.storage.from(bucket).download(path);
-  if (downloaded.error || !downloaded.data) return new Response('missing', { status: 404 });
+  if (downloaded.error || !downloaded.data) return reply(request, 'missing', 404);
   const raw = new Uint8Array(await downloaded.data.arrayBuffer());
   const stripped = stripJpegExif(raw);
-  if (stripped.length === raw.length) return new Response('ok');
+  if (stripped.length === raw.length) return reply(request, 'ok', 200);
   const uploaded = await admin.storage.from(bucket).upload(path, stripped, {
     contentType: 'image/jpeg',
     upsert: true,
   });
-  if (uploaded.error) return new Response('upload', { status: 500 });
-  return new Response('stripped');
+  if (uploaded.error) return reply(request, 'upload', 500);
+  return reply(request, 'stripped', 200);
 });
