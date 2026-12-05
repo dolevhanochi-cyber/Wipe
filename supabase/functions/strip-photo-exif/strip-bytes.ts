@@ -1,7 +1,21 @@
 const SOI = 0xd8;
 const SOS = 0xda;
 const EOI = 0xd9;
-const PNG_DROP = new Set(['eXIf', 'tEXt', 'iTXt', 'zTXt']);
+const PNG_KEEP = new Set([
+  'IHDR',
+  'PLTE',
+  'IDAT',
+  'IEND',
+  'tRNS',
+  'cHRM',
+  'gAMA',
+  'iCCP',
+  'sBIT',
+  'sRGB',
+  'bKGD',
+  'pHYs',
+]);
+const WEBP_KEEP = new Set(['VP8 ', 'VP8L', 'VP8X', 'ALPH', 'ANIM', 'ANMF', 'ICCP']);
 const PRODUCTION_ORIGIN = 'https://wipe.dlvhawk.workers.dev';
 
 export type ImageKind = 'jpeg' | 'png' | 'webp';
@@ -81,7 +95,10 @@ function isSof(marker: number): boolean {
 
 /** Allowlist: SOI, APP0, ICC APP2, Adobe APP14, DQT, DHT, DAC, DRI, SOF, SOS+scan, RST, EOI. */
 function keepJpegSegment(marker: number, payload: Uint8Array): boolean {
-  if (marker === 0xe0) return true;
+  if (marker === 0xe0) {
+    const label = textAt(payload, 0, 5);
+    return label.startsWith('JFIF\u0000') || label.startsWith('JFXX\u0000');
+  }
   if (marker === 0xe2) return textAt(payload, 0, 12).startsWith('ICC_PROFILE');
   if (marker === 0xee) return textAt(payload, 0, 5).startsWith('Adobe');
   if (marker === 0xdb || marker === 0xc4 || marker === 0xcc || marker === 0xdd) return true;
@@ -147,36 +164,32 @@ function jpegClean(bytes: Uint8Array): boolean {
 }
 
 function stripPng(bytes: Uint8Array): Uint8Array | null {
+  if (detectImageType(bytes) !== 'png') return null;
   const kept: Uint8Array[] = [bytes.subarray(0, 8)];
   let index = 8;
+  let sawEnd = false;
+  let first = true;
   while (index + 12 <= bytes.length) {
     const length = u32be(bytes, index);
     const type = textAt(bytes, index + 4, 4);
     const end = index + 12 + length;
     if (end > bytes.length) return null;
-    if (!PNG_DROP.has(type)) kept.push(bytes.subarray(index, end));
+    if (first && type !== 'IHDR') return null;
+    first = false;
+    if (PNG_KEEP.has(type)) kept.push(bytes.subarray(index, end));
     index = end;
-    if (type === 'IEND') break;
+    if (type === 'IEND') {
+      sawEnd = true;
+      break;
+    }
   }
-  if (index !== bytes.length && textAt(bytes, index - 8, 4) !== 'IEND') return null;
+  if (!sawEnd) return null;
   return concat(kept);
 }
 
 function pngClean(bytes: Uint8Array): boolean {
-  if (detectImageType(bytes) !== 'png') return false;
-  let index = 8;
-  let sawEnd = false;
-  while (index + 12 <= bytes.length) {
-    const length = u32be(bytes, index);
-    const type = textAt(bytes, index + 4, 4);
-    const end = index + 12 + length;
-    if (end > bytes.length) return false;
-    if (PNG_DROP.has(type)) return false;
-    sawEnd = type === 'IEND';
-    index = end;
-    if (sawEnd) break;
-  }
-  return sawEnd && index === bytes.length;
+  const again = stripPng(bytes);
+  return again !== null && sameBytes(bytes, again);
 }
 
 function stripWebp(bytes: Uint8Array): Uint8Array | null {
@@ -191,7 +204,7 @@ function stripWebp(bytes: Uint8Array): Uint8Array | null {
     const dataStart = index + 8;
     const padded = dataStart + size + (size % 2);
     if (padded > riffEnd) return null;
-    if (fourcc !== 'EXIF' && fourcc !== 'XMP ') {
+    if (WEBP_KEEP.has(fourcc)) {
       const data = new Uint8Array(bytes.subarray(dataStart, dataStart + size));
       if (fourcc === 'VP8X' && data.length > 0) data[0] = (data[0] ?? 0) & ~0x0c;
       const pad = size % 2 === 1 ? bytes.subarray(dataStart + size, padded) : new Uint8Array();
@@ -199,7 +212,7 @@ function stripWebp(bytes: Uint8Array): Uint8Array | null {
     }
     index = padded;
   }
-  if (index !== riffEnd) return null;
+  if (index !== riffEnd || chunks.length === 0) return null;
   const body = concat(chunks);
   return concat([textBytes('RIFF'), writeU32le(body.length + 4), textBytes('WEBP'), body]);
 }
@@ -209,19 +222,8 @@ function textBytes(value: string): Uint8Array {
 }
 
 function webpClean(bytes: Uint8Array): boolean {
-  if (detectImageType(bytes) !== 'webp') return false;
-  let index = 12;
-  while (index + 8 <= bytes.length) {
-    const fourcc = textAt(bytes, index, 4);
-    const size = u32le(bytes, index + 4);
-    const dataStart = index + 8;
-    const padded = dataStart + size + (size % 2);
-    if (padded > bytes.length) return false;
-    if (fourcc === 'EXIF' || fourcc === 'XMP ') return false;
-    if (fourcc === 'VP8X' && size > 0 && ((bytes[dataStart] ?? 0) & 0x0c) !== 0) return false;
-    index = padded;
-  }
-  return index === bytes.length;
+  const again = stripWebp(bytes);
+  return again !== null && sameBytes(bytes, again);
 }
 
 function contentType(kind: ImageKind): string {
@@ -273,20 +275,6 @@ export function publishPathAllowed(userId: string, path: string): boolean {
 
 export function freshPublicPath(userId: string, extension: string, id: string): string {
   return `${userId}/${id}.${extension}`;
-}
-
-/** Both paths are one safe file name directly under {user id}/, and the bucket is avatars. */
-export function avatarFinalizeAllowed(
-  userId: string,
-  bucket: string,
-  source: string,
-  destination: string,
-): boolean {
-  return (
-    bucket === 'avatars' &&
-    ownedStoragePath(userId, source) &&
-    ownedStoragePath(userId, destination)
-  );
 }
 
 /** A missing Origin is allowed. A present Origin must be production, or listed in ALLOWED_DEV_ORIGINS. */

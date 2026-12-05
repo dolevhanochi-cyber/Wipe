@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
-  avatarFinalizeAllowed,
   detectImageType,
   freshPublicPath,
   originAllowed,
@@ -176,6 +175,82 @@ describe('server metadata stripping', () => {
     expect(stripImageBytes(result.bytes).outcome).toBe('ok');
   });
 
+  test('a second JPEG appended after EOI, including its GPS, is dropped', () => {
+    const picture = concat([jpegWithGps(), jpegWithGps()]);
+    const result = stripImageBytes(picture);
+    expect(result.outcome).toBe('stripped');
+    if (result.outcome !== 'stripped') return;
+    expect(new TextDecoder().decode(result.bytes)).not.toContain('GPS');
+    let soi = 0;
+    for (let index = 0; index < result.bytes.length - 1; index += 1) {
+      if (result.bytes[index] === 0xff && result.bytes[index + 1] === 0xd8) soi += 1;
+    }
+    expect(soi).toBe(1);
+    expect(result.bytes[result.bytes.length - 2]).toBe(0xff);
+    expect(result.bytes[result.bytes.length - 1]).toBe(0xd9);
+  });
+
+  test('APP0 is kept only for JFIF and JFXX', () => {
+    const sof = new Uint8Array([0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x01, 0x00, 0x01, 0x01, 0x01, 0x11, 0x00]);
+    const sos = new Uint8Array([0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0x7f, 0xff, 0xd9]);
+    const jfif = concat([
+      new Uint8Array([0xff, 0xd8]),
+      segment(0xe0, text('JFIF\u0000')),
+      sof,
+      sos,
+    ]);
+    const kept = stripImageBytes(jfif);
+    expect(kept.outcome).toBe('ok');
+    if (kept.outcome === 'ok' || kept.outcome === 'stripped') {
+      expect(new TextDecoder().decode(kept.bytes)).toContain('JFIF');
+    }
+    const other = concat([
+      new Uint8Array([0xff, 0xd8]),
+      segment(0xe0, text('NOTJFIF')),
+      sof,
+      sos,
+    ]);
+    const dropped = stripImageBytes(other);
+    expect(dropped.outcome).toBe('stripped');
+    if (dropped.outcome === 'stripped' || dropped.outcome === 'ok') {
+      expect(new TextDecoder().decode(dropped.bytes)).not.toContain('NOTJFIF');
+    }
+  });
+
+  test('an unknown PNG chunk and an unknown WebP chunk are dropped', () => {
+    const png = concat([
+      new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      pngChunk('IHDR', new Uint8Array(13)),
+      pngChunk('foOb', text('SECRET')),
+      pngChunk('IDAT', new Uint8Array([1])),
+      pngChunk('IEND', new Uint8Array()),
+    ]);
+    const pngResult = stripImageBytes(png);
+    expect(pngResult.outcome).toBe('stripped');
+    if (pngResult.outcome === 'stripped' || pngResult.outcome === 'ok') {
+      expect(new TextDecoder().decode(pngResult.bytes)).not.toContain('SECRET');
+      expect(new TextDecoder().decode(pngResult.bytes)).toContain('IDAT');
+    }
+    const junk = text('SECRET');
+    const vp8x = new Uint8Array(10);
+    const body = concat([
+      text('VP8X'),
+      u32le(vp8x.length),
+      vp8x,
+      text('JUNK'),
+      u32le(junk.length),
+      junk,
+      junk.length % 2 === 1 ? new Uint8Array([0]) : new Uint8Array(),
+    ]);
+    const webp = concat([text('RIFF'), u32le(body.length + 4), text('WEBP'), body]);
+    const webpResult = stripImageBytes(webp);
+    expect(webpResult.outcome).toBe('stripped');
+    if (webpResult.outcome === 'stripped' || webpResult.outcome === 'ok') {
+      expect(new TextDecoder().decode(webpResult.bytes)).not.toContain('SECRET');
+      expect(new TextDecoder().decode(webpResult.bytes)).toContain('VP8X');
+    }
+  });
+
   test('a truncated JPEG is not reported as clean', () => {
     const broken = new Uint8Array([0xff, 0xd8, 0xff, 0xdb, 0x00, 0x20]);
     expect(stripImageBytes(broken)).toEqual({ outcome: 'unclean' });
@@ -206,11 +281,6 @@ describe('server metadata stripping', () => {
     expect(resolveBucket('other')).toBeNull();
     expect(resolveBucket(undefined)).toBeNull();
     const uid = '11111111-1111-1111-1111-111111111111';
-    expect(avatarFinalizeAllowed(uid, 'avatars', `${uid}/avatar-pending`, `${uid}/avatar`)).toBe(true);
-    expect(avatarFinalizeAllowed(uid, 'photos', `${uid}/avatar-pending`, `${uid}/avatar`)).toBe(false);
-    expect(avatarFinalizeAllowed(uid, 'avatars', `avatar-pending/${uid}/file`, `${uid}/avatar`)).toBe(
-      false,
-    );
     expect(publishPathAllowed(uid, `${uid}/photo.jpg`)).toBe(true);
     expect(publishPathAllowed(uid, `other/${uid}/photo.jpg`)).toBe(false);
     expect(publishPathAllowed(uid, `pending/${uid}/photo.jpg`)).toBe(false);
@@ -237,5 +307,8 @@ describe('server metadata stripping', () => {
     expect(source).toContain("'bucket', 400");
     expect(source).toContain("'unsupported'");
     expect(source).toContain('415');
+    expect(source).toContain('finally');
+    expect(source).not.toContain('body.finalize');
+    expect(source).not.toContain('avatarFinalizeAllowed');
   });
 });

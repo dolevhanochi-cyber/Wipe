@@ -18,7 +18,6 @@ import {
   freshPublicPath,
   originAllowed,
   ownedStoragePath,
-  publishPathAllowed,
   resolveBucket,
   stripImageBytes,
 } from './strip-bytes.ts';
@@ -90,46 +89,42 @@ Deno.serve(async (request) => {
 
   const body = await request.json().catch(() => ({}));
   const path = typeof body.path === 'string' ? body.path : '';
-  const finalize = typeof body.finalize === 'string' ? body.finalize : '';
   const bucket = resolveBucket(body.bucket);
   if (!bucket) return reply(request, 'bucket', 400);
   if (!ownedStoragePath(user.id, path)) return reply(request, 'forbidden', 403);
-  if (finalize && !publishPathAllowed(user.id, finalize)) {
-    return reply(request, 'forbidden', 403);
-  }
 
   const admin = createClient(url, service);
-  const downloaded = await admin.storage.from('upload-staging').download(path);
-  if (downloaded.error || !downloaded.data) {
-    await admin.storage.from('upload-staging').remove([path]);
-    return reply(request, 'missing', 404);
-  }
-  const raw = new Uint8Array(await downloaded.data.arrayBuffer());
-  const stripped = stripImageBytes(raw);
-  if (stripped.outcome === 'unsupported' || stripped.outcome === 'unclean') {
-    await admin.storage.from('upload-staging').remove([path]);
-    return reply(
-      request,
-      stripped.outcome === 'unsupported' ? 'unsupported' : 'unclean',
-      stripped.outcome === 'unsupported' ? 415 : 422,
-    );
-  }
-  const extension =
-    stripped.contentType === 'image/png' ? 'png' : stripped.contentType === 'image/webp' ? 'webp' : 'jpg';
-  const finalPath = freshPublicPath(user.id, extension, crypto.randomUUID());
-  // This path has never been served, so the platform cacheControl is left as it is.
-  const uploaded = await admin.storage.from(bucket).upload(finalPath, stripped.bytes, {
-    contentType: stripped.contentType,
-    upsert: false,
-  });
-  if (uploaded.error) {
-    await admin.storage.from('upload-staging').remove([path]);
+  let finalPath = '';
+  let keepPublic = false;
+  try {
+    const downloaded = await admin.storage.from('upload-staging').download(path);
+    if (downloaded.error || !downloaded.data) return reply(request, 'missing', 404);
+    const raw = new Uint8Array(await downloaded.data.arrayBuffer());
+    const stripped = stripImageBytes(raw);
+    if (stripped.outcome === 'unsupported' || stripped.outcome === 'unclean') {
+      return reply(
+        request,
+        stripped.outcome === 'unsupported' ? 'unsupported' : 'unclean',
+        stripped.outcome === 'unsupported' ? 415 : 422,
+      );
+    }
+    const extension =
+      stripped.contentType === 'image/png' ? 'png' : stripped.contentType === 'image/webp' ? 'webp' : 'jpg';
+    finalPath = freshPublicPath(user.id, extension, crypto.randomUUID());
+    // This path has never been served, so the platform cacheControl is left as it is.
+    const uploaded = await admin.storage.from(bucket).upload(finalPath, stripped.bytes, {
+      contentType: stripped.contentType,
+      upsert: false,
+    });
+    if (uploaded.error) return reply(request, 'upload', 500);
+    const removed = await admin.storage.from('upload-staging').remove([path]);
+    if (removed.error) return reply(request, 'pending', 500);
+    keepPublic = true;
+    return reply(request, finalPath, 200);
+  } catch {
     return reply(request, 'upload', 500);
+  } finally {
+    await admin.storage.from('upload-staging').remove([path]);
+    if (finalPath && !keepPublic) await admin.storage.from(bucket).remove([finalPath]);
   }
-  const removed = await admin.storage.from('upload-staging').remove([path]);
-  if (removed.error) {
-    await admin.storage.from(bucket).remove([finalPath]);
-    return reply(request, 'pending', 500);
-  }
-  return reply(request, finalPath, 200);
 });

@@ -46,11 +46,7 @@ export async function publishStrippedObject(
   return published;
 }
 
-export async function stripStoredExif(
-  bucket: 'photos' | 'avatars',
-  path: string,
-  options?: { finalize?: string },
-): Promise<void> {
+export async function stripStoredExif(bucket: 'photos' | 'avatars', path: string): Promise<void> {
   const required = PRODUCT_CONFIG.exifServerStripRequired === true;
   const supabase = getSupabase();
   if (!supabase) {
@@ -59,7 +55,7 @@ export async function stripStoredExif(
   }
   try {
     const result = await supabase.functions.invoke('strip-photo-exif', {
-      body: { bucket, path, ...(options?.finalize ? { finalize: options.finalize } : {}) },
+      body: { bucket, path },
     });
     if (stripInvokeFailed(result)) throw result.error ?? new Error(String(result.data));
   } catch (error) {
