@@ -93,6 +93,7 @@
     "aria_wipe_down": "Wipe down, dislike",
     "aria_share": "Share photo",
     "aria_report": "Report photo",
+    "aria_block": "Block user",
     "time_left": "{{t}} left"
   },
   "stars": {
@@ -203,7 +204,8 @@
     "blocked_sub": "They can't see your photos and you won't see theirs.",
     "unblock": "Unblock",
     "block_confirm_title": "Block {{u}}?",
-    "block_confirm_sub": "Their photos disappear from your feed, and following and voting stop."
+    "block_confirm_sub": "You won't see each other in the feed, search, notifications or leaderboards, and you won't be able to interact. They won't be notified.",
+    "block_confirm_cta": "Block"
   },
   "followers": {
     "title": "Followers",
@@ -397,7 +399,18 @@
   },
   "blocked": {
     "title": "Blocked users",
-    "empty": "You haven't blocked anyone."
+    "empty": "You haven't blocked anyone.",
+    "also_report": "Also report",
+    "unblock": "Unblock",
+    "unblock_confirm_title": "Unblock {{u}}?",
+    "unblock_confirm_sub": "They'll be able to see your photos again, and you'll see theirs.",
+    "unblock_confirm_cta": "Unblock",
+    "unblocked_toast": "{{u}} unblocked",
+    "limit_title": "You've reached the block limit",
+    "limit_sub": "You can block up to {{n}} people a day. The limit resets at midnight, Israel time.",
+    "cannot_self": "You can't block yourself.",
+    "profile_unavailable_title": "This user isn't available",
+    "content_unavailable_title": "This content isn't available"
   },
   "delete": {
     "title": "Delete account",
@@ -555,6 +568,7 @@
   "toast": {
     "link_copied": "Link copied",
     "blocked": "{{u}} blocked",
+    "undo": "Undo",
     "followed": "You're now following {{u}}",
     "photo_deleted": "Photo deleted",
     "language_changed": "Language changed"
@@ -566,7 +580,9 @@
   "a11y": {
     "timer": "{{t}} remaining",
     "rank": "Rank {{n}}",
-    "stage": "Stage: {{s}}"
+    "stage": "Stage: {{s}}",
+    "block_dialog": "Block confirmation dialog",
+    "unblock_dialog": "Unblock confirmation dialog"
   },
   "plural": {
     "hours_one": "{{count}} hour",

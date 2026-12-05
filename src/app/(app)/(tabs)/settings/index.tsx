@@ -146,11 +146,22 @@ export default function SettingsScreen() {
         ) : null}
       </FloatingSurface>
 
+      <SectionLabel title={t('settings.group_safety')} />
+      <FloatingSurface>
+        <SettingsRow
+          label={t('settings.blocked')}
+          locale={locale}
+          family={family}
+          strong={strong}
+          last
+          testID="open-blocked"
+          onPress={() => router.push('/settings/blocked' as Href)}
+        />
+      </FloatingSurface>
+
       {PRODUCT_CONFIG.placeholderSettingsEnabled ? (
         <>
-          <SectionLabel title={t('settings.group_safety')} />
           <FloatingSurface>
-            <SettingsRow label={t('settings.blocked')} locale={locale} family={family} strong={strong} />
             <SettingsRow
               label={t('settings.my_reports')}
               locale={locale}

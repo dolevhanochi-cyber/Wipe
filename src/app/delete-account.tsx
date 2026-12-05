@@ -23,7 +23,9 @@ export default function DeleteAccountScreen() {
 function DeleteAccountBody() {
   const { t } = useTranslation();
   const { isAuthed, signOut, profile } = useAuth();
-  const [ready, setReady] = useState<boolean | null>(null);
+  const [ready, setReady] = useState<boolean | null>(() =>
+    PRODUCT_CONFIG.accountDeletionEnabled ? null : false,
+  );
   const [confirming, setConfirming] = useState(false);
   const [typedName, setTypedName] = useState('');
   const [done, setDone] = useState(false);
@@ -31,10 +33,7 @@ function DeleteAccountBody() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!PRODUCT_CONFIG.accountDeletionEnabled) {
-      setReady(false);
-      return;
-    }
+    if (!PRODUCT_CONFIG.accountDeletionEnabled) return undefined;
     let active = true;
     accountDeletionReady()
       .then((next) => {

@@ -8,7 +8,10 @@ import { OverlayRoll } from '@/components/feed/OverlayRoll';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { feedSep } from '@/constants/feed-sep';
 import { colors, font, rtlText } from '@/constants/theme';
+import { BlockDialog } from '@/components/account/BlockDialog';
 import { fileReport } from '@/lib/admin';
+import { blockErrorMessage, blockUser, isBlockLimit } from '@/lib/blocks';
+import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { reportErrorMessage } from '@/lib/report-errors';
 import { avatarSource } from '@/lib/avatar-url';
 import type { FeedPhoto } from '@/lib/feed';
@@ -54,6 +57,8 @@ type Props = {
   ownerView: boolean;
   onVote: (value: VoteValue) => void;
   onUndo: (previous: VoteValue | null) => void;
+  emailVerified?: boolean;
+  onBlocked?: (photo: FeedPhoto, alsoReport: boolean) => void;
   /** Home feed only. Profile keeps the previous card. */
   floating?: boolean;
 };
@@ -66,6 +71,8 @@ export function PhotoCard({
   ownerView,
   onVote,
   onUndo,
+  emailVerified = true,
+  onBlocked,
   floating = false,
 }: Props) {
   const { t } = useTranslation();
@@ -212,6 +219,11 @@ export function PhotoCard({
   const tilt = blockedLeft ? 0 : swipeTiltDeg(dx, cardWidth, reduced);
   const rollSize = floating ? feedSep.card.rollSize : 72;
   const activeSize = reduced ? rollSize : cardWidth * (0.1 + intensity * 0.22);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [blockOpen, setBlockOpen] = useState(false);
+  const [blockBusy, setBlockBusy] = useState(false);
+  const [blockError, setBlockError] = useState<string | null>(null);
+  const [blockLimit, setBlockLimit] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportNote, setReportNote] = useState<string | null>(null);
   const shownName = photo.demo ? t('demo.badge') : photo.username;
@@ -277,9 +289,13 @@ export function PhotoCard({
         {floating && canReport ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t('report.title')}
+            accessibilityLabel={t('common.more')}
             testID={`report-open-${photo.id}`}
-            onPress={() => setReportOpen((open) => !open)}
+            onPress={() => {
+              setMenuOpen((open) => !open);
+              setBlockOpen(false);
+            }}
+            style={styles.menuHit}
           >
             <Text style={styles.more}>···</Text>
           </Pressable>
@@ -289,9 +305,81 @@ export function PhotoCard({
           </Text>
         ) : null}
       </View>
+      {menuOpen && canReport ? (
+        <View style={styles.reportBox} testID={`card-menu-${photo.id}`}>
+          <Pressable
+            accessibilityRole="button"
+            testID={`card-report-${photo.id}`}
+            onPress={() => {
+              setReportOpen(true);
+              setMenuOpen(false);
+            }}
+            style={styles.menuHit}
+          >
+            <Text style={styles.reportReason}>{t('card.menu_report')}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('card.aria_block')}
+            testID={`card-block-${photo.id}`}
+            onPress={() => {
+              if (!emailVerified) {
+                setReportNote(t('err.email_unverified'));
+                setMenuOpen(false);
+                return;
+              }
+              setBlockError(null);
+              setBlockLimit(null);
+              setBlockOpen(true);
+              setMenuOpen(false);
+            }}
+            style={styles.menuHit}
+          >
+            <Text style={styles.reportReason}>{t('card.menu_block')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {blockOpen && canReport && viewerId ? (
+        <BlockDialog
+          username={shownName}
+          busy={blockBusy}
+          error={blockError}
+          limitSub={blockLimit}
+          onCancel={() => setBlockOpen(false)}
+          onConfirm={(alsoReport) => {
+            setBlockBusy(true);
+            setBlockError(null);
+            void blockUser(viewerId, photo.owner_id)
+              .then(() => {
+                setBlockOpen(false);
+                onBlocked?.(photo, alsoReport);
+              })
+              .catch((error) => {
+                setBlockError(blockErrorMessage(error));
+                setBlockLimit(
+                  isBlockLimit(error)
+                    ? t('blocked.limit_sub', { n: PRODUCT_CONFIG.blockDailyLimit })
+                    : null,
+                );
+              })
+              .finally(() => setBlockBusy(false));
+          }}
+        />
+      ) : null}
       {reportOpen && canReport && viewerId ? (
         <View style={styles.reportBox} testID={`report-box-${photo.id}`}>
           <Text style={styles.reportTitle}>{t('report.title')}</Text>
+          <Pressable
+            accessibilityRole="button"
+            testID={`report-block-user-${photo.id}`}
+            onPress={() => {
+              setReportOpen(false);
+              setBlockOpen(true);
+            }}
+            style={styles.menuHit}
+          >
+            <Text style={styles.reportReason}>{t('report.block_user', { u: shownName })}</Text>
+          </Pressable>
           {REPORT_REASONS.map((reason) => (
             <Pressable
               key={reason}
@@ -673,6 +761,11 @@ const styles = StyleSheet.create({
     fontFamily: font.medium,
     fontSize: 12,
     color: colors.muted,
+  },
+  menuHit: {
+    minHeight: 48,
+    minWidth: 48,
+    justifyContent: 'center',
   },
   more: {
     width: feedSep.card.moreWidth,

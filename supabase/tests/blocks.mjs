@@ -1,0 +1,226 @@
+import { PGlite } from '@electric-sql/pglite';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const db = new PGlite();
+let fails = 0;
+const check = (name, cond, detail = '') => {
+  if (!cond) fails += 1;
+  console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`);
+};
+
+await db.exec(`
+  create role anon nologin;
+  create role authenticated nologin;
+  create role service_role nologin bypassrls;
+  create schema auth;
+  create table auth.users (
+    id uuid primary key default gen_random_uuid(),
+    email text,
+    raw_user_meta_data jsonb,
+    email_confirmed_at timestamptz
+  );
+  create function auth.uid() returns uuid language sql stable as $$
+    select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+  $$;
+  grant usage on schema auth to anon, authenticated, service_role;
+  create schema storage;
+  create table storage.buckets (
+    id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]
+  );
+  create table storage.objects (
+    id uuid primary key default gen_random_uuid(),
+    bucket_id text references storage.buckets (id),
+    name text, owner uuid, unique (bucket_id, name)
+  );
+  alter table storage.objects enable row level security;
+  create function storage.foldername(name text) returns text[] language plpgsql as $$
+  declare parts text[];
+  begin
+    parts := string_to_array(name, '/');
+    return parts[1:array_length(parts, 1) - 1];
+  end $$;
+  grant usage on schema storage to anon, authenticated, service_role;
+  grant all on storage.objects to anon, authenticated, service_role;
+  grant usage on schema public to anon, authenticated, service_role;
+`);
+
+for (const name of fs.readdirSync(path.join(root, 'migrations')).filter((n) => n.endsWith('.sql')).sort()) {
+  await db.exec(fs.readFileSync(path.join(root, 'migrations', name), 'utf8'));
+}
+
+async function asRole(role, uid, sql, params) {
+  await db.exec(`reset role; select set_config('request.jwt.claim.sub', '${uid ?? ''}', false); set role ${role}`);
+  try {
+    const result = await db.query(sql, params);
+    await db.exec('reset role');
+    return { rows: result.rows };
+  } catch (error) {
+    await db.exec('reset role');
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+async function user(email, username, confirmed = true) {
+  const inserted = await db.query(
+    `insert into auth.users (email, raw_user_meta_data, email_confirmed_at)
+     values ($1, $2::jsonb, $3) returning id`,
+    [email, JSON.stringify({ username, age_confirmed_16: 'true' }), confirmed ? new Date().toISOString() : null],
+  );
+  return inserted.rows[0].id;
+}
+
+async function photo(ownerId, name) {
+  const inserted = await asRole(
+    'authenticated',
+    ownerId,
+    `insert into public.photos (owner_id, storage_path) values ($1, $2) returning id`,
+    [ownerId, `${ownerId}/${name}.jpg`],
+  );
+  if (inserted.error) throw new Error(inserted.error);
+  return inserted.rows[0].id;
+}
+
+const alpha = await user('a@x.co', 'alpha_a');
+const beta = await user('b@x.co', 'beta_b');
+const third = await user('c@x.co', 'third_c');
+const fresh = await user('fresh@x.co', 'fresh_d', false);
+const photoA = await photo(alpha, 'a1');
+const photoB = await photo(beta, 'b1');
+const photoC = await photo(third, 'c1');
+await db.query(`update public.photos set likes_count = 7 where id = $1`, [photoC]);
+
+const blocked = await asRole(
+  'authenticated',
+  alpha,
+  `insert into public.blocks (blocker_id, blocked_id) values ($1, $2)`,
+  [alpha, beta],
+);
+check('a block is stored', !blocked.error, blocked.error || '');
+const again = await asRole(
+  'authenticated',
+  alpha,
+  `insert into public.blocks (blocker_id, blocked_id) values ($1, $2)`,
+  [alpha, beta],
+);
+const pairCount = await db.query(`select count(*)::int as n from public.blocks where blocker_id = $1`, [alpha]);
+check('a second block of the same person is quiet', !again.error && pairCount.rows[0].n === 1, again.error || String(pairCount.rows[0].n));
+
+const self = await asRole(
+  'authenticated',
+  alpha,
+  `insert into public.blocks (blocker_id, blocked_id) values ($1, $1)`,
+  [alpha],
+);
+check('you cannot block yourself', Boolean(self.error) && self.error.includes('block_self'), self.error || 'inserted');
+
+const unseenByA = await asRole('authenticated', alpha, `select id from public.photos where id = $1`, [photoB]);
+const unseenByB = await asRole('authenticated', beta, `select id from public.photos where id = $1`, [photoA]);
+const seenByC = await asRole('authenticated', third, `select id from public.photos where id = $1`, [photoB]);
+check('the blocker does not see the other photos', !unseenByA.error && unseenByA.rows.length === 0, unseenByA.error || '');
+check('the blocked person does not see the blocker photos', !unseenByB.error && unseenByB.rows.length === 0, unseenByB.error || '');
+check('a third person still sees the photo', !seenByC.error && seenByC.rows.length === 1, seenByC.error || '');
+
+const likes = await db.query(`select likes_count from public.photos where id = $1`, [photoC]);
+check('a third photo keeps its like count', likes.rows[0].likes_count === 7, String(likes.rows[0].likes_count));
+
+const boardA = await asRole('authenticated', alpha, `select photo_id from public.weekly_photo_board(20)`);
+check(
+  'the weekly board hides the blocked photo',
+  !boardA.error && !boardA.rows.some((row) => row.photo_id === photoB),
+  boardA.error || '',
+);
+
+const blocksForB = await asRole('authenticated', beta, `select blocker_id from public.blocks`);
+check('the blocked person cannot read the block row', !blocksForB.error && blocksForB.rows.length === 0, blocksForB.error || String(blocksForB.rows.length));
+const blocksForA = await asRole('authenticated', alpha, `select blocked_id from public.blocks`);
+check('the blocker can read their own row', !blocksForA.error && blocksForA.rows.length === 1, blocksForA.error || '');
+
+const profileOfA = await asRole('authenticated', beta, `select id from public.profiles where id = $1`, [alpha]);
+check('the blocked person cannot open the blocker profile', !profileOfA.error && profileOfA.rows.length === 0, profileOfA.error || '');
+const peer = await asRole('authenticated', alpha, `select username from public.block_peer($1)`, [beta]);
+check('the blocker can still read the name for the list', !peer.error && peer.rows[0]?.username === 'beta_b', peer.error || JSON.stringify(peer.rows));
+
+const vote = await asRole(
+  'authenticated',
+  beta,
+  `insert into public.votes (photo_id, user_id, value) values ($1, $2, 'like')`,
+  [photoA, beta],
+);
+check('a blocked person cannot vote', Boolean(vote.error) && vote.error.includes('photo_unavailable'), vote.error || 'inserted');
+
+const unverified = await asRole(
+  'authenticated',
+  fresh,
+  `insert into public.blocks (blocker_id, blocked_id) values ($1, $2)`,
+  [fresh, third],
+);
+check('an unverified email cannot block', Boolean(unverified.error) && unverified.error.includes('email_unverified'), unverified.error || 'inserted');
+
+const targets = [];
+for (let i = 0; i < 21; i += 1) targets.push(await user(`t${i}@x.co`, `target_${i}`));
+await db.query(`delete from public.blocks where blocker_id = $1`, [alpha]);
+for (let i = 0; i < 10; i += 1) {
+  const row = await asRole(
+    'authenticated',
+    alpha,
+    `insert into public.blocks (blocker_id, blocked_id) values ($1, $2)`,
+    [alpha, targets[i]],
+  );
+  check(`burst block ${i + 1}`, !row.error, row.error || '');
+}
+const burst = await asRole(
+  'authenticated',
+  alpha,
+  `insert into public.blocks (blocker_id, blocked_id) values ($1, $2)`,
+  [alpha, targets[10]],
+);
+check('the 11th block in ten minutes is rejected', Boolean(burst.error) && burst.error.includes('block_burst_limit'), burst.error || 'inserted');
+
+await db.query(`delete from public.blocks where blocker_id = $1`, [alpha]);
+await db.query(`alter table public.blocks disable trigger blocks_before_insert`);
+for (let i = 0; i < 20; i += 1) {
+  await db.query(
+    `insert into public.blocks (blocker_id, blocked_id, created_at)
+     values ($1, $2, now() - interval '30 minutes')`,
+    [alpha, targets[i]],
+  );
+}
+await db.query(`alter table public.blocks enable trigger blocks_before_insert`);
+const daily = await asRole(
+  'authenticated',
+  alpha,
+  `insert into public.blocks (blocker_id, blocked_id) values ($1, $2)`,
+  [alpha, targets[20]],
+);
+check('the 21st block in a day is rejected', Boolean(daily.error) && daily.error.includes('block_daily_limit'), daily.error || 'inserted');
+await asRole('authenticated', alpha, `delete from public.blocks where blocker_id = $1 and blocked_id = $2`, [alpha, targets[0]]);
+const afterUndo = await asRole(
+  'authenticated',
+  alpha,
+  `insert into public.blocks (blocker_id, blocked_id) values ($1, $2)`,
+  [alpha, targets[20]],
+);
+check('undo frees the daily slot', !afterUndo.error, afterUndo.error || '');
+
+const adminWrites = await db.query(
+  `select count(*)::int as n
+   from pg_proc p
+   join pg_namespace n on n.oid = p.pronamespace
+   join pg_language l on l.oid = p.prolang
+   where n.nspname = 'public'
+     and p.prokind = 'f'
+     and l.lanname in ('sql', 'plpgsql')
+     and p.proname <> 'blocks_before_insert'
+     and pg_get_functiondef(p.oid) ilike '%insert into public.blocks%'`,
+);
+check('no admin function writes a user block', adminWrites.rows[0].n === 0, String(adminWrites.rows[0].n));
+
+if (fails) {
+  console.error('FAILS', fails);
+  process.exit(1);
+}
+console.log('BLOCKS OK');
+await db.close();

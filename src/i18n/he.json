@@ -93,6 +93,7 @@
     "aria_wipe_down": "wipe down, לא אהבתי",
     "aria_share": "שיתוף התמונה",
     "aria_report": "דיווח על התמונה",
+    "aria_block": "חסימת המשתמש",
     "time_left": "נשאר {{t}}"
   },
   "stars": {
@@ -203,7 +204,8 @@
     "blocked_sub": "הם לא יכולים לראות את התמונות שלך, ואתם לא תראו את שלהם.",
     "unblock": "ביטול חסימה",
     "block_confirm_title": "לחסום את {{u}}?",
-    "block_confirm_sub": "התמונות שלו/ה ייעלמו מהפיד שלך, ולא יהיה אפשר לעקוב או להצביע."
+    "block_confirm_sub": "לא תראו זה את זה בפיד, בחיפוש, בהתראות ובדירוגים, ולא תוכלו ליצור קשר. הם לא יקבלו הודעה על החסימה.",
+    "block_confirm_cta": "חסימה"
   },
   "followers": {
     "title": "עוקבים",
@@ -397,7 +399,18 @@
   },
   "blocked": {
     "title": "משתמשים חסומים",
-    "empty": "לא חסמתם אף אחד."
+    "empty": "לא חסמתם אף אחד.",
+    "also_report": "גם לדווח",
+    "unblock": "בטל חסימה",
+    "unblock_confirm_title": "לבטל את החסימה של {{u}}?",
+    "unblock_confirm_sub": "הם יוכלו לראות את התמונות שלך, ואתם תראו שוב את שלהם.",
+    "unblock_confirm_cta": "בטל חסימה",
+    "unblocked_toast": "החסימה של {{u}} בוטלה",
+    "limit_title": "הגעתם למכסת החסימות",
+    "limit_sub": "אפשר לחסום עד {{n}} משתמשים ביום. המכסה מתחדשת בחצות שעון ישראל.",
+    "cannot_self": "אי אפשר לחסום את עצמך.",
+    "profile_unavailable_title": "המשתמש הזה לא זמין",
+    "content_unavailable_title": "התוכן הזה לא זמין"
   },
   "delete": {
     "title": "מחיקת החשבון",
@@ -555,6 +568,7 @@
   "toast": {
     "link_copied": "הקישור הועתק",
     "blocked": "{{u}} נחסם/ה",
+    "undo": "בטל",
     "followed": "התחלת לעקוב אחרי {{u}}",
     "photo_deleted": "התמונה נמחקה",
     "language_changed": "השפה שונתה"
@@ -566,7 +580,9 @@
   "a11y": {
     "timer": "נשארו {{t}}",
     "rank": "מקום {{n}}",
-    "stage": "שלב {{s}}"
+    "stage": "שלב {{s}}",
+    "block_dialog": "חלון אישור חסימה",
+    "unblock_dialog": "חלון אישור ביטול חסימה"
   },
   "plural": {
     "hours_one": "שעה",

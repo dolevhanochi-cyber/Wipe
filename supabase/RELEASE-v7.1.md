@@ -18,6 +18,7 @@ Production already has the migrations through `20261204170400_admin_badge_and_re
 10. `20261205170000_avatar_ref.sql`
 11. `20261205180000_pending_photos.sql`
 12. `20261205190000_report_hourly.sql`
+13. `20261205200000_blocks.sql`
 
 `20261205101200` stops if `public.stage_config` is missing. `20261205150000` stops if `photos.hidden_at` or `profiles.deletion_requested_at` is missing. Each file has `rollback/<name>.down.sql`.
 

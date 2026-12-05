@@ -118,7 +118,10 @@ describe('account deletion', () => {
     expect(settings.slice(flagAt, noteAt)).toContain('?');
     expect(privacy).toContain('testID="privacy-delete-account"');
     expect(privacy).toContain("router.push('/delete-account'");
-    expect(settings.indexOf("t('settings.blocked')")).toBeGreaterThan(
+    const blockedAt = settings.indexOf('testID="open-blocked"');
+    expect(blockedAt).toBeGreaterThan(-1);
+    expect(settings.slice(blockedAt - 500, blockedAt)).not.toContain('placeholderSettingsEnabled');
+    expect(settings.indexOf("t('settings.my_reports')")).toBeGreaterThan(
       settings.indexOf('PRODUCT_CONFIG.placeholderSettingsEnabled'),
     );
   });

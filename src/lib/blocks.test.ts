@@ -1,0 +1,43 @@
+// @ts-nocheck
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { colors } from '@/constants/colors';
+
+describe('user blocks', () => {
+  test('the server cases in section 11.31 pass in PGlite', () => {
+    const output = execFileSync(process.execPath, ['supabase/tests/blocks.mjs'], {
+      cwd: join(__dirname, '../..'),
+      encoding: 'utf8',
+      timeout: 120000,
+    });
+    expect(output).toContain('BLOCKS OK');
+    expect(output).not.toMatch(/^FAIL /m);
+  }, 120000);
+
+  test('the card menu, confirm dialog, and settings row use the spec keys', () => {
+    const root = join(__dirname, '..');
+    const card = readFileSync(join(root, 'components/feed/PhotoCard.tsx'), 'utf8');
+    const dialog = readFileSync(join(root, 'components/account/BlockDialog.tsx'), 'utf8');
+    const settings = readFileSync(join(root, 'app/(app)/(tabs)/settings/index.tsx'), 'utf8');
+    const home = readFileSync(join(root, 'app/(app)/(tabs)/index.tsx'), 'utf8');
+    expect(card).toContain("t('card.menu_block')");
+    expect(card).toContain("t('card.menu_report')");
+    expect(card).toContain('canReport');
+    expect(dialog).toContain("t('other.block_confirm_title'");
+    expect(dialog).toContain("t('other.block_confirm_cta')");
+    expect(dialog).toContain("t('blocked.also_report')");
+    expect(dialog).toContain("t('common.cancel')");
+    expect(dialog).toContain('colors.unlike');
+    expect(colors.unlike).toBe('#FF6B6B');
+    expect(dialog).toContain('useState(false)');
+    expect(home).toContain("t('toast.blocked'");
+    expect(home).toContain("t('toast.undo')");
+    expect(home).toContain('blockUndoSeconds');
+    const blockedAt = settings.indexOf('testID="open-blocked"');
+    expect(blockedAt).toBeGreaterThan(-1);
+    expect(settings.slice(blockedAt - 500, blockedAt)).not.toContain('placeholderSettingsEnabled');
+    expect(readFileSync(join(root, 'app/(app)/admin.tsx'), 'utf8')).not.toContain("from('blocks')");
+  });
+});
