@@ -13,7 +13,10 @@ import Svg, {
 
 import { colors } from '@/constants/theme';
 
-/** The only notification glyph. Swap this constant if that icon is replaced. */
+/**
+ * The only notification glyph. It stays the bell until the ringing-roll SVGs
+ * land in design-v6-tabbar-icons/notif-ringing-roll, then this constant swaps.
+ */
 export const TAB_NOTIFICATION_ICON = 'bell' as const;
 
 const SIZE = 27;

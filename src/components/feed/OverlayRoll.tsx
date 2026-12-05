@@ -18,25 +18,29 @@ const faces: Record<OverlaySide, Record<OverlayFace, number>> = {
   },
 };
 
-const sources = Object.values(faces).flatMap((side) => Object.values(side));
+const sides: OverlaySide[] = ['like', 'down'];
+const steps: OverlayFace[] = ['mild', 'medium', 'full'];
+const sources = sides.flatMap((side) => steps.map((face) => faces[side][face]));
 
 let warmed = false;
 
-/** Decode the six rolls once so the first drag does not pop an empty frame. */
+/** Decode the six rolls once so the first face change can cross-fade. */
 export function preloadOverlayRolls(): void {
   if (warmed) return;
   warmed = true;
   try {
+    const uris: string[] = [];
     for (const source of sources) {
       try {
         const uri = Asset.fromModule(source).uri;
-        if (uri) void Image.prefetch(uri).catch(() => undefined);
+        if (uri) uris.push(uri);
       } catch {
         // One missing face must not stop the others, or the feed.
       }
     }
+    if (uris.length > 0) void Image.prefetch(uris, 'memory-disk').catch(() => undefined);
   } catch {
-    // react-native-web has no Image.resolveAssetSource. Preload must never throw.
+    // A preload failure must never take down the feed.
   }
 }
 
@@ -60,25 +64,39 @@ export function OverlayRoll({
   }, []);
 
   const roll = overlayRoll(dx, cardWidth, downAllowed, reducedMotion);
-  if (!roll) return null;
   const full = Math.max(cardWidth, 0) * OVERLAY_FULL_WIDTH;
+  const scale = roll?.scale ?? 1;
 
   return (
     <View pointerEvents="none" style={styles.wrap}>
-      <Image
-        pointerEvents="none"
-        source={faces[roll.side][roll.face]}
-        style={{
-          width: full,
-          height: full,
-          opacity: roll.opacity,
-          transform: [{ scale: roll.scale }],
-        }}
-        contentFit="contain"
-        transition={reducedMotion ? 0 : 110}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      />
+      <View pointerEvents="none" style={{ width: full, height: full, transform: [{ scale }] }}>
+        {sides.flatMap((side) =>
+          steps.map((face) => {
+            const visible = roll?.side === side && roll.face === face;
+            return (
+              <Image
+                key={`${side}-${face}`}
+                pointerEvents="none"
+                source={faces[side][face]}
+                testID={`overlay-${side}-${face}`}
+                style={[
+                  styles.face,
+                  { width: full, height: full },
+                  {
+                    opacity: visible ? roll.opacity : 0,
+                    transitionProperty: 'opacity',
+                    transitionDuration: reducedMotion ? '0ms' : '110ms',
+                  },
+                ]}
+                contentFit="contain"
+                cachePolicy="memory-disk"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              />
+            );
+          }),
+        )}
+      </View>
     </View>
   );
 }
@@ -92,5 +110,10 @@ const styles = StyleSheet.create({
     left: 0,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  face: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
   },
 });
