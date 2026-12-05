@@ -1,4 +1,5 @@
--- A person the photo owner has blocked cannot report that photo.
+-- A report from someone the photo owner has blocked is dropped with no error.
+-- Raising an exception would tell that person they are blocked.
 -- The other direction stays open, so "block and also report" still inserts.
 -- The check is one way. It does not call the bidirectional helper. Not applied by the app.
 
@@ -33,7 +34,7 @@ begin
        and block.blocked_id = (select auth.uid())
       where photo.id = new.photo_id
     ) then
-      raise exception 'report_blocked';
+      return null;
     end if;
 
     perform pg_catalog.pg_advisory_xact_lock(

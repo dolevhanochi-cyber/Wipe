@@ -52,7 +52,8 @@ describe('user blocks', () => {
       'utf8',
     );
     expect(reportBlock).toContain('blocker_id = photo.owner_id');
-    expect(reportBlock).toContain('report_blocked');
+    expect(reportBlock).toContain('return null');
+    expect(reportBlock).not.toContain("raise exception 'report_blocked'");
     expect(reportBlock).not.toContain('is_blocked_pair');
   });
 });

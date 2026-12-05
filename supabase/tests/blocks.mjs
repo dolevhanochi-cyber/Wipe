@@ -191,10 +191,14 @@ const reportBack = await asRole(
   `insert into public.reports (reporter_id, photo_id, reason) values ($1, $2, 'spam')`,
   [beta, photoA],
 );
+const storedBack = await db.query(
+  `select count(*)::int as n from public.reports where reporter_id = $1 and photo_id = $2`,
+  [beta, photoA],
+);
 check(
-  'a blocked person cannot report the blocker',
-  Boolean(reportBack.error) && reportBack.error.includes('report_blocked'),
-  reportBack.error || 'inserted',
+  'a blocked reporter inserts no row and gets no error',
+  !reportBack.error && storedBack.rows[0].n === 0,
+  reportBack.error || String(storedBack.rows[0].n),
 );
 const reportForward = await asRole(
   'authenticated',

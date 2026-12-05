@@ -1,4 +1,5 @@
--- Restores report checks from before the one-way owner block.
+-- Restores report checks from before the silent one-way drop.
+-- The restored trigger inserts a normal report. It does not return null to hide a block.
 -- Does not delete reports, photos, or blocks.
 
 begin;
