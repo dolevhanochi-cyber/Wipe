@@ -1,0 +1,251 @@
+const SOI = 0xd8;
+const SOS = 0xda;
+const APP1 = 0xe1;
+const PNG_DROP = new Set(['eXIf', 'tEXt', 'iTXt', 'zTXt']);
+const PRODUCTION_ORIGIN = 'https://wipe.dlvhawk.workers.dev';
+
+export type ImageKind = 'jpeg' | 'png' | 'webp';
+
+export type StripOutcome =
+  | { outcome: 'ok'; bytes: Uint8Array; contentType: string }
+  | { outcome: 'stripped'; bytes: Uint8Array; contentType: string }
+  | { outcome: 'unsupported' }
+  | { outcome: 'unclean' };
+
+function textAt(bytes: Uint8Array, start: number, length: number): string {
+  let text = '';
+  const end = Math.min(bytes.length, start + length);
+  for (let index = start; index < end; index += 1) {
+    text += String.fromCharCode(bytes[index] ?? 0);
+  }
+  return text;
+}
+
+function concat(parts: Uint8Array[]): Uint8Array {
+  const size = parts.reduce((sum, part) => sum + part.length, 0);
+  const out = new Uint8Array(size);
+  let offset = 0;
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.length;
+  }
+  return out;
+}
+
+function u32be(bytes: Uint8Array, offset: number): number {
+  return (
+    ((bytes[offset] ?? 0) << 24) |
+    ((bytes[offset + 1] ?? 0) << 16) |
+    ((bytes[offset + 2] ?? 0) << 8) |
+    (bytes[offset + 3] ?? 0)
+  ) >>> 0;
+}
+
+function u32le(bytes: Uint8Array, offset: number): number {
+  return (
+    (bytes[offset] ?? 0) |
+    ((bytes[offset + 1] ?? 0) << 8) |
+    ((bytes[offset + 2] ?? 0) << 16) |
+    ((bytes[offset + 3] ?? 0) << 24)
+  ) >>> 0;
+}
+
+function writeU32le(value: number): Uint8Array {
+  return new Uint8Array([value & 0xff, (value >> 8) & 0xff, (value >> 16) & 0xff, (value >> 24) & 0xff]);
+}
+
+export function detectImageType(bytes: Uint8Array): ImageKind | 'other' {
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === SOI) return 'jpeg';
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return 'png';
+  }
+  if (bytes.length >= 12 && textAt(bytes, 0, 4) === 'RIFF' && textAt(bytes, 8, 4) === 'WEBP') {
+    return 'webp';
+  }
+  return 'other';
+}
+
+function stripJpeg(bytes: Uint8Array): Uint8Array {
+  const kept: Uint8Array[] = [bytes.subarray(0, 2)];
+  let index = 2;
+  while (index + 1 < bytes.length) {
+    if (bytes[index] !== 0xff) {
+      kept.push(bytes.subarray(index));
+      break;
+    }
+    const marker = bytes[index + 1] ?? 0;
+    if (marker === SOS || marker === 0xd9) {
+      kept.push(bytes.subarray(index));
+      break;
+    }
+    if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7)) {
+      kept.push(bytes.subarray(index, index + 2));
+      index += 2;
+      continue;
+    }
+    if (index + 3 >= bytes.length) {
+      kept.push(bytes.subarray(index));
+      break;
+    }
+    const length = ((bytes[index + 2] ?? 0) << 8) | (bytes[index + 3] ?? 0);
+    const next = index + 2 + length;
+    if (length < 2 || next > bytes.length) {
+      kept.push(bytes.subarray(index));
+      break;
+    }
+    const header = textAt(bytes, index + 4, 6);
+    const drop = marker === APP1 && (header.startsWith('Exif\u0000') || header.startsWith('http:'));
+    if (!drop) kept.push(bytes.subarray(index, next));
+    index = next;
+  }
+  return concat(kept);
+}
+
+function jpegClean(bytes: Uint8Array): boolean {
+  if (detectImageType(bytes) !== 'jpeg') return false;
+  let index = 2;
+  while (index + 1 < bytes.length) {
+    if (bytes[index] !== 0xff) return true;
+    const marker = bytes[index + 1] ?? 0;
+    if (marker === SOS || marker === 0xd9) return true;
+    if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7)) {
+      index += 2;
+      continue;
+    }
+    if (index + 3 >= bytes.length) return false;
+    const length = ((bytes[index + 2] ?? 0) << 8) | (bytes[index + 3] ?? 0);
+    const next = index + 2 + length;
+    if (length < 2 || next > bytes.length) return false;
+    const header = textAt(bytes, index + 4, 6);
+    if (marker === APP1 && (header.startsWith('Exif\u0000') || header.startsWith('http:'))) return false;
+    index = next;
+  }
+  return true;
+}
+
+function stripPng(bytes: Uint8Array): Uint8Array | null {
+  const kept: Uint8Array[] = [bytes.subarray(0, 8)];
+  let index = 8;
+  while (index + 12 <= bytes.length) {
+    const length = u32be(bytes, index);
+    const type = textAt(bytes, index + 4, 4);
+    const end = index + 12 + length;
+    if (end > bytes.length) return null;
+    if (!PNG_DROP.has(type)) kept.push(bytes.subarray(index, end));
+    index = end;
+    if (type === 'IEND') break;
+  }
+  if (index !== bytes.length && textAt(bytes, index - 8, 4) !== 'IEND') return null;
+  return concat(kept);
+}
+
+function pngClean(bytes: Uint8Array): boolean {
+  if (detectImageType(bytes) !== 'png') return false;
+  let index = 8;
+  let sawEnd = false;
+  while (index + 12 <= bytes.length) {
+    const length = u32be(bytes, index);
+    const type = textAt(bytes, index + 4, 4);
+    const end = index + 12 + length;
+    if (end > bytes.length) return false;
+    if (PNG_DROP.has(type)) return false;
+    sawEnd = type === 'IEND';
+    index = end;
+    if (sawEnd) break;
+  }
+  return sawEnd && index === bytes.length;
+}
+
+function stripWebp(bytes: Uint8Array): Uint8Array | null {
+  const chunks: Uint8Array[] = [];
+  let index = 12;
+  while (index + 8 <= bytes.length) {
+    const fourcc = textAt(bytes, index, 4);
+    const size = u32le(bytes, index + 4);
+    const dataStart = index + 8;
+    const padded = dataStart + size + (size % 2);
+    if (padded > bytes.length) return null;
+    if (fourcc !== 'EXIF' && fourcc !== 'XMP ') {
+      const data = new Uint8Array(bytes.subarray(dataStart, dataStart + size));
+      if (fourcc === 'VP8X' && data.length > 0) data[0] = (data[0] ?? 0) & ~0x0c;
+      const pad = size % 2 === 1 ? bytes.subarray(dataStart + size, padded) : new Uint8Array();
+      chunks.push(concat([textBytes(fourcc), writeU32le(data.length), data, pad]));
+    }
+    index = padded;
+  }
+  if (index !== bytes.length) return null;
+  const body = concat(chunks);
+  return concat([textBytes('RIFF'), writeU32le(body.length + 4), textBytes('WEBP'), body]);
+}
+
+function textBytes(value: string): Uint8Array {
+  return Uint8Array.from(value.split('').map((char) => char.charCodeAt(0)));
+}
+
+function webpClean(bytes: Uint8Array): boolean {
+  if (detectImageType(bytes) !== 'webp') return false;
+  let index = 12;
+  while (index + 8 <= bytes.length) {
+    const fourcc = textAt(bytes, index, 4);
+    const size = u32le(bytes, index + 4);
+    const dataStart = index + 8;
+    const padded = dataStart + size + (size % 2);
+    if (padded > bytes.length) return false;
+    if (fourcc === 'EXIF' || fourcc === 'XMP ') return false;
+    if (fourcc === 'VP8X' && size > 0 && ((bytes[dataStart] ?? 0) & 0x0c) !== 0) return false;
+    index = padded;
+  }
+  return index === bytes.length;
+}
+
+function contentType(kind: ImageKind): string {
+  if (kind === 'png') return 'image/png';
+  if (kind === 'webp') return 'image/webp';
+  return 'image/jpeg';
+}
+
+function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
+  if (left.length !== right.length) return false;
+  for (let index = 0; index < left.length; index += 1) {
+    if (left[index] !== right[index]) return false;
+  }
+  return true;
+}
+
+/** Strip metadata we understand. Unknown types, including HEIC, are unsupported. */
+export function stripImageBytes(bytes: Uint8Array): StripOutcome {
+  const kind = detectImageType(bytes);
+  if (kind === 'other') return { outcome: 'unsupported' };
+  const next = kind === 'jpeg' ? stripJpeg(bytes) : kind === 'png' ? stripPng(bytes) : stripWebp(bytes);
+  if (!next) return { outcome: 'unclean' };
+  const clean = kind === 'jpeg' ? jpegClean(next) : kind === 'png' ? pngClean(next) : webpClean(next);
+  if (!clean) return { outcome: 'unclean' };
+  if (sameBytes(bytes, next)) return { outcome: 'ok', bytes: next, contentType: contentType(kind) };
+  return { outcome: 'stripped', bytes: next, contentType: contentType(kind) };
+}
+
+export function resolveBucket(value: unknown): 'photos' | 'avatars' | null {
+  if (value === 'photos' || value === 'avatars') return value;
+  return null;
+}
+
+/** A missing Origin is allowed. A present Origin must be production, or listed in ALLOWED_DEV_ORIGINS. */
+export function originAllowed(origin: string | null, devOrigins = ''): boolean {
+  if (!origin) return true;
+  if (origin === PRODUCTION_ORIGIN) return true;
+  return devOrigins
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0)
+    .includes(origin);
+}

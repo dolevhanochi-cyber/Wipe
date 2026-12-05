@@ -2,6 +2,12 @@ import { t } from '@/i18n';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { getSupabase } from '@/lib/supabase';
 
+/** A non-2xx strip, including 415 unsupported, is a failure when the server strip is required. */
+export function stripInvokeFailed(result: { data?: unknown; error?: unknown }): boolean {
+  if (result.error) return true;
+  return result.data === 'unsupported' || result.data === 'unclean';
+}
+
 export class StripStoredError extends Error {
   constructor() {
     super(t('err.exif_strip'));
@@ -22,10 +28,10 @@ export async function stripStoredExif(bucket: 'photos' | 'avatars', path: string
     return;
   }
   try {
-    const { error } = await supabase.functions.invoke('strip-photo-exif', {
+    const result = await supabase.functions.invoke('strip-photo-exif', {
       body: { bucket, path },
     });
-    if (error) throw error;
+    if (stripInvokeFailed(result)) throw result.error ?? new Error(String(result.data));
   } catch (error) {
     if (required) {
       if (error instanceof StripStoredError) throw error;

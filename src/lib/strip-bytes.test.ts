@@ -1,0 +1,164 @@
+// @ts-nocheck
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import {
+  detectImageType,
+  originAllowed,
+  resolveBucket,
+  stripImageBytes,
+} from '../../supabase/functions/strip-photo-exif/strip-bytes';
+
+function text(value: string): Uint8Array {
+  return Uint8Array.from(value.split('').map((char) => char.charCodeAt(0)));
+}
+
+function concat(parts: Uint8Array[]): Uint8Array {
+  const size = parts.reduce((sum, part) => sum + part.length, 0);
+  const out = new Uint8Array(size);
+  let offset = 0;
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.length;
+  }
+  return out;
+}
+
+function u32be(value: number): Uint8Array {
+  return new Uint8Array([(value >> 24) & 0xff, (value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff]);
+}
+
+function u32le(value: number): Uint8Array {
+  return new Uint8Array([value & 0xff, (value >> 8) & 0xff, (value >> 16) & 0xff, (value >> 24) & 0xff]);
+}
+
+function pngChunk(type: string, data: Uint8Array): Uint8Array {
+  return concat([u32be(data.length), text(type), data, new Uint8Array(4)]);
+}
+
+function jpegWithGps(): Uint8Array {
+  const payload = text('Exif\u0000\u0000GPS');
+  const length = 2 + payload.length;
+  return concat([
+    new Uint8Array([0xff, 0xd8, 0xff, 0xe1, (length >> 8) & 0xff, length & 0xff]),
+    payload,
+    new Uint8Array([0xff, 0xda, 0x00, 0x04, 0x01, 0x02, 0xff, 0xd9]),
+  ]);
+}
+
+function pngWithMetadata(): Uint8Array {
+  const signature = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  return concat([
+    signature,
+    pngChunk('IHDR', new Uint8Array(13)),
+    pngChunk('tEXt', text('Comment\u0000hello')),
+    pngChunk('eXIf', text('Exif\u0000GPS')),
+    pngChunk('IDAT', new Uint8Array([1, 2, 3, 4])),
+    pngChunk('IEND', new Uint8Array()),
+  ]);
+}
+
+function webpWithExif(): Uint8Array {
+  const vp8x = new Uint8Array(10);
+  vp8x[0] = 0x0c;
+  const exif = text('Exif\u0000GPS');
+  const chunks = concat([
+    text('VP8X'),
+    u32le(vp8x.length),
+    vp8x,
+    text('EXIF'),
+    u32le(exif.length),
+    exif,
+    exif.length % 2 === 1 ? new Uint8Array([0]) : new Uint8Array(),
+  ]);
+  return concat([text('RIFF'), u32le(chunks.length + 4), text('WEBP'), chunks]);
+}
+
+function heic(): Uint8Array {
+  return concat([
+    u32be(0x18),
+    text('ftyp'),
+    text('heic'),
+    new Uint8Array(4),
+    text('mif1'),
+    new Uint8Array(4),
+  ]);
+}
+
+describe('server metadata stripping', () => {
+  test('a JPEG loses its GPS EXIF and stays a JPEG', () => {
+    const original = jpegWithGps();
+    expect(detectImageType(original)).toBe('jpeg');
+    expect(new TextDecoder().decode(original)).toContain('GPS');
+    const result = stripImageBytes(original);
+    expect(result.outcome).toBe('stripped');
+    if (result.outcome !== 'stripped') return;
+    expect(result.contentType).toBe('image/jpeg');
+    expect(new TextDecoder().decode(result.bytes)).not.toContain('GPS');
+    expect(result.bytes[0]).toBe(0xff);
+    expect(result.bytes[1]).toBe(0xd8);
+    expect(stripImageBytes(result.bytes).outcome).toBe('ok');
+  });
+
+  test('a PNG drops eXIf and tEXt and keeps the picture chunks', () => {
+    const original = pngWithMetadata();
+    expect(new TextDecoder().decode(original)).toContain('GPS');
+    const result = stripImageBytes(original);
+    expect(result.outcome).toBe('stripped');
+    if (result.outcome !== 'stripped') return;
+    expect(result.contentType).toBe('image/png');
+    const decoded = new TextDecoder().decode(result.bytes);
+    expect(decoded).not.toContain('GPS');
+    expect(decoded).not.toContain('Comment');
+    expect(decoded).toContain('IHDR');
+    expect(decoded).toContain('IDAT');
+    expect(decoded).toContain('IEND');
+    expect(stripImageBytes(result.bytes).outcome).toBe('ok');
+  });
+
+  test('a WebP drops EXIF and clears the VP8X EXIF and XMP flags', () => {
+    const original = webpWithExif();
+    expect(new TextDecoder().decode(original)).toContain('GPS');
+    const result = stripImageBytes(original);
+    expect(result.outcome).toBe('stripped');
+    if (result.outcome !== 'stripped') return;
+    expect(result.contentType).toBe('image/webp');
+    expect(new TextDecoder().decode(result.bytes)).not.toContain('GPS');
+    expect(new TextDecoder().decode(result.bytes)).not.toContain('EXIF');
+    const vp8x = new TextDecoder().decode(result.bytes).indexOf('VP8X');
+    expect(vp8x).toBeGreaterThan(0);
+    expect((result.bytes[vp8x + 8] ?? 0) & 0x0c).toBe(0);
+    expect(stripImageBytes(result.bytes).outcome).toBe('ok');
+  });
+
+  test('HEIC is unsupported and is not reported as clean', () => {
+    const result = stripImageBytes(heic());
+    expect(detectImageType(heic())).toBe('other');
+    expect(result).toEqual({ outcome: 'unsupported' });
+  });
+
+  test('an unknown bucket is rejected and dev origins are opt-in', () => {
+    expect(resolveBucket('photos')).toBe('photos');
+    expect(resolveBucket('avatars')).toBe('avatars');
+    expect(resolveBucket('other')).toBeNull();
+    expect(resolveBucket(undefined)).toBeNull();
+    expect(originAllowed('https://wipe.dlvhawk.workers.dev')).toBe(true);
+    expect(originAllowed('http://localhost:8081')).toBe(false);
+    expect(originAllowed('http://127.0.0.1:8081')).toBe(false);
+    expect(originAllowed('http://localhost:8081', 'http://localhost:8081')).toBe(true);
+    expect(originAllowed(null)).toBe(true);
+  });
+
+  test('the function source keeps production origins closed and the rate limit per instance', () => {
+    const source = readFileSync(
+      join(__dirname, '../../supabase/functions/strip-photo-exif/index.ts'),
+      'utf8',
+    );
+    expect(source).not.toContain('localhost:8081');
+    expect(source).not.toContain('127.0.0.1:8081');
+    expect(source).toContain('ALLOWED_DEV_ORIGINS');
+    expect(source).toContain('Per instance');
+    expect(source).toContain("'bucket', 400");
+    expect(source).toContain("'unsupported', 415");
+  });
+});

@@ -8,7 +8,7 @@ jest.mock('@/lib/supabase', () => {
 });
 
 import { PRODUCT_CONFIG } from '@/lib/product-config';
-import { StripStoredError, stripStoredExif } from '@/lib/strip-stored';
+import { StripStoredError, stripInvokeFailed, stripStoredExif } from '@/lib/strip-stored';
 
 const call = (jest.requireMock('@/lib/supabase') as { invoke: jest.Mock }).invoke;
 
@@ -24,6 +24,13 @@ describe('server exif strip', () => {
     Object.assign(PRODUCT_CONFIG, { exifServerStripRequired: false });
     call.mockResolvedValue({ error: new Error('function not found') });
     await expect(stripStoredExif('photos', 'user/a.jpg')).resolves.toBeUndefined();
+  });
+
+  test('a 415 unsupported response fails the upload while the flag is on', async () => {
+    expect(stripInvokeFailed({ data: 'unsupported', error: { status: 415 } })).toBe(true);
+    Object.assign(PRODUCT_CONFIG, { exifServerStripRequired: true });
+    call.mockResolvedValue({ data: 'unsupported', error: { status: 415 } });
+    await expect(stripStoredExif('photos', 'user/a.heic')).rejects.toBeInstanceOf(StripStoredError);
   });
 
   test('a missing function fails visibly while the flag is on', async () => {
