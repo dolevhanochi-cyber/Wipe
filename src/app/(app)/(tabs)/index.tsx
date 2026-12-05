@@ -137,8 +137,9 @@ export default function HomeScreen() {
   }
 
   return (
+    <View style={styles.screen}>
     <ScrollView
-      style={styles.screen}
+      style={styles.feed}
       contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
     >
@@ -229,6 +230,7 @@ export default function HomeScreen() {
             />
           ))
         : null}
+    </ScrollView>
       {blockToast ? (
         <View style={[styles.toast, { bottom: TABBAR.undoToastBottom }]} testID="block-toast">
           <Text style={styles.note}>{t('toast.blocked', { u: blockToast.username })}</Text>
@@ -255,7 +257,7 @@ export default function HomeScreen() {
         </View>
       ) : null}
       {reportAfterBlock && userId ? (
-        <View style={styles.toast} testID="block-report-followup">
+        <View style={[styles.toast, { bottom: TABBAR.undoToastBottom + 160 }]} testID="block-report-followup">
           <ReportReasons
             title={t('report.title')}
             busy={reportBusy}
@@ -277,7 +279,7 @@ export default function HomeScreen() {
           />
         </View>
       ) : null}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -285,6 +287,9 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  feed: {
+    flex: 1,
   },
   content: {
     flexGrow: 1,

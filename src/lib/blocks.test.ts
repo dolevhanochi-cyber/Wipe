@@ -35,6 +35,8 @@ describe('user blocks', () => {
     expect(home).toContain("t('toast.blocked'");
     expect(home).toContain("t('toast.undo')");
     expect(home).toContain('blockUndoSeconds');
+    expect(home.indexOf('testID="block-toast"')).toBeGreaterThan(home.indexOf('</ScrollView>'));
+    expect(home).toContain('bottom: TABBAR.undoToastBottom');
     const blockedAt = settings.indexOf('testID="open-blocked"');
     expect(blockedAt).toBeGreaterThan(-1);
     expect(settings.slice(blockedAt - 500, blockedAt)).toContain('blockingEnabled');
