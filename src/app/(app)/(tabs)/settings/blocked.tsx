@@ -48,16 +48,23 @@ export default function BlockedUsersScreen() {
           </Text>
         ) : null}
         {people?.map((person) => {
-          const name = person.display_name || person.username;
+          const unavailable = !person.username;
+          const name = unavailable
+            ? t('blocked.profile_unavailable_title')
+            : person.display_name || person.username;
           return (
-            <View key={person.blocked_id} style={styles.row} testID={`blocked-row-${person.username}`}>
+            <View
+              key={person.blocked_id}
+              style={styles.row}
+              testID={unavailable ? 'blocked-row-unavailable' : `blocked-row-${person.username}`}
+            >
               <View style={styles.avatar}>
-                <Text style={styles.letter}>{name.slice(0, 1)}</Text>
+                <Text style={styles.letter}>{unavailable ? '' : name.slice(0, 1)}</Text>
               </View>
               <Text style={styles.name}>{name}</Text>
               <Pressable
                 accessibilityRole="button"
-                testID={`unblock-${person.username}`}
+                testID={unavailable ? 'unblock-unavailable' : `unblock-${person.username}`}
                 onPress={() => setPending(person)}
                 style={styles.unblock}
               >
@@ -74,7 +81,11 @@ export default function BlockedUsersScreen() {
             style={styles.dialog}
           >
             <Text style={styles.title}>
-              {t('blocked.unblock_confirm_title', { u: pending.display_name || pending.username })}
+              {t('blocked.unblock_confirm_title', {
+                u: pending.username
+                  ? pending.display_name || pending.username
+                  : t('blocked.profile_unavailable_title'),
+              })}
             </Text>
             <Text style={styles.body}>{t('blocked.unblock_confirm_sub')}</Text>
             <Button
@@ -87,7 +98,13 @@ export default function BlockedUsersScreen() {
                   setPeople((current) =>
                     (current ?? []).filter((item) => item.blocked_id !== person.blocked_id),
                   );
-                  setNote(t('blocked.unblocked_toast', { u: person.display_name || person.username }));
+                  setNote(
+                    t('blocked.unblocked_toast', {
+                      u: person.username
+                        ? person.display_name || person.username
+                        : t('blocked.profile_unavailable_title'),
+                    }),
+                  );
                   setPending(null);
                 });
               }}

@@ -143,6 +143,38 @@ check('the blocked person cannot open the blocker profile', !profileOfA.error &&
 const peer = await asRole('authenticated', alpha, `select username from public.block_peer($1)`, [beta]);
 check('the blocker can still read the name for the list', !peer.error && peer.rows[0]?.username === 'beta_b', peer.error || JSON.stringify(peer.rows));
 
+const pending = await asRole('authenticated', beta, `select public.request_account_deletion()`);
+const listed = await asRole(
+  'authenticated',
+  alpha,
+  `select blocked_id, username, display_name, avatar_url from public.my_block_list()`,
+);
+const hiddenName = listed.rows?.find((row) => row.blocked_id === beta);
+check(
+  'a pending account shows no name or avatar in the block list',
+  !pending.error &&
+    !listed.error &&
+    hiddenName &&
+    hiddenName.username === null &&
+    hiddenName.display_name === null &&
+    hiddenName.avatar_url === null,
+  pending.error || listed.error || JSON.stringify(hiddenName),
+);
+const stillThere = await asRole(
+  'authenticated',
+  alpha,
+  `delete from public.blocks where blocker_id = $1 and blocked_id = $2`,
+  [alpha, beta],
+);
+check('unblock still works when the account is pending', !stillThere.error, stillThere.error || '');
+await asRole(
+  'authenticated',
+  alpha,
+  `insert into public.blocks (blocker_id, blocked_id) values ($1, $2)`,
+  [alpha, beta],
+);
+await asRole('authenticated', beta, `select public.restore_pending_deletion()`);
+
 const vote = await asRole(
   'authenticated',
   beta,

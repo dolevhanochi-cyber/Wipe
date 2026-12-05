@@ -3,7 +3,7 @@ import { getSupabase } from '@/lib/supabase';
 
 export type BlockedPerson = {
   blocked_id: string;
-  username: string;
+  username: string | null;
   display_name: string | null;
   avatar_url: string | null;
 };

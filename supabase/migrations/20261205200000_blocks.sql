@@ -208,7 +208,10 @@ stable
 security definer
 set search_path = ''
 as $$
-  select person.username, person.display_name, person.avatar_url
+  select
+    case when person.deletion_requested_at is null then person.username end,
+    case when person.deletion_requested_at is null then person.display_name end,
+    case when person.deletion_requested_at is null then person.avatar_url end
   from public.blocks as mine
   join public.profiles as person on person.id = mine.blocked_id
   where mine.blocker_id = (select auth.uid())
@@ -225,7 +228,11 @@ stable
 security definer
 set search_path = ''
 as $$
-  select person.id, person.username, person.display_name, person.avatar_url
+  select
+    person.id,
+    case when person.deletion_requested_at is null then person.username end,
+    case when person.deletion_requested_at is null then person.display_name end,
+    case when person.deletion_requested_at is null then person.avatar_url end
   from public.blocks as mine
   join public.profiles as person on person.id = mine.blocked_id
   where mine.blocker_id = (select auth.uid())
