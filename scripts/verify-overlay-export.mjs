@@ -93,7 +93,9 @@ const tabMarks = {
   home: 'M3.5 10.5 12 3.5l8.5 7V20',
   discover: 'M15.6 8.4l-2.1 5.1',
   stars: 'M12 3.2l2.7 5.5 6 .9',
-  notifications: 'M6 9a6 6 0 0 1 12 0c0 6.5 2.5 8.5',
+  'notifications-off': 'M6.15 7.25V16.35c0 1.55 2.6 2.7 5.85 2.7s5.85-1.15 5.85-2.7V7.25',
+  'notifications-on':
+    'M6.15 7.25V16.35c0 1.55 2.6 2.7 5.85 2.7s5.85-1.15 5.85-2.7V7.25c0 1.5-2.6 2.6-5.85 2.6S6.15 8.75 6.15 7.25z',
   profile: 'M3.3 7.4V17.4C3.3 19.2',
 };
 
@@ -112,4 +114,6 @@ if (bundle.includes('notifications-poop') || /tabbar\/[^"'\\\s]*@[23]x/.test(bun
 }
 
 if (failed > 0) process.exit(1);
-console.log(`verify:export: all ${FACES.length} overlay faces and 5 tab icons are in the bundle`);
+console.log(
+  `verify:export: all ${FACES.length} overlay faces and the tab icons, including both ringing-roll states, are in the bundle`,
+);

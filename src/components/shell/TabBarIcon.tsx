@@ -14,10 +14,10 @@ import Svg, {
 import { colors } from '@/constants/theme';
 
 /**
- * The only notification glyph. It stays the bell until the ringing-roll SVGs
- * land in design-v6-tabbar-icons/notif-ringing-roll, then this constant swaps.
+ * The only notification glyph. Swap this constant to change the tab icon.
+ * Dolev chose the ringing roll (decision 26).
  */
-export const TAB_NOTIFICATION_ICON = 'bell' as const;
+export const TAB_NOTIFICATION_ICON = 'ringing-roll' as const;
 
 const SIZE = 27;
 const OFF = colors.muted;
@@ -136,27 +136,35 @@ function StarsIcon({ active }: { active: boolean }) {
   );
 }
 
-function BellIcon({ active }: { active: boolean }) {
-  const bell = 'M6 9a6 6 0 0 1 12 0c0 6.5 2.5 8.5 2.5 8.5h-17S6 15.5 6 9z';
+function RingingRollIcon({ active }: { active: boolean }) {
+  const waves = [
+    'M4.05 9.2c-1.4 1.25-1.45 4.15 0 5.4',
+    'M2.15 7.9c-2.2 2-2.25 6.15 0 8.15',
+    'M19.95 9.2c1.4 1.25 1.45 4.15 0 5.4',
+    'M21.85 7.9c2.2 2 2.25 6.15 0 8.15',
+  ];
   if (!active) {
     return (
       <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24" fill="none">
         <Path
-          d={bell}
+          d="M6.15 7.25V16.35c0 1.55 2.6 2.7 5.85 2.7s5.85-1.15 5.85-2.7V7.25"
           stroke={OFF}
           strokeWidth={1.8}
+          strokeLinecap="round"
           strokeLinejoin="round"
-          strokeLinecap="round"
         />
-        <Path d="M3.5 17.5h17" stroke={colors.background} strokeWidth={2.4} />
-        <Path
-          d="M3.5 17.5h17"
-          stroke={OFF}
-          strokeWidth={1.8}
-          strokeDasharray="2 2.2"
-          strokeLinecap="round"
-        />
-        <Path d="M10.2 20.6a2 2 0 0 0 3.6 0" stroke={OFF} strokeWidth={1.8} strokeLinecap="round" />
+        <Ellipse cx={12} cy={7.25} rx={5.85} ry={2.45} stroke={OFF} strokeWidth={1.8} />
+        <Ellipse cx={12} cy={7.25} rx={2.15} ry={0.85} stroke={OFF} strokeWidth={1.8} />
+        {waves.map((d) => (
+          <Path
+            key={d}
+            d={d}
+            stroke={OFF}
+            strokeWidth={1.8}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ))}
       </Svg>
     );
   }
@@ -166,24 +174,26 @@ function BellIcon({ active }: { active: boolean }) {
         <GoldFill id="gnotificationson" />
         <Mask id="knotificationson">
           <Rect width={24} height={24} fill="#fff" />
-          <Path
-            d="M5 19.6h14"
-            stroke="#000"
-            strokeWidth={1.5}
-            strokeDasharray="2 2.2"
-            fill="none"
-          />
+          <Ellipse cx={12} cy={7.25} rx={2.2} ry={0.88} fill="#000" />
         </Mask>
       </Defs>
       <G mask="url(#knotificationson)">
         <Path
-          d={bell}
+          d="M6.15 7.25V16.35c0 1.55 2.6 2.7 5.85 2.7s5.85-1.15 5.85-2.7V7.25c0 1.5-2.6 2.6-5.85 2.6S6.15 8.75 6.15 7.25z"
           fill="url(#gnotificationson)"
-          stroke="url(#gnotificationson)"
-          strokeWidth={1}
         />
+        <Ellipse cx={12} cy={7.25} rx={5.85} ry={2.45} fill="url(#gnotificationson)" />
       </G>
-      <Path d="M10.2 20.6a2 2 0 0 0 3.6 0" stroke="url(#gnotificationson)" />
+      {waves.map((d) => (
+        <Path
+          key={d}
+          d={d}
+          fill="none"
+          stroke="url(#gnotificationson)"
+          strokeWidth={1.7}
+          strokeLinecap="round"
+        />
+      ))}
     </Svg>
   );
 }
@@ -246,7 +256,7 @@ function ProfileRoll({ active }: { active: boolean }) {
 }
 
 const NOTIFICATION_ICONS = {
-  bell: BellIcon,
+  'ringing-roll': RingingRollIcon,
 } as const;
 
 export function TabBarIcon({
