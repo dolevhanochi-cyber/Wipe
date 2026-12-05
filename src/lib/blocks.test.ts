@@ -47,5 +47,12 @@ describe('user blocks', () => {
       'blockingEnabled',
     );
     expect(readFileSync(join(root, 'app/(app)/admin.tsx'), 'utf8')).not.toContain("from('blocks')");
+    const reportBlock = readFileSync(
+      join(root, '../supabase/migrations/20261205210000_report_owner_block.sql'),
+      'utf8',
+    );
+    expect(reportBlock).toContain('blocker_id = photo.owner_id');
+    expect(reportBlock).toContain('report_blocked');
+    expect(reportBlock).not.toContain('is_blocked_pair');
   });
 });

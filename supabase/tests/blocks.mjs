@@ -185,6 +185,61 @@ const vote = await asRole(
 );
 check('a blocked person cannot vote', Boolean(vote.error) && vote.error.includes('photo_unavailable'), vote.error || 'inserted');
 
+const reportBack = await asRole(
+  'authenticated',
+  beta,
+  `insert into public.reports (reporter_id, photo_id, reason) values ($1, $2, 'spam')`,
+  [beta, photoA],
+);
+check(
+  'a blocked person cannot report the blocker',
+  Boolean(reportBack.error) && reportBack.error.includes('report_blocked'),
+  reportBack.error || 'inserted',
+);
+const reportForward = await asRole(
+  'authenticated',
+  alpha,
+  `insert into public.reports (reporter_id, photo_id, reason) values ($1, $2, 'spam')`,
+  [alpha, photoB],
+);
+check('the blocker can still report that person', !reportForward.error, reportForward.error || '');
+
+const aged = [];
+for (let i = 0; i < 4; i += 1) aged.push(await user(`age${i}@x.co`, `aged_${i}`));
+await db.query(
+  `update public.profiles set created_at = now() - interval '3 days' where id = any($1::uuid[])`,
+  [aged],
+);
+const agedReport = async (index) =>
+  asRole(
+    'authenticated',
+    aged[index],
+    `insert into public.reports (reporter_id, photo_id, reason) values ($1, $2, 'spam')`,
+    [aged[index], photoC],
+  );
+check('an older account can report', !(await agedReport(0)).error, '');
+await asRole(
+  'authenticated',
+  third,
+  `insert into public.blocks (blocker_id, blocked_id) values ($1, $2)`,
+  [third, aged[0]],
+);
+check('a second older report is stored', !(await agedReport(1)).error, '');
+check('a third older report is stored', !(await agedReport(2)).error, '');
+const hiddenEarly = await db.query(`select hidden_at from public.photos where id = $1`, [photoC]);
+check(
+  'a report from someone the owner blocked does not count toward hiding',
+  hiddenEarly.rows[0].hidden_at === null,
+  String(hiddenEarly.rows[0].hidden_at),
+);
+check('a fourth unblocked report is stored', !(await agedReport(3)).error, '');
+const hiddenLate = await db.query(`select hidden_at is not null as hidden from public.photos where id = $1`, [photoC]);
+check(
+  'three reports from people the owner has not blocked still hide the photo',
+  hiddenLate.rows[0].hidden === true,
+  String(hiddenLate.rows[0].hidden),
+);
+
 const unverified = await asRole(
   'authenticated',
   fresh,
