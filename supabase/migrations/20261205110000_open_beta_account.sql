@@ -24,6 +24,7 @@ as $$
     select 1
     from auth.users
     where id = user_id
+      and id = (select auth.uid())
       and email_confirmed_at is not null
   );
 $$;
@@ -124,6 +125,17 @@ begin
     raise exception 'username_immutable';
   end if;
 
+  if tg_op = 'UPDATE' then
+    if new.age_confirmed_16 is distinct from old.age_confirmed_16
+       or new.age_confirmed_at is distinct from old.age_confirmed_at then
+      raise exception 'profile_field_locked';
+    end if;
+    if new.display_name is not distinct from old.display_name
+       and new.display_name_changed_at is distinct from old.display_name_changed_at then
+      raise exception 'profile_field_locked';
+    end if;
+  end if;
+
   if tg_op = 'INSERT' then
     if lower(btrim(new.username)) = any (rules.username_reserved) then
       raise exception 'username_reserved';
@@ -156,6 +168,11 @@ end;
 $$;
 
 revoke all on function public.guard_profile_account() from public, anon, authenticated;
+
+revoke insert (age_confirmed_16, age_confirmed_at, display_name_changed_at)
+  on public.profiles from authenticated;
+revoke update (age_confirmed_16, age_confirmed_at, display_name_changed_at)
+  on public.profiles from authenticated;
 
 drop trigger if exists profiles_guard_account on public.profiles;
 create trigger profiles_guard_account
@@ -235,7 +252,7 @@ begin
   end if;
 
   select * into stage_rules from public.stage_rules();
-  select * into product from public.product_config where id;
+  select * into product from public.product_rules();
 
   new.stage := 'new';
   new.likes_count := 0;

@@ -1,12 +1,14 @@
 import type { Session } from '@supabase/supabase-js';
 
 import { t } from '@/i18n';
+import { preparePhotoJpeg, PhotoPrepareError } from '@/lib/prepare-photo';
+import { stripStoredExif } from '@/lib/strip-stored';
 import { STAGE_CONFIG } from '@/lib/stage-config';
 import { mapAuthError } from '@/lib/auth-errors';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { getAuthRedirect } from '@/lib/linking';
-import { restoreAccountOnSignIn } from '@/lib/account-deletion';
 import { getSupabase } from '@/lib/supabase';
+import { turnstileEnabled } from '@/lib/turnstile';
 import {
   hasErrors,
   validateEmail,
@@ -21,6 +23,7 @@ export type ActionFailure = { ok: false; message: string };
 export type SessionSuccess = { ok: true; session: Session };
 
 const confirmEmailMessage = t('err.confirm_email');
+const captchaMessage = t('err.captcha');
 const loginNeedsConfirmMessage = t('err.login_needs_confirm');
 const avatarTooLargeMessage = t('err.file_large');
 const AVATAR_LIMIT_BYTES = STAGE_CONFIG.photoMaxBytes;
@@ -29,7 +32,11 @@ function missingConfig(): ActionFailure {
   return { ok: false, message: configMessage(getSupabaseConfigStatus()) };
 }
 
-export async function signUp(input: SignUpInput): Promise<SessionSuccess | ActionFailure> {
+export async function signUp(
+  input: SignUpInput,
+  captchaToken?: string | null,
+): Promise<SessionSuccess | ActionFailure> {
+  if (turnstileEnabled() && !captchaToken) return { ok: false, message: captchaMessage };
   const errors = validateSignUp(input);
   if (hasErrors(errors)) {
     return { ok: false, message: Object.values(errors)[0] ?? t('err.check_fields') };
@@ -42,7 +49,7 @@ export async function signUp(input: SignUpInput): Promise<SessionSuccess | Actio
   // so this string is what handle_new_user stores.
   const username = input.username.trim();
   const email = input.email.trim();
-  const displayName = input.displayName?.trim() ?? '';
+  const profileData = signUpUserData({ username, displayName: input.displayName });
 
   try {
     const { data: available, error: availableError } = await supabase.rpc('username_available', {
@@ -55,12 +62,9 @@ export async function signUp(input: SignUpInput): Promise<SessionSuccess | Actio
       email,
       password: input.password,
       options: {
-        data: {
-          username,
-          age_confirmed_16: true,
-          ...(displayName ? { display_name: displayName } : {}),
-        },
+        data: profileData,
         emailRedirectTo: getAuthRedirect('/'),
+        ...(captchaToken ? { captchaToken } : {}),
       },
     });
 
@@ -75,11 +79,14 @@ export async function signUp(input: SignUpInput): Promise<SessionSuccess | Actio
 export async function signIn(
   email: string,
   password: string,
+  captchaToken?: string | null,
 ): Promise<SessionSuccess | ActionFailure> {
   const errors = validateLogin({ email, password });
   if (hasErrors(errors)) {
     return { ok: false, message: Object.values(errors)[0] ?? t('err.check_fields') };
   }
+
+  if (turnstileEnabled() && !captchaToken) return { ok: false, message: captchaMessage };
 
   const supabase = getSupabase();
   if (!supabase) return missingConfig();
@@ -87,12 +94,26 @@ export async function signIn(
   const { data, error } = await supabase.auth.signInWithPassword({
     email: email.trim(),
     password,
+    options: captchaToken ? { captchaToken } : undefined,
   });
 
   if (error) return { ok: false, message: mapAuthError(error) };
   if (!data.session) return { ok: false, message: loginNeedsConfirmMessage };
-  await restoreAccountOnSignIn();
   return { ok: true, session: data.session };
+}
+
+/** Sent at sign-up. A birthdate is never included. */
+export function signUpUserData(input: { username: string; displayName?: string }): {
+  username: string;
+  age_confirmed_16: true;
+  display_name?: string;
+} {
+  const displayName = input.displayName?.trim() ?? '';
+  return {
+    username: input.username.trim(),
+    age_confirmed_16: true,
+    ...(displayName ? { display_name: displayName } : {}),
+  };
 }
 
 export async function sendPasswordReset(email: string): Promise<{ ok: true } | ActionFailure> {
@@ -136,19 +157,19 @@ export async function uploadAvatar(
   if (!supabase) return missingConfig();
 
   try {
-    const type = mimeType && mimeType.startsWith('image/') ? mimeType : 'image/jpeg';
-    const response = await fetch(uri);
-    const buffer = await response.arrayBuffer();
-    if (buffer.byteLength > AVATAR_LIMIT_BYTES) {
+    void mimeType;
+    const prepared = await preparePhotoJpeg(uri);
+    if (prepared.bytes.byteLength > AVATAR_LIMIT_BYTES) {
       return { ok: false, message: avatarTooLargeMessage };
     }
-    // One object per user. Older uploads used avatar.jpg / avatar.png.
+    // One object per user. The profile stores the path, not an arbitrary URL.
     const path = `${userId}/avatar`;
-    const { error: uploadError } = await supabase.storage.from('avatars').upload(path, buffer, {
-      contentType: type,
+    const { error: uploadError } = await supabase.storage.from('avatars').upload(path, prepared.bytes, {
+      contentType: 'image/jpeg',
       upsert: true,
     });
     if (uploadError) return { ok: false, message: mapAuthError(uploadError) };
+    await stripStoredExif('avatars', path);
     await supabase.storage
       .from('avatars')
       .remove([
@@ -158,15 +179,14 @@ export async function uploadAvatar(
         `${userId}/avatar.webp`,
       ]);
 
-    const { data } = supabase.storage.from('avatars').getPublicUrl(path);
-    const avatarUrl = `${data.publicUrl}?v=${Date.now()}`;
     const { error: updateError } = await supabase
       .from('profiles')
-      .update({ avatar_url: avatarUrl })
+      .update({ avatar_url: path })
       .eq('id', userId);
     if (updateError) return { ok: false, message: mapAuthError(updateError) };
-    return { ok: true, url: avatarUrl };
+    return { ok: true, url: path };
   } catch (error) {
+    if (error instanceof PhotoPrepareError) return { ok: false, message: error.message };
     return { ok: false, message: mapAuthError(error) };
   }
 }

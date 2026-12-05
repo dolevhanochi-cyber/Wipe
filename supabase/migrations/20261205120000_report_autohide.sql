@@ -20,6 +20,24 @@ alter table public.owner_notices enable row level security;
 revoke all on table public.owner_notices from public, anon, authenticated;
 grant select on table public.owner_notices to authenticated;
 
+-- Anon may call this. It returns false when nobody is signed in.
+-- is_admin() itself stays revoked from anon.
+create or replace function public.viewer_is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case
+    when (select auth.uid()) is null then false
+    else public.is_admin()
+  end;
+$$;
+
+revoke all on function public.viewer_is_admin() from public;
+grant execute on function public.viewer_is_admin() to anon, authenticated;
+
 drop policy if exists owner_notices_select_own on public.owner_notices;
 create policy owner_notices_select_own
   on public.owner_notices
@@ -47,17 +65,22 @@ begin
     into distinct_reporters
   from public.reports
   where photo_id = target
-    and status <> 'dismissed';
+    and status = 'open';
 
   if distinct_reporters < rules.report_autohide_threshold then
     return;
   end if;
 
-  select owner_id, hidden_at, expires_at, grace_until
-    into photo_owner, already, stage_deadline, grace_deadline
+  select owner_id, hidden_at, expires_at
+    into photo_owner, already, stage_deadline
   from public.photos
   where id = target
     and deleted_at is null;
+
+  select grace_until
+    into grace_deadline
+  from public.photo_private
+  where photo_id = target;
 
   if photo_owner is null or already is not null then
     return;
@@ -74,9 +97,12 @@ begin
       when grace_deadline is null then grace_remaining
       else grace_deadline - now()
     end,
-    expires_at = null,
-    grace_until = null
+    expires_at = null
   where id = target;
+
+  update public.photo_private
+  set grace_until = null
+  where photo_id = target;
 
   if rules.hidden_notify_owner then
     insert into public.owner_notices (owner_id, photo_id, kind)
@@ -135,10 +161,21 @@ begin
   set
     hidden_at = null,
     expires_at = case when stage_left is null then expires_at else now() + stage_left end,
-    grace_until = case when grace_left is null then grace_until else now() + grace_left end,
     timer_remaining = null,
     grace_remaining = null
   where id = target;
+
+  update public.photo_private
+  set grace_until = case
+    when grace_left is null then grace_until
+    else now() + grace_left
+  end
+  where photo_id = target;
+
+  update public.reports
+  set status = 'reviewed'
+  where photo_id = target
+    and status = 'open';
 
   insert into public.owner_notices (owner_id, photo_id, kind)
   values (photo_owner, target, 'photo_restored');
@@ -158,6 +195,6 @@ create policy photos_select_active
     and (
       hidden_at is null
       or owner_id = (select auth.uid())
-      or public.is_admin()
+      or public.viewer_is_admin()
     )
   );

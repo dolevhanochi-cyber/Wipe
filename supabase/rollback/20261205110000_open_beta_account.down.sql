@@ -23,7 +23,7 @@ begin
   end if;
 
   select * into stage_rules from public.stage_rules();
-  select * into product from public.product_config where id;
+  select * into product from public.product_rules();
 
   new.stage := 'new';
   new.likes_count := 0;

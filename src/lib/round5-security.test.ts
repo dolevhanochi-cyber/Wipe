@@ -1,0 +1,90 @@
+// @ts-nocheck
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { PRODUCT_CONFIG } from './product-config';
+import { turnstileEnabled, turnstileSiteKey } from './turnstile';
+
+const root = join(__dirname, '../..');
+
+function sql(path: string): string {
+  return readFileSync(join(root, path), 'utf8');
+}
+
+describe('round 5 migrations', () => {
+  test('insert triggers read product config through the definer helper', () => {
+    for (const path of [
+      'supabase/migrations/20261205101200_product_config.sql',
+      'supabase/migrations/20261205110000_open_beta_account.sql',
+      'supabase/migrations/20261205140000_upload_limits.sql',
+      'supabase/rollback/20261205110000_open_beta_account.down.sql',
+      'supabase/rollback/20261205140000_upload_limits.down.sql',
+    ]) {
+      expect(sql(path)).toContain('from public.product_rules()');
+      expect(sql(path)).not.toContain('into product from public.product_config');
+    }
+  });
+
+  test('anon policies use viewer_is_admin, and hide uses photo_private', () => {
+    const hide = sql('supabase/migrations/20261205120000_report_autohide.sql');
+    expect(hide).toContain('public.viewer_is_admin()');
+    expect(hide).not.toContain('or public.is_admin()');
+    expect(hide).toContain('from public.photo_private');
+    expect(hide).toContain('update public.photo_private');
+    expect(hide).toContain("status = 'reviewed'");
+    const deletion = sql('supabase/migrations/20261205130000_account_deletion.sql');
+    expect(deletion).toContain('public.viewer_is_admin()');
+    expect(deletion).not.toContain('public.is_admin()');
+  });
+
+  test('the weekly board and votes skip hidden photos, and uploads lock', () => {
+    const board = sql('supabase/migrations/20261205150000_public_board.sql');
+    expect(board).toContain('item.hidden_at is null');
+    expect(board).toContain('deletion_requested_at is not null');
+    expect(board).toContain('photo_hidden is not null');
+    const uploads = sql('supabase/migrations/20261205140000_upload_limits.sql');
+    expect(uploads).toContain('pg_advisory_xact_lock');
+    expect(uploads).toContain('owner_uploads_since');
+  });
+
+  test('email confirmation is caller-only, and reports have a quota', () => {
+    const account = sql('supabase/migrations/20261205110000_open_beta_account.sql');
+    expect(account).toContain('id = (select auth.uid())');
+    expect(account).toContain('profile_field_locked');
+    const reports = sql('supabase/migrations/20261205160000_report_limits.sql');
+    expect(reports).toContain('report_daily_quota');
+    expect(reports).toContain('report_min_account_age_hours');
+    expect(reports).toContain('email_unverified');
+    expect(reports).toContain('revoke all on function public.email_confirmed(uuid)');
+    expect(reports).toContain('default true');
+  });
+});
+
+describe('security extras', () => {
+  test('Turnstile stays off until a public site key is set', () => {
+    expect(turnstileSiteKey()).toBeNull();
+    expect(turnstileEnabled()).toBe(false);
+  });
+
+  test('the privacy draft is on and the beta files keep their placeholders', () => {
+    expect(PRODUCT_CONFIG.privacyPageEnabled).toBe(true);
+    expect(PRODUCT_CONFIG.pushNotificationsEnabled).toBe(false);
+    const he = readFileSync(join(root, 'src/content/privacy-beta-he.md'), 'utf8');
+    const en = readFileSync(join(root, 'src/content/privacy-beta-en.md'), 'utf8');
+    expect(he).toContain('[\u05db\u05ea\u05d5\u05d1\u05ea \u05de\u05d9\u05d9\u05dc \u05dc\u05d9\u05e6\u05d9\u05e8\u05ea \u05e7\u05e9\u05e8 \u2014 \u05d9\u05ea\u05d5\u05d5\u05e1\u05e3]');
+    expect(he).toContain('[\u05db\u05ea\u05d5\u05d1\u05ea \u05d3\u05e3 \u05d4\u05de\u05d7\u05d9\u05e7\u05d4 \u05d1\u05d0\u05ea\u05e8 \u2014 \u05d9\u05ea\u05d5\u05d5\u05e1\u05e3]');
+    expect(en).toContain('[CONTACT EMAIL — TBD]');
+    expect(en).toContain('[WEBSITE DELETION URL — TBD]');
+    expect(he + en).not.toMatch(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+  });
+
+  test('the worker redirects http and sets the security headers', () => {
+    const worker = readFileSync(join(root, 'worker/index.js'), 'utf8');
+    expect(worker).toContain("frame-ancestors 'none'");
+    expect(worker).toContain('Strict-Transport-Security');
+    expect(worker).toContain('nosniff');
+    expect(worker).toContain('strict-origin-when-cross-origin');
+    expect(worker).toContain("url.protocol !== 'http:'");
+    expect(worker).not.toContain('unsafe-eval');
+  });
+});

@@ -8,6 +8,8 @@ import { OverlayRoll } from '@/components/feed/OverlayRoll';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { feedSep } from '@/constants/feed-sep';
 import { colors, font, rtlText } from '@/constants/theme';
+import { fileReport } from '@/lib/admin';
+import { avatarSource } from '@/lib/avatar-url';
 import type { FeedPhoto } from '@/lib/feed';
 import { photoUrl } from '@/lib/feed';
 import {
@@ -28,6 +30,17 @@ import {
 import { feedCardAcceptsVote } from '@/lib/feed-visibility';
 import { openUndo, type UndoWindow } from '@/lib/undo-window';
 import { canCastVote, type VoteValue } from '@/lib/votes';
+
+const REPORT_REASONS = [
+  'r_nudity',
+  'r_bullying',
+  'r_violence',
+  'r_hate',
+  'r_spam',
+  'r_consent',
+  'r_minor',
+  'r_other',
+] as const;
 
 const upRoll = require('@/assets/brand/buttons/btn-up.webp');
 const downRoll = require('@/assets/brand/buttons/btn-down.webp');
@@ -198,7 +211,13 @@ export function PhotoCard({
   const tilt = blockedLeft ? 0 : swipeTiltDeg(dx, cardWidth, reduced);
   const rollSize = floating ? feedSep.card.rollSize : 72;
   const activeSize = reduced ? rollSize : cardWidth * (0.1 + intensity * 0.22);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportNote, setReportNote] = useState<string | null>(null);
   const shownName = photo.demo ? t('demo.badge') : photo.username;
+  const canReport = Boolean(
+    viewerId && viewerId !== 'preview' && viewerId !== photo.owner_id && !photo.demo,
+  );
+  const avatarUri = avatarSource(photo.avatar_url);
   const hours = hoursAgo(photo.created_at, nowMs);
 
   return (
@@ -227,7 +246,7 @@ export function PhotoCard({
           <Image
             alt=""
             accessibilityLabel=""
-            source={{ uri: photo.avatar_url }}
+            source={{ uri: avatarUri ?? photo.avatar_url }}
             style={[styles.avatar, floating && styles.avatarFloating]}
           />
         ) : (
@@ -254,12 +273,48 @@ export function PhotoCard({
         {floating && remaining ? (
           <Text style={[styles.timerChip, deadline?.danger && styles.danger]}>{remaining}</Text>
         ) : null}
-        {floating ? (
+        {floating && canReport ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('report.title')}
+            testID={`report-open-${photo.id}`}
+            onPress={() => setReportOpen((open) => !open)}
+          >
+            <Text style={styles.more}>···</Text>
+          </Pressable>
+        ) : floating ? (
           <Text accessibilityLabel={t('common.more')} style={styles.more}>
             ···
           </Text>
         ) : null}
       </View>
+      {reportOpen && canReport && viewerId ? (
+        <View style={styles.reportBox} testID={`report-box-${photo.id}`}>
+          <Text style={styles.reportTitle}>{t('report.title')}</Text>
+          {REPORT_REASONS.map((reason) => (
+            <Pressable
+              key={reason}
+              accessibilityRole="button"
+              testID={`report-${photo.id}-${reason}`}
+              onPress={() => {
+                void fileReport({
+                  reporterId: viewerId,
+                  photoId: photo.id,
+                  reason: t(`report.${reason}`),
+                })
+                  .then(() => {
+                    setReportNote(t('report.sent_title'));
+                    setReportOpen(false);
+                  })
+                  .catch(() => setReportNote(t('err.generic')));
+              }}
+            >
+              <Text style={styles.reportReason}>{t(`report.${reason}`)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {reportNote ? <Text style={styles.reportNote}>{reportNote}</Text> : null}
       <View
         style={[styles.photoSlot, floating && styles.photoFloating]}
         onTouchStart={
@@ -860,6 +915,32 @@ const styles = StyleSheet.create({
     fontFamily: font.bold,
     fontSize: 14,
     color: colors.ink,
+  },
+  reportBox: {
+    paddingHorizontal: 14,
+    paddingBottom: 8,
+    gap: 6,
+  },
+  reportTitle: {
+    ...rtlText,
+    fontFamily: font.bold,
+    fontSize: 14,
+    color: colors.text,
+  },
+  reportReason: {
+    ...rtlText,
+    fontFamily: font.medium,
+    fontSize: 14,
+    color: colors.muted,
+    paddingVertical: 4,
+  },
+  reportNote: {
+    ...rtlText,
+    paddingHorizontal: 14,
+    paddingBottom: 8,
+    fontFamily: font.medium,
+    fontSize: 13,
+    color: colors.gold,
   },
   pressed: {
     opacity: 0.8,

@@ -120,5 +120,11 @@ describe('email and password', () => {
     expect(errors.confirmPassword).toBeTruthy();
     expect(firstInvalidSignUpField(errors)).toBe('username');
     expect(firstInvalidSignUpField({})).toBeNull();
+    expect(
+      firstInvalidSignUpField({
+        displayName: 'long',
+        username: 'bad',
+      }),
+    ).toBe('displayName');
   });
 });

@@ -1,0 +1,71 @@
+# Wipe v7.1 release notes
+
+Nothing in this file has been applied. Do not change the hosted Supabase project until QA says GO. Do not merge to `main`.
+
+## Apply order
+
+Production already has the migrations through `20261204170400_admin_badge_and_reports`. Apply the rest in this order, then the rollbacks only in reverse if a step has to come back:
+
+1. `20261204170500_locale_and_photo_views.sql`
+2. `20261204170600_stage_config.sql`
+3. `20261205101200_product_config.sql`
+4. `20261205110000_open_beta_account.sql`
+5. `20261205120000_report_autohide.sql`
+6. `20261205130000_account_deletion.sql`
+7. `20261205140000_upload_limits.sql`
+8. `20261205150000_public_board.sql`
+9. `20261205160000_report_limits.sql`
+10. `20261205170000_avatar_ref.sql`
+
+`20261205101200` stops if `public.stage_config` is missing. `20261205150000` stops if `photos.hidden_at` or `profiles.deletion_requested_at` is missing. Each file has `rollback/<name>.down.sql`.
+
+## Email confirmation
+
+Do not switch this on as part of applying the migrations. After QA GO, in the hosted Auth settings set Confirm email on (`mailer_autoconfirm` off). The secret and the dashboard stay out of this repo.
+
+What happens to people who already have an account:
+
+- Today the hosted project confirms new accounts by itself (`mailer_autoconfirm` is on). Those people already have `email_confirmed_at` set. Turning Confirm email on does not clear that timestamp. They stay confirmed. They sign in as they do now, and the app treats them as verified because `email_is_verified` and the client both read that timestamp.
+- A person who signs up after the switch has no `email_confirmed_at` until they open the message. Supabase does not return a session. The app shows the existing "confirm your email" text and does not send them into the app.
+- Vote, upload, and report all refuse an unconfirmed account, on the client and in the database. An existing confirmed account is not asked to confirm again.
+
+## Turnstile
+
+Cloudflare Turnstile is the free captcha. It is off unless `EXPO_PUBLIC_TURNSTILE_SITE_KEY` is set. With no key, sign-up and sign-in work exactly as they do now.
+
+The site key is public. The secret is not in the repo. After QA GO, put the secret in Supabase Auth → Bot and Abuse Protection → Captcha (Turnstile). The app sends the token only when the site key exists, and Supabase checks it. That check is included with Auth. It is not a paid Turnstile plan and not a paid Supabase add-on.
+
+Leaked-password protection was not turned on. Supabase marks it as a feature that may require a paid plan, and this round does not change any hosted Auth setting.
+
+## Reports
+
+Chosen values, both in `PRODUCT_CONFIG` and in `product_config`:
+
+- `report_daily_quota = 10`. A person can file ten reports between midnights in Asia/Jerusalem. That is enough to flag a bad evening and too small for a script to fill the queue. Parallel reports take an advisory lock so two requests cannot both slip past the count.
+- `report_min_account_age_hours = 24`. A confirmed account can report on day one, but those reports do not count toward the 3-report hide until the account is a day old. A new mailbox cannot hide someone else's photo on the day it is opened.
+- Only an email-confirmed user can insert a report. `email_confirmed(uuid)` is the internal check and is not granted to anon or authenticated. `email_is_verified(uuid)` returns true only for the signed-in caller, so one user cannot ask whether someone else has confirmed.
+
+## Photos and avatars
+
+Avatar upload uses the same `preparePhotoJpeg` path as a feed photo, so EXIF and GPS are removed before the bytes are stored. The profile stores `{user id}/avatar`, not an arbitrary URL. A new check rejects any other value. It is `NOT VALID`, so existing rows are not scanned and no file is rewritten or deleted.
+
+After a successful upload the app asks the free Edge Function `strip-photo-exif` to strip the stored object again. The function is in `supabase/functions/strip-photo-exif`. Its service-role key is injected by Supabase at deploy time and is not in the repo. If the function is not deployed, the upload still succeeds because the device already stripped the file. Deploying it is on the free tier.
+
+Direct links to a hidden or deleted photo still work while the buckets are public. This round does not delete or move any stored file. Proposed follow-up, after QA, with no deletes in the migration itself:
+
+- Make the `photos` bucket private.
+- Serve feed images with short signed URLs created for the signed-in viewer, or for anon only when `hidden_at` is null, `deleted_at` is null, and the owner is not pending deletion.
+- On hide, deletion, or a future purge, copy the object to a private `quarantine/` prefix and stop signing the old path. Leave the bytes in place until Dolev approves an actual delete.
+- Do not apply that storage change in this batch.
+
+## Worker
+
+`worker/index.js` adds Content-Security-Policy (self, inline scripts the shell needs, Supabase, and Turnstile; no `unsafe-eval`), HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and `frame-ancestors 'none'`. An `http://` request is redirected to `https://`. The same header values are in `public/_headers` for Pages. `wrangler.jsonc` points the worker at the exported `dist` directory.
+
+## Privacy page
+
+Dolev approved showing the privacy draft during the beta, so `privacy_page_enabled` defaults to true and Settings links to `/privacy`. The page loads `src/content/privacy-beta-he.md` and `src/content/privacy-beta-en.md` unchanged. Those are the beta texts. The Hebrew placeholders `[כתובת מייל ליצירת קשר — יתווסף]` and `[כתובת דף המחיקה באתר — יתווסף]`, and the English `[CONTACT EMAIL — TBD]` and `[WEBSITE DELETION URL — TBD]`, stay exactly as written. No address was invented.
+
+Turnstile lines are shown only when `EXPO_PUBLIC_TURNSTILE_SITE_KEY` is set. Push lines are shown only when `pushNotificationsEnabled` is true. Push delivery is not built, so that flag is false and those lines are omitted in this build. In-app notifications stay in the text.
+
+A photo hidden after reports, and a photo whose owner has asked to delete the account, is not returned to other users by the select policies or the weekly board. That is what the page means by hidden in the app. The public storage URL is a separate follow-up and is described above. Avatar uploads go through `preparePhotoJpeg`, so EXIF and GPS are removed before the file is stored.

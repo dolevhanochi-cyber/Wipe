@@ -5,6 +5,7 @@ import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { feedPrivateIds, requirePrivateCounts, withFeedVisibility } from '@/lib/feed-visibility';
 import { mixFeed, PUBLIC_PHOTO_FIELDS, type PhotoStage } from '@/lib/photo-rules';
 import { preparePhotoJpeg, PhotoPrepareError } from '@/lib/prepare-photo';
+import { stripStoredExif } from '@/lib/strip-stored';
 import { getSupabase } from '@/lib/supabase';
 import { canCastVote, applyCounters, type VoteValue } from '@/lib/votes';
 
@@ -221,6 +222,7 @@ export async function uploadPhoto(input: {
     if (text.includes('caption_too_long')) throw new Error(t('err.caption_long'));
     throw new Error(t('err.photo_save'));
   }
+  await stripStoredExif('photos', path);
 }
 
 export function photoUrl(path: string): string | null {

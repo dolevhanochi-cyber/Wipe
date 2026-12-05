@@ -44,6 +44,14 @@ export const PRODUCT_CONFIG = {
   reportAutohideThreshold: 3,
   reportAutohideDistinctReporters: true,
   uploadAutoModeration: false,
+  // A person can file 10 reports a day. Enough to flag a bad evening, not a script.
+  reportDailyQuota: 10,
+  // Reports from accounts younger than a day do not count toward the 3-report hide.
+  reportMinAccountAgeHours: 24,
+  // Dolev approved the beta privacy draft. The page is on. The text stays marked as a draft.
+  privacyPageEnabled: true,
+  // No push delivery is built. The privacy page hides the push lines while this is false.
+  pushNotificationsEnabled: false,
 } as const;
 
 /** 20% of the silver goal, floored, then clamped. Locked onto a photo at upload. */

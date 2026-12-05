@@ -13,6 +13,7 @@ import {
 import { Platform } from 'react-native';
 
 import { fetchIsAdmin } from '@/lib/admin';
+import { accountIsPendingDeletion } from '@/lib/account-deletion';
 import { resetLinkMessage } from '@/lib/auth-link';
 import {
   getSupabaseConfigStatus,
@@ -44,6 +45,9 @@ type AuthContextValue = {
   finishRecovery: () => void;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
+  pendingDeletion: boolean;
+  deletionKnown: boolean;
+  clearPendingDeletion: () => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -117,7 +121,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [needsAvatar, setNeedsAvatar] = useState(false);
   const [adminFor, setAdminFor] = useState<string | null>(null);
   const [adminFlag, setAdminFlag] = useState(false);
+  const [pendingDeletion, setPendingDeletion] = useState(false);
+  const [checkedUserId, setCheckedUserId] = useState<string | null>(null);
   const userId = access === 'recovery' ? null : (session?.user.id ?? null);
+  const deletionKnown = userId === null || checkedUserId === userId;
   const isAdmin = userId !== null && adminFor === userId && adminFlag;
   const adminKnown = userId === null || adminFor === userId;
   const profile = userId !== null && profileUserId === userId ? loadedProfile : null;
@@ -179,6 +186,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) return undefined;
     let active = true;
+    accountIsPendingDeletion(userId).then((pending) => {
+      if (!active) return;
+      setPendingDeletion(pending);
+      setCheckedUserId(userId);
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return undefined;
+    let active = true;
     fetchProfile(userId).then((next) => {
       if (!active) return;
       setLoadedProfile(next);
@@ -229,6 +249,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setPreview(true);
   }, []);
 
+  const clearPendingDeletion = useCallback(() => setPendingDeletion(false), []);
+
   const signOut = useCallback(async () => {
     recoveryLock.current = false;
     persistRecovery(false);
@@ -264,6 +286,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       finishRecovery,
       refreshProfile,
       signOut,
+      pendingDeletion,
+      deletionKnown,
+      clearPendingDeletion,
     }),
     [
       ready,
@@ -283,6 +308,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       finishRecovery,
       refreshProfile,
       signOut,
+      pendingDeletion,
+      deletionKnown,
+      clearPendingDeletion,
     ],
   );
 

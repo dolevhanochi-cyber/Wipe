@@ -17,6 +17,7 @@ import { I18nManager, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
+import { DeletionChoice } from '@/components/account/DeletionChoice';
 import { LocaleProvider, useLocale } from '@/components/i18n/LocaleProvider';
 import { colors } from '@/constants/theme';
 import { authGate } from '@/lib/auth-gate';
@@ -71,7 +72,7 @@ function LocaleFrame({ children }: { children: ReactNode }) {
 }
 
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
-  const { ready, isAuthed, isRecovery, resetLinkError } = useAuth();
+  const { ready, isAuthed, isRecovery, resetLinkError, pendingDeletion, deletionKnown } = useAuth();
   const { ready: localeReady } = useLocale();
   const appReady = fontsReady && ready && localeReady;
   const gate = authGate({
@@ -84,9 +85,11 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
     if (appReady) SplashScreen.hideAsync().catch(() => undefined);
   }, [appReady]);
 
-  if (!appReady) {
+  if (!appReady || (isAuthed && !deletionKnown)) {
     return <View style={styles.boot} />;
   }
+
+  if (isAuthed && pendingDeletion && deletionKnown) return <DeletionChoice />;
 
   return (
     <>
@@ -98,6 +101,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         }}
       >
         <Stack.Screen name="delete-account" />
+        <Stack.Screen name="privacy" />
         <Stack.Protected guard={gate.showApp} redirectTo={gate.appRedirect as Href}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>

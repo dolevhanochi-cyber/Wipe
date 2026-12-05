@@ -47,5 +47,9 @@ describe('product config', () => {
     expect(PRODUCT_CONFIG.backupRedeletePurgedAccountsOnRestore).toBe(true);
     expect(PRODUCT_CONFIG.storeBirthDate).toBe(false);
     expect(PRODUCT_CONFIG.accountPurgeEnabled).toBe(false);
+    expect(PRODUCT_CONFIG.reportDailyQuota).toBe(10);
+    expect(PRODUCT_CONFIG.reportMinAccountAgeHours).toBe(24);
+    expect(PRODUCT_CONFIG.privacyPageEnabled).toBe(true);
+    expect(PRODUCT_CONFIG.pushNotificationsEnabled).toBe(false);
   });
 });

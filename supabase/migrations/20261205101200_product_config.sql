@@ -4,6 +4,16 @@
 -- New inserts lock the formula onto the photo. The table caption check stays at 200
 -- so a caption already stored is still valid. New captions are limited to 80.
 -- Not applied by the app.
+-- Depends on 20261204170500_locale_and_photo_views.sql and
+-- 20261204170600_stage_config.sql. Apply those first. See supabase/README.md.
+
+do $$
+begin
+  if to_regclass('public.stage_config') is null then
+    raise exception 'apply 20261204170500 and 20261204170600 before 20261205101200';
+  end if;
+end;
+$$;
 
 create table if not exists public.product_config (
   id boolean primary key default true check (id),
@@ -216,7 +226,7 @@ begin
   end if;
 
   select * into stage_rules from public.stage_rules();
-  select * into product from public.product_config where id;
+  select * into product from public.product_rules();
 
   new.stage := 'new';
   new.likes_count := 0;

@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { FormErrorSummary, TextField } from '@/components/ui/TextField';
 import { colors, font, rtlText } from '@/constants/theme';
+import { Turnstile } from '@/components/auth/Turnstile';
 import { signIn } from '@/lib/auth-actions';
 import { mapAuthError } from '@/lib/auth-errors';
 import { raceWithTimeout } from '@/lib/request-timeout';
@@ -25,6 +26,7 @@ export default function LoginScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [continueHome, setContinueHome] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
   useEffect(() => {
     if (continueHome && session) router.replace('/' as Href);
@@ -44,7 +46,7 @@ export default function LoginScreen() {
 
     setSubmitting(true);
     try {
-      const result = await raceWithTimeout(signIn(email, password));
+      const result = await raceWithTimeout(signIn(email, password, captchaToken));
       if (!result.ok) {
         setFormError(result.message);
         return;
@@ -93,6 +95,7 @@ export default function LoginScreen() {
       <Link href={'/forgot-password' as Href} style={styles.forgot}>
         <Text style={styles.forgotText}>{t('auth.forgot')}</Text>
       </Link>
+      <Turnstile onToken={setCaptchaToken} />
       {formError ? <Text style={styles.formError}>{formError}</Text> : null}
       <FormErrorSummary visible={hasErrors(errors)} />
       <Button

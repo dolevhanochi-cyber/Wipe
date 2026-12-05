@@ -5,6 +5,24 @@
 -- Caption stays optional. An empty caption is stored as null. Max length is product_config.
 -- Not applied by the app.
 
+-- Counts this caller's uploads, including ones deleted today.
+-- Another user's count is not returned.
+create or replace function public.owner_uploads_since(since timestamptz)
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select count(*)::integer
+  from public.photos
+  where owner_id = (select auth.uid())
+    and created_at >= since;
+$$;
+
+revoke all on function public.owner_uploads_since(timestamptz) from public, anon;
+grant execute on function public.owner_uploads_since(timestamptz) to authenticated;
+
 create or replace function public.photos_before_insert()
 returns trigger
 language plpgsql
@@ -22,6 +40,11 @@ begin
     raise exception 'photo_owner_mismatch';
   end if;
 
+  -- One upload transaction per person at a time, so two parallel inserts cannot both pass the count.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtext('wipe-upload-' || new.owner_id::text)
+  );
+
   if not public.email_is_verified(auth.uid()) then
     raise exception 'email_unverified';
   end if;
@@ -32,7 +55,7 @@ begin
   end if;
 
   select * into stage_rules from public.stage_rules();
-  select * into product from public.product_config where id;
+  select * into product from public.product_rules();
 
   select count(*)
     into live_count
@@ -50,11 +73,8 @@ begin
     at time zone 'Asia/Jerusalem'
   );
 
-  select count(*)
-    into today_count
-  from public.photos
-  where owner_id = new.owner_id
-    and created_at >= day_start;
+  -- Includes a photo deleted today. The invoker cannot see deleted rows.
+  today_count := public.owner_uploads_since(day_start);
 
   if today_count >= product.uploads_per_day then
     raise exception 'upload_daily_limit';

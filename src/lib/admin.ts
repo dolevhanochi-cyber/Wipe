@@ -41,6 +41,21 @@ export async function fileReport(input: {
   if (error) throw error;
 }
 
+export function restoreVisible(hiddenAt: string | null | undefined): boolean {
+  return typeof hiddenAt === 'string' && hiddenAt.length > 0;
+}
+
+export async function hiddenPhotoIds(photoIds: string[]): Promise<string[]> {
+  if (photoIds.length === 0) return [];
+  const supabase = getSupabase();
+  if (!supabase) return [];
+  const { data, error } = await supabase.from('photos').select('id, hidden_at').in('id', photoIds);
+  if (error || !data) return [];
+  return (data as { id: string; hidden_at: string | null }[])
+    .filter((row) => restoreVisible(row.hidden_at))
+    .map((row) => row.id);
+}
+
 export async function restoreHiddenPhoto(photoId: string): Promise<void> {
   const supabase = getSupabase();
   if (!supabase) throw new Error('missing config');

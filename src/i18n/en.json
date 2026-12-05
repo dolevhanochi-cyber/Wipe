@@ -305,7 +305,9 @@
     "body": "Your account is hidden for 30 days. Signing in during that time restores it. Nothing is permanently deleted unless that step is turned on later.",
     "request": "Hide my account",
     "done": "Your account is hidden. Sign in again to restore it.",
-    "sign_in": "Sign in to delete your account"
+    "sign_in": "Sign in to delete your account",
+    "confirm": "Hide the account and start the 30 days?",
+    "not_available": "Account deletion isn't available yet."
   },
   "avatar": {
     "change": "Change face"
@@ -324,7 +326,13 @@
     "sub": "What's your date of birth? It won't be shown to anyone.",
     "agree": "I've read and agree to the <u>Terms of Use</u>, the <u>Community Rules</u> and the <u>Privacy Policy</u>.",
     "photos_not_people": "On Wipe you vote on photos, not people. There's no room for bullying, and you can report and block from any photo.",
-    "too_young": "Wipe is for people aged {{n}} and over."
+    "too_young": "Wipe is for people aged {{n}} and over.",
+    "day": "Day",
+    "month": "Month",
+    "year": "Year"
+  },
+  "privacy": {
+    "draft_banner": "Beta draft. Not legal advice. Placeholders such as {contact_email} are not filled in."
   },
   "month": {
     "1": "January",
@@ -398,7 +406,11 @@
     "item_profile": "Your profile photo and details",
     "confirm_label": "To confirm, type your username",
     "cta": "Delete forever",
-    "done": "Your account was deleted. We hope to see you again."
+    "done": "Your account was deleted. We hope to see you again.",
+    "scheduled_title": "This account is scheduled for deletion",
+    "scheduled_sub": "{{n}} days left. You can restore the account or continue deleting it.",
+    "restore_account": "Restore account",
+    "continue": "Continue deleting"
   },
   "report": {
     "title": "Why are you reporting this photo?",
@@ -469,6 +481,7 @@
     "network": "Can't reach the server. Check the network and the project address.",
     "email_invalid": "That email isn't valid",
     "generic": "Something went wrong. Try again.",
+    "captcha": "Confirm you are a person, then try again.",
     "username_charset": "Usernames can use English letters, numbers, underscores, and a dot",
     "username_reserved": "That username is reserved",
     "username_required": "Enter a username",
@@ -485,7 +498,8 @@
     "form_errors": "The form has errors. Check the fields.",
     "confirm_email": "We sent a confirmation email. Check your inbox.",
     "email_unverified": "Confirm your email before you vote or upload.",
-    "age_required": "Confirm that you are 16 or older.",
+    "age_required": "Enter your date of birth.",
+    "age_invalid": "That date doesn't look right.",
     "display_name_long": "Display name can be at most 30 characters.",
     "display_name_too_soon": "You can change your display name once a week.",
     "login_needs_confirm": "Confirm your email before signing in. Check your inbox.",

@@ -6,6 +6,7 @@ drop trigger if exists reports_after_insert on public.reports;
 drop function if exists public.reports_after_insert();
 drop function if exists public.hide_photo_for_reports(uuid);
 drop function if exists public.restore_hidden_photo(uuid);
+drop function if exists public.viewer_is_admin();
 
 drop policy if exists photos_select_active on public.photos;
 create policy photos_select_active

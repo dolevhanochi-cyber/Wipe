@@ -11,7 +11,7 @@ type Props = {
   error?: string;
   secureTextEntry?: boolean;
   latin?: boolean;
-  keyboardType?: 'default' | 'email-address';
+  keyboardType?: 'default' | 'email-address' | 'numeric';
   autoComplete?: 'username' | 'email' | 'password' | 'password-new' | 'off';
   textContentType?: 'username' | 'emailAddress' | 'password' | 'newPassword' | 'none';
   testID?: string;

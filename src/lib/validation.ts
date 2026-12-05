@@ -65,11 +65,11 @@ export function validateAge(confirmed: boolean): string | null {
 }
 
 const SIGN_UP_FIELDS = [
+  'displayName',
   'username',
   'email',
   'password',
   'confirmPassword',
-  'displayName',
   'age',
 ] as const;
 

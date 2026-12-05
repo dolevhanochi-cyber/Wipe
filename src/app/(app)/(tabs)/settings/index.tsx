@@ -9,6 +9,7 @@ import { useLocale } from '@/components/i18n/LocaleProvider';
 import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
 import { feedSep } from '@/constants/feed-sep';
+import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { colors, font } from '@/constants/theme';
 import type { LocaleChoice } from '@/i18n/locale';
 
@@ -121,7 +122,6 @@ export default function SettingsScreen() {
                   { fontFamily: family, textAlign: locale === 'en' ? 'left' : 'right' },
                 ]}
               >
-                {locale === 'en' && item === 'he' ? '\u200E' : ''}
                 {t(`lang.${item}`)}
               </Text>
             </Pressable>
@@ -155,7 +155,18 @@ export default function SettingsScreen() {
         <SectionLabel title={t('settings.group_info')} />
       </View>
       <FloatingSurface>
-        <SettingsRow label={t('settings.privacy')} locale={locale} family={family} strong={strong} />
+        <SettingsRow
+          label={t('settings.privacy')}
+          locale={locale}
+          family={family}
+          strong={strong}
+          testID="open-privacy"
+          onPress={
+            PRODUCT_CONFIG.privacyPageEnabled
+              ? () => router.push('/privacy' as Href)
+              : undefined
+          }
+        />
         <SettingsRow label={t('settings.terms')} locale={locale} family={family} strong={strong} />
         <SettingsRow label={t('settings.help')} locale={locale} family={family} strong={strong} last />
       </FloatingSurface>

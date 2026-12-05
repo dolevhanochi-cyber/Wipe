@@ -1,31 +1,59 @@
 import type { Href } from 'expo-router';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
+import { TextField } from '@/components/ui/TextField';
 import { colors, font, rtlText } from '@/constants/theme';
-import { requestAccountDeletion } from '@/lib/account-deletion';
+import {
+  accountDeletionReady,
+  isMissingRpc,
+  requestAccountDeletion,
+} from '@/lib/account-deletion';
 
 export default function DeleteAccountScreen() {
   const { t } = useTranslation();
-  const { isAuthed, signOut } = useAuth();
+  const { isAuthed, signOut, profile } = useAuth();
+  const [ready, setReady] = useState<boolean | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [typedName, setTypedName] = useState('');
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function onRequest() {
+  useEffect(() => {
+    let active = true;
+    accountDeletionReady()
+      .then((next) => {
+        if (active) setReady(next);
+      })
+      .catch(() => {
+        if (active) setReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const expected = profile?.username?.trim().toLowerCase() ?? '';
+  const nameMatches = expected.length > 0 && typedName.trim().toLowerCase() === expected;
+
+  async function onConfirm() {
+    if (!nameMatches) return;
     setBusy(true);
     setError(null);
     try {
       await requestAccountDeletion();
       setDone(true);
       await signOut();
-    } catch {
-      setError(t('err.generic'));
+    } catch (caught) {
+      const missing = isMissingRpc(caught as { message?: string; code?: string });
+      setError(missing ? t('account.not_available') : t('err.generic'));
+      if (missing) setReady(false);
     } finally {
       setBusy(false);
     }
@@ -37,13 +65,43 @@ export default function DeleteAccountScreen() {
       <Text style={styles.body}>{t('account.body')}</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {done ? <Text style={styles.body}>{t('account.done')}</Text> : null}
-      {isAuthed && !done ? (
+      {ready === false && !done ? (
+        <Text style={styles.body} testID="delete-not-available">
+          {t('account.not_available')}
+        </Text>
+      ) : null}
+      {isAuthed && !done && ready !== false && !confirming ? (
         <Button
           label={t('account.request')}
-          onPress={() => void onRequest()}
-          loading={busy}
+          onPress={() => setConfirming(true)}
           testID="request-account-deletion"
         />
+      ) : null}
+      {isAuthed && !done && ready !== false && confirming ? (
+        <>
+          <Text style={styles.body}>{t('delete.confirm_label')}</Text>
+          <TextField
+            label={t('auth.username')}
+            value={typedName}
+            onChangeText={setTypedName}
+            autoComplete="username"
+            textContentType="username"
+            testID="confirm-username"
+          />
+          <Button
+            label={t('account.confirm')}
+            onPress={() => void onConfirm()}
+            loading={busy}
+            disabled={!nameMatches}
+            testID="confirm-account-deletion"
+          />
+          <Button
+            label={t('common.cancel')}
+            variant="secondary"
+            onPress={() => setConfirming(false)}
+            testID="cancel-account-deletion"
+          />
+        </>
       ) : null}
       {!isAuthed ? (
         <Button

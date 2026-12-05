@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { feedSep } from '@/constants/feed-sep';
 import { colors, font } from '@/constants/theme';
 import { adminBadgeLabel } from '@/lib/admin';
+import { avatarSource } from '@/lib/avatar-url';
 import { loadOwnPhotos, photoUrl, type FeedPhoto } from '@/lib/feed';
 import { photoDetailVisibility, deletionDeadline, formatRemaining, missingToNextLabel, progressToNext } from '@/lib/photo-rules';
 import { subscribePhotoRefresh } from '@/lib/photo-refresh';
@@ -69,8 +70,8 @@ export default function ProfileScreen() {
       <FloatingSurface testID="profile-identity">
         <View style={styles.identity}>
           <View style={styles.avatarRing}>
-            {profile?.avatar_url ? (
-              <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
+            {avatarSource(profile?.avatar_url) ? (
+              <Image source={{ uri: avatarSource(profile?.avatar_url) ?? '' }} style={styles.avatar} />
             ) : (
               <View style={styles.avatar}>
                 <Text style={[styles.avatarLetter, { fontFamily: strong }]}>{username.slice(0, 1)}</Text>
