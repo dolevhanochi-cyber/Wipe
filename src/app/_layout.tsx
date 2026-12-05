@@ -8,7 +8,7 @@ import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-san
 import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
 import { SecularOne_400Regular } from '@expo-google-fonts/secular-one';
 import { useFonts } from 'expo-font';
-import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DefaultTheme, Redirect, Stack, ThemeProvider, usePathname } from 'expo-router';
 import type { Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -20,6 +20,7 @@ import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { DeletionChoice } from '@/components/account/DeletionChoice';
 import { LocaleProvider, useLocale } from '@/components/i18n/LocaleProvider';
 import { colors } from '@/constants/theme';
+import { peekDeleteReturn } from '@/lib/account-deletion';
 import { authGate } from '@/lib/auth-gate';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -74,6 +75,8 @@ function LocaleFrame({ children }: { children: ReactNode }) {
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const { ready, isAuthed, isRecovery, resetLinkError, pendingDeletion, deletionKnown } = useAuth();
   const { ready: localeReady } = useLocale();
+  const pathname = usePathname();
+  const resumeDelete = isAuthed && pathname !== '/delete-account' && peekDeleteReturn();
   const appReady = fontsReady && ready && localeReady;
   const gate = authGate({
     signedIn: isAuthed,
@@ -94,6 +97,9 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   return (
     <>
       <StatusBar style="light" />
+      {resumeDelete && pathname !== '/delete-account' ? (
+        <Redirect href={'/delete-account' as Href} />
+      ) : null}
       <Stack
         screenOptions={{
           headerShown: false,

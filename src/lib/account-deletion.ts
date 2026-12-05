@@ -3,11 +3,36 @@ import { fetchWithTimeout } from '@/lib/fetch-timeout';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { getSupabase } from '@/lib/supabase';
 
-/** Email fallback for deletion. An empty config value is not rendered as a blank address. */
-export function deletionEmailFallback(email: string = PRODUCT_CONFIG.contactEmail): string {
+const DELETE_RETURN = 'wipe-delete-return';
+
+/** The contact line, or null when no address is configured. Never a placeholder. */
+export function deletionContactLine(email: string = PRODUCT_CONFIG.contactEmail): string | null {
   const value = email.trim();
-  if (!value) return t('account.email_fallback_app');
+  if (!value) return null;
   return t('account.email_fallback', { email: value });
+}
+
+/** Remember that sign-in should come back to the deletion request. */
+export function armDeleteReturn(): void {
+  if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(DELETE_RETURN, '1');
+}
+
+function deleteReturnArmed(): boolean {
+  if (PRODUCT_CONFIG.accountDeletionEnabled !== true) return false;
+  if (typeof sessionStorage === 'undefined') return false;
+  return sessionStorage.getItem(DELETE_RETURN) === '1';
+}
+
+/** True when sign-in should open the deletion request. Does not clear the flag. */
+export function peekDeleteReturn(): boolean {
+  return deleteReturnArmed();
+}
+
+/** Read and clear the return flag. False when deletion is still switched off. */
+export function takeDeleteReturn(): boolean {
+  const armed = deleteReturnArmed();
+  if (armed && typeof sessionStorage !== 'undefined') sessionStorage.removeItem(DELETE_RETURN);
+  return armed;
 }
 
 const DELETION_PROBE_TIMEOUT_MS = 5000;
@@ -77,6 +102,7 @@ export function deletionOnSignIn(pending: boolean): DeletionOnSignIn {
 }
 
 export async function accountIsPendingDeletion(userId: string): Promise<boolean> {
+  if (PRODUCT_CONFIG.accountDeletionEnabled !== true) return false;
   const supabase = getSupabase();
   if (!supabase) return false;
   const { data, error } = await supabase

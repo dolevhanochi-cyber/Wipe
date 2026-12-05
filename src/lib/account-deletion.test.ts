@@ -6,7 +6,7 @@ import { PRODUCT_CONFIG } from './product-config';
 import {
   accountDeletionReady,
   capabilityFromHttp,
-  deletionEmailFallback,
+  deletionContactLine,
   deletionOnSignIn,
   isMissingRpc,
   purgeIsEnabled,
@@ -99,35 +99,32 @@ describe('account deletion', () => {
     else process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = previousKey;
   });
 
-  test('an empty contact email is not rendered as a blank address', () => {
+  test('an empty contact email is omitted, and a real address is printed', () => {
     expect(PRODUCT_CONFIG.contactEmail).toBe('');
-    expect(deletionEmailFallback('')).toBe(
-      'דרך האינטרנט, גם בלי האפליקציה, פנו אלינו דרך האפליקציה.',
-    );
-    expect(deletionEmailFallback('  ')).not.toContain('@');
-    expect(deletionEmailFallback('hello@wipe.test')).toContain('hello@wipe.test');
-    expect(deletionEmailFallback('hello@wipe.test')).not.toMatch(/\{\{email\}\}/);
+    expect(deletionContactLine('')).toBeNull();
+    expect(deletionContactLine('  ')).toBeNull();
+    expect(deletionContactLine('hello@wipe.test')).toContain('hello@wipe.test');
+    expect(deletionContactLine('hello@wipe.test')).not.toMatch(/\{\{email\}\}/);
+    expect(deletionContactLine('hello@wipe.test')).not.toContain('[CONTACT EMAIL');
   });
 
-  test('the public delete page stays up when signed out, and the 30-day promise stays behind the flag', () => {
+  test('the delete page redirects home while the flag is off, and the request form stays behind it', () => {
     expect(PRODUCT_CONFIG.accountDeletionEnabled).toBe(false);
     const root = join(__dirname, '../..');
     const screen = readFileSync(join(root, 'src/app/delete-account.tsx'), 'utf8');
     const settings = readFileSync(join(root, 'src/app/(app)/(tabs)/settings/index.tsx'), 'utf8');
     const privacy = readFileSync(join(root, 'src/app/privacy.tsx'), 'utf8');
-    expect(screen).not.toContain('return <Redirect');
-    expect(screen).toContain('testID="delete-account-public"');
-    expect(screen).toContain('testID="delete-account-email"');
-    expect(screen).toContain('deletionEmailFallback()');
-    expect(screen).toContain('PRODUCT_CONFIG.accountDeletionEnabled && !isAuthed');
+    expect(screen).toContain("if (!PRODUCT_CONFIG.accountDeletionEnabled) return <Redirect");
+    expect(screen).toContain('requestAccountDeletion');
+    expect(screen).toContain('armDeleteReturn');
+    expect(screen).toContain('deletionContactLine');
+    expect(screen).not.toContain('[CONTACT EMAIL');
+    expect(screen).not.toContain('כתובת מייל ליצירת קשר');
+    expect(settings).not.toContain('delete-account-email-fallback');
     const pushAt = settings.indexOf("router.push('/delete-account'");
     const enabledAt = settings.lastIndexOf('accountDeletionEnabled', pushAt);
     expect(pushAt).toBeGreaterThan(-1);
     expect(settings.slice(enabledAt, pushAt)).toContain('?');
-    expect(settings).toContain('testID="delete-account-email-fallback"');
-    expect(settings.slice(settings.indexOf('delete-account-email-fallback') - 200)).not.toContain(
-      "router.push('/settings'",
-    );
     const noteAt = settings.indexOf('testID="settings-delete-note"');
     const flagAt = settings.lastIndexOf('PRODUCT_CONFIG.accountDeletionEnabled', noteAt);
     expect(flagAt).toBeGreaterThan(-1);
@@ -136,9 +133,6 @@ describe('account deletion', () => {
     expect(privacy).toContain("router.push('/delete-account'");
     const blockedAt = settings.indexOf('testID="open-blocked"');
     expect(blockedAt).toBeGreaterThan(-1);
-    expect(settings.slice(blockedAt - 500, blockedAt)).not.toContain('placeholderSettingsEnabled');
-    expect(settings.indexOf("t('settings.my_reports')")).toBeGreaterThan(
-      settings.indexOf('PRODUCT_CONFIG.placeholderSettingsEnabled'),
-    );
+    expect(settings.slice(blockedAt - 800, blockedAt)).toContain('blockingEnabled');
   });
 });

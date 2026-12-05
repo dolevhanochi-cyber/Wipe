@@ -1,5 +1,5 @@
 import type { Href } from 'expo-router';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
@@ -11,7 +11,9 @@ import { TextField } from '@/components/ui/TextField';
 import { colors, font, rtlText } from '@/constants/theme';
 import {
   accountDeletionReady,
-  deletionEmailFallback,
+  armDeleteReturn,
+  deletionContactLine,
+  takeDeleteReturn,
   isMissingRpc,
   requestAccountDeletion,
 } from '@/lib/account-deletion';
@@ -50,6 +52,10 @@ function DeleteAccountBody() {
 
   const expected = profile?.username?.trim().toLowerCase() ?? '';
   const nameMatches = expected.length > 0 && typedName.trim().toLowerCase() === expected;
+  const contact = deletionContactLine();
+  if (isAuthed) takeDeleteReturn();
+
+  if (!PRODUCT_CONFIG.accountDeletionEnabled) return <Redirect href={'/' as Href} />;
 
   async function onConfirm() {
     if (!nameMatches) return;
@@ -71,32 +77,30 @@ function DeleteAccountBody() {
   return (
     <Screen>
       <Text style={styles.title}>{t('account.title')}</Text>
-      {PRODUCT_CONFIG.accountDeletionEnabled ? (
-        <Text style={styles.body} testID="delete-account-public">
-          {t('account.public_body')}
+      <Text style={styles.body} testID="delete-account-public">
+        {t('account.public_body')}
+      </Text>
+      {contact ? (
+        <Text style={styles.body} testID="delete-account-email">
+          {contact}
         </Text>
       ) : null}
-      <Text style={styles.body} testID="delete-account-email">
-        {deletionEmailFallback()}
-      </Text>
-      {PRODUCT_CONFIG.accountDeletionEnabled ? (
-        <Text style={styles.body}>{t('account.body')}</Text>
-      ) : null}
+      <Text style={styles.body}>{t('account.body')}</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {done ? <Text style={styles.body}>{t('account.done')}</Text> : null}
-      {PRODUCT_CONFIG.accountDeletionEnabled && ready === false && !done ? (
+      {ready === false && !done ? (
         <Text style={styles.body} testID="delete-not-available">
           {t('account.not_available')}
         </Text>
       ) : null}
-      {PRODUCT_CONFIG.accountDeletionEnabled && isAuthed && !done && ready === true && !confirming ? (
+      {isAuthed && !done && ready === true && !confirming ? (
         <Button
           label={t('account.request')}
           onPress={() => setConfirming(true)}
           testID="request-account-deletion"
         />
       ) : null}
-      {PRODUCT_CONFIG.accountDeletionEnabled && isAuthed && !done && ready === true && confirming ? (
+      {isAuthed && !done && ready === true && confirming ? (
         <>
           <Text style={styles.body}>{t('delete.confirm_label')}</Text>
           <TextField
@@ -122,11 +126,14 @@ function DeleteAccountBody() {
           />
         </>
       ) : null}
-      {PRODUCT_CONFIG.accountDeletionEnabled && !isAuthed ? (
+      {!isAuthed ? (
         <Button
           label={t('account.sign_in')}
           variant="secondary"
-          onPress={() => router.push('/login' as Href)}
+          onPress={() => {
+            armDeleteReturn();
+            router.push('/login' as Href);
+          }}
           testID="delete-account-sign-in"
         />
       ) : null}
