@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { colors, font, rtlText } from '@/constants/theme';
 import { emailIsVerified } from '@/lib/account-gate';
-import { fileReportOnOwnersPhoto } from '@/lib/admin';
+import { captureOwnerPhotoId, fileReport } from '@/lib/admin';
 import { blockErrorMessage, blockUser, isBlockLimit, loadBlockList, loadBlockPeer, unblockUser } from '@/lib/blocks';
 import { reportErrorMessage } from '@/lib/report-errors';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
@@ -35,6 +35,7 @@ export default function OtherProfileScreen() {
   const [reportBusy, setReportBusy] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const [reportSent, setReportSent] = useState(false);
+  const [reportPhotoId, setReportPhotoId] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
   const mine = Boolean(userId && person && person.id === userId);
 
@@ -150,25 +151,27 @@ export default function OtherProfileScreen() {
               limitSub={limitSub}
               onCancel={() => setConfirm(false)}
               onConfirm={(alsoReport) => {
-                void blockUser(userId, person.id)
-                  .then(async () => {
-                    setBlocked(true);
-                    setConfirm(false);
-                    if (alsoReport) {
-                      setReportOpen(true);
-                      setReportSent(false);
-                      setReportError(null);
-                    }
-                    await loadBlockPeer(person.id);
-                  })
-                  .catch((caught) => {
-                    setError(blockErrorMessage(caught));
-                    setLimitSub(
-                      isBlockLimit(caught)
-                        ? t('blocked.limit_sub', { n: PRODUCT_CONFIG.blockDailyLimit })
-                        : null,
-                    );
-                  });
+                const ownerId = person.id;
+                void (async () => {
+                  const photoId = alsoReport ? await captureOwnerPhotoId(ownerId) : null;
+                  await blockUser(userId, ownerId);
+                  setBlocked(true);
+                  setConfirm(false);
+                  if (alsoReport) {
+                    setReportPhotoId(photoId);
+                    setReportOpen(true);
+                    setReportSent(false);
+                    setReportError(null);
+                  }
+                  await loadBlockPeer(ownerId);
+                })().catch((caught) => {
+                  setError(blockErrorMessage(caught));
+                  setLimitSub(
+                    isBlockLimit(caught)
+                      ? t('blocked.limit_sub', { n: PRODUCT_CONFIG.blockDailyLimit })
+                      : null,
+                  );
+                });
               }}
             />
           ) : null}
@@ -179,9 +182,13 @@ export default function OtherProfileScreen() {
               error={reportError}
               success={reportSent}
               onPick={(reason) => {
+                if (!reportPhotoId) {
+                  setReportError(t('err.generic'));
+                  return;
+                }
                 setReportBusy(true);
                 setReportError(null);
-                void fileReportOnOwnersPhoto(userId, person.id, reason)
+                void fileReport({ reporterId: userId, photoId: reportPhotoId, reason })
                   .then(() => setReportSent(true))
                   .catch((caught) => setReportError(reportErrorMessage(caught)))
                   .finally(() => setReportBusy(false));

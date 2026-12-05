@@ -26,12 +26,8 @@ export async function fetchIsAdmin(): Promise<boolean> {
  * Insert a report without asking the row back. Only an admin can SELECT
  * reports, so a RETURNING clause would fail for the person who filed it.
  */
-/** A profile report is stored on that person's newest photo. Reports have no user-only row. */
-export async function fileReportOnOwnersPhoto(
-  reporterId: string,
-  ownerId: string,
-  reason: string,
-): Promise<void> {
+/** The newest photo id, read before a block hides that person's photos. */
+export async function captureOwnerPhotoId(ownerId: string): Promise<string | null> {
   const supabase = getSupabase();
   if (!supabase) throw new Error('missing config');
   const { data, error } = await supabase
@@ -41,7 +37,16 @@ export async function fileReportOnOwnersPhoto(
     .order('created_at', { ascending: false })
     .limit(1);
   if (error) throw error;
-  const photoId = (data as { id: string }[] | null)?.[0]?.id;
+  return (data as { id: string }[] | null)?.[0]?.id ?? null;
+}
+
+/** A profile report is stored on that person's newest photo. Reports have no user-only row. */
+export async function fileReportOnOwnersPhoto(
+  reporterId: string,
+  ownerId: string,
+  reason: string,
+): Promise<void> {
+  const photoId = await captureOwnerPhotoId(ownerId);
   if (!photoId) throw new Error('no_photo');
   await fileReport({ reporterId, photoId, reason });
 }

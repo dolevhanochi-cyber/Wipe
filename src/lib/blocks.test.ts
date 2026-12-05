@@ -46,6 +46,11 @@ describe('user blocks', () => {
     expect(profile.slice(profile.indexOf('testID="other-menu"') - 200, profile.indexOf('testID="other-menu"'))).toContain(
       'blockingEnabled',
     );
+    const confirm = profile.slice(profile.indexOf('onConfirm={(alsoReport)'));
+    expect(confirm.indexOf('captureOwnerPhotoId(ownerId)')).toBeGreaterThan(-1);
+    expect(confirm.indexOf('captureOwnerPhotoId(ownerId)')).toBeLessThan(confirm.indexOf('await blockUser'));
+    expect(profile).toContain('photoId: reportPhotoId');
+    expect(profile).not.toContain('fileReportOnOwnersPhoto');
     expect(readFileSync(join(root, 'app/(app)/admin.tsx'), 'utf8')).not.toContain("from('blocks')");
     const reportBlock = readFileSync(
       join(root, '../supabase/migrations/20261205210000_report_owner_block.sql'),
