@@ -18,6 +18,7 @@ import { PhotoCard } from '@/components/feed/PhotoCard';
 import { Button } from '@/components/ui/Button';
 import { colors, font, rtlText } from '@/constants/theme';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
+import { applyDemoVote, withDemoDeck } from '@/lib/demo-deck';
 import { castVote, clearVote, loadFeed, type FeedPhoto } from '@/lib/feed';
 import { feedCardAcceptsVote } from '@/lib/feed-visibility';
 import { subscribePhotoRefresh } from '@/lib/photo-refresh';
@@ -43,7 +44,7 @@ export default function HomeScreen() {
   const refresh = useCallback(async () => {
     if (!userId) return;
     const next = await loadFeed(userId);
-    setPhotos(next);
+    setPhotos(withDemoDeck(next, userId));
     setError(null);
     setLoaded(true);
   }, [userId]);
@@ -55,7 +56,7 @@ export default function HomeScreen() {
       loadFeed(userId)
         .then((next) => {
           if (!active) return;
-          setPhotos(next);
+          setPhotos(withDemoDeck(next, userId));
           setError(null);
           setLoaded(true);
         })
@@ -100,6 +101,12 @@ export default function HomeScreen() {
 
   async function onVote(photo: FeedPhoto, value: VoteValue) {
     if (!userId || !feedCardAcceptsVote(userId, photo.owner_id)) return;
+    if (photo.demo) {
+      setPhotos((current) =>
+        current.map((item) => (item.id === photo.id ? applyDemoVote(item, value) : item)),
+      );
+      return;
+    }
     setBusyId(photo.id);
     setError(null);
     try {
@@ -158,6 +165,14 @@ export default function HomeScreen() {
               onVote={(value) => void onVote(photo, value)}
               onUndo={(previous) => {
                 if (!userId || busyId || !feedCardAcceptsVote(userId, photo.owner_id)) return;
+                if (photo.demo) {
+                  setPhotos((current) =>
+                    current.map((item) =>
+                      item.id === photo.id ? applyDemoVote(item, previous) : item,
+                    ),
+                  );
+                  return;
+                }
                 setBusyId(photo.id);
                 const request = previous
                   ? castVote(photo, previous, userId)

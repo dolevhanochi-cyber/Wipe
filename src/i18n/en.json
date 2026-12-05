@@ -560,5 +560,8 @@
     "favorites": "Favorites",
     "favorites_body": "Star photos, the ones that reached 1,000 likes, newest first.",
     "search_body": "Search for people by username arrives in a later step, with a profile photo, silver and gold, and a follow button. Before you type, leading people will show up."
+  },
+  "demo": {
+    "badge": "Demo"
   }
 }

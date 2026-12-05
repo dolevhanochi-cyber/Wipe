@@ -53,7 +53,7 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
   const downAllowed = photo.stage !== 'gold' && photo.stage !== 'star';
   const voting = !ownerView && feedCardAcceptsVote(viewerId, photo.owner_id);
   const votingRef = useRef(voting);
-  const uri = photoUrl(photo.storage_path);
+  const uri = photo.localImage ? null : photoUrl(photo.storage_path);
   const [dx, setDx] = useState(0);
   const [cardWidth, setCardWidth] = useState(320);
   const [undoWindow, setUndoWindow] = useState<UndoWindow | null>(null);
@@ -204,10 +204,12 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
           <Image source={{ uri: photo.avatar_url }} style={styles.avatar} />
         ) : (
           <View style={styles.avatar}>
-            <Text style={styles.avatarLetter}>{photo.username.slice(0, 1)}</Text>
+            <Text style={styles.avatarLetter}>
+              {(photo.demo ? t('demo.badge') : photo.username).slice(0, 1)}
+            </Text>
           </View>
         )}
-        <Text style={styles.username}>{photo.username}</Text>
+        <Text style={styles.username}>{photo.demo ? t('demo.badge') : photo.username}</Text>
       </View>
       <View
         style={styles.photoSlot}
@@ -227,8 +229,13 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
         }
         {...(voting ? responder.panHandlers : {})}
       >
-        {uri ? (
-          <Image pointerEvents="none" source={{ uri }} style={styles.photo} contentFit="cover" />
+        {photo.localImage || uri ? (
+          <Image
+            pointerEvents="none"
+            source={photo.localImage ?? { uri: uri ?? '' }}
+            style={styles.photo}
+            contentFit="cover"
+          />
         ) : null}
         <OverlayRoll
           dx={dx}
@@ -237,7 +244,13 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
           reducedMotion={reduced}
         />
         <View style={styles.badgeOnPhoto} pointerEvents="none">
-          <StagePill stage={photo.stage} />
+          {photo.demo ? (
+            <Text testID="demo-badge" style={styles.demoBadge}>
+              {t('demo.badge')}
+            </Text>
+          ) : (
+            <StagePill stage={photo.stage} />
+          )}
         </View>
         {intensity > 0 && direction ? (
           <Text
@@ -509,6 +522,16 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: '#FFC928',
     boxShadow: '0 0 0 4px rgba(255,201,40,0.55)',
+  },
+  demoBadge: {
+    borderRadius: 999,
+    backgroundColor: colors.gold,
+    color: colors.ink,
+    fontFamily: font.bold,
+    fontSize: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    overflow: 'hidden',
   },
   badgeOnPhoto: {
     position: 'absolute',

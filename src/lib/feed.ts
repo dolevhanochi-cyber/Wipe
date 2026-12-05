@@ -24,6 +24,9 @@ export type FeedPhoto = {
   my_vote: VoteValue | null;
   /** Owner-only counts failed to load. Other cards in the feed stay up. */
   privateUnavailable?: boolean;
+  /** Client-only sample card. Never stored or voted on the server. */
+  demo?: boolean;
+  localImage?: number;
 };
 
 type PhotoRow = Omit<FeedPhoto, 'username' | 'avatar_url' | 'my_vote'>;

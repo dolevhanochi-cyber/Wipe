@@ -96,7 +96,15 @@ const tabMarks = {
   profile: 'M3.3 7.4V17.4C3.3 19.2',
 };
 
-const bundledWebps = ['notifications-off', 'notifications-on'];
+const bundledWebps = [
+  'notifications-off',
+  'notifications-on',
+  'demo-sea',
+  'demo-peak',
+  'demo-cup',
+  'demo-leaf',
+  'demo-lamp',
+];
 
 const allWebpUrls = new Set();
 const anyWebp = /(?:\/|\.\/)?assets\/[^"'\\\s)]+\.webp/g;
@@ -143,5 +151,5 @@ for (const name of bundledWebps) {
 
 if (failed > 0) process.exit(1);
 console.log(
-  `verify:export: all ${FACES.length} overlay faces, the tab icons, and both notification images are in the bundle`,
+  `verify:export: all ${FACES.length} overlay faces, the tab icons, both notification images, and the demo cards are in the bundle`,
 );
