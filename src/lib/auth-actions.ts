@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 
 import { t } from '@/i18n';
+import { previousAvatarObject } from '@/lib/avatar-url';
 import { preparePhotoJpeg, PhotoPrepareError } from '@/lib/prepare-photo';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { publishStrippedObject, stripStoredExif } from '@/lib/strip-stored';
@@ -168,6 +169,15 @@ export async function uploadAvatar(
     if (prepared.bytes.byteLength > AVATAR_LIMIT_BYTES) {
       return { ok: false, message: avatarTooLargeMessage };
     }
+    const { data: previousRow, error: previousError } = await supabase
+      .from('profiles')
+      .select('avatar_url')
+      .eq('id', userId)
+      .maybeSingle();
+    if (previousError) return { ok: false, message: mapAuthError(previousError) };
+    const previousUrl =
+      previousRow && typeof previousRow.avatar_url === 'string' ? previousRow.avatar_url : null;
+
     // The profile stores a path inside {id}/, never the staging object.
     let path = `${userId}/avatar`;
     if (PRODUCT_CONFIG.exifServerStripRequired) {
@@ -194,15 +204,6 @@ export async function uploadAvatar(
       if (uploadError) return { ok: false, message: mapAuthError(uploadError) };
       await stripStoredExif('avatars', path);
     }
-    await supabase.storage
-      .from('avatars')
-      .remove([
-        `${userId}/avatar.jpg`,
-        `${userId}/avatar.jpeg`,
-        `${userId}/avatar.png`,
-        `${userId}/avatar.webp`,
-      ]);
-
     const { error: updateError } = await supabase
       .from('profiles')
       .update({ avatar_url: path })
@@ -212,6 +213,18 @@ export async function uploadAvatar(
         await supabase.storage.from('avatars').remove([path]);
       }
       return { ok: false, message: mapAuthError(updateError) };
+    }
+    const previousPath = previousAvatarObject(userId, previousUrl, path);
+    const leftovers = [`${userId}/avatar.jpg`, `${userId}/avatar.jpeg`, `${userId}/avatar.png`, `${userId}/avatar.webp`].filter(
+      (name) => name !== path && name !== previousPath,
+    );
+    const retiring = [...(previousPath ? [previousPath] : []), ...leftovers];
+    if (retiring.length > 0) {
+      try {
+        await supabase.storage.from('avatars').remove(retiring);
+      } catch {
+        // The profile already points at the new file.
+      }
     }
     return { ok: true, url: path };
   } catch (error) {
