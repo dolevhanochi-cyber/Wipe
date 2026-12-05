@@ -1,36 +1,51 @@
 import { Redirect } from 'expo-router';
 import type { Href } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { BackLink } from '@/components/ui/BackLink';
 import { colors, font, rtlText } from '@/constants/theme';
-import { adminScreenGate, loadReports, type ReportRow } from '@/lib/admin';
+import { isMissingRpc } from '@/lib/account-deletion';
+import {
+  adminScreenGate,
+  hiddenPhotoIds,
+  loadReports,
+  restoreHiddenPhoto,
+  type ReportRow,
+} from '@/lib/admin';
+import { Button } from '@/components/ui/Button';
 
-const STATUS_LABEL: Record<ReportRow['status'], string> = {
-  open: 'פתוח',
-  reviewed: 'נבדק',
-  dismissed: 'נדחה',
+const STATUS_KEY: Record<ReportRow['status'], string> = {
+  open: 'err.admin_open',
+  reviewed: 'err.admin_reviewed',
+  dismissed: 'err.admin_dismissed',
 };
 
 export default function AdminScreen() {
+  const { t } = useTranslation();
   const { isAuthed, isAdmin, adminKnown } = useAuth();
   const gate = adminScreenGate({ signedIn: isAuthed, adminKnown, isAdmin });
   const [reports, setReports] = useState<ReportRow[] | null>(null);
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
 
   useEffect(() => {
     if (gate !== 'show') return undefined;
     let active = true;
     loadReports()
-      .then((next) => {
+      .then(async (next) => {
         if (!active) return;
         setReports(next);
+        const hiddenIds = await hiddenPhotoIds(next.map((row) => row.photo_id));
+        if (!active) return;
+        setHidden(new Set(hiddenIds));
       })
       .catch(() => {
         if (!active) return;
-        setError('לא הצלחנו לטעון את הדיווחים.');
+        setError(t('err.reports'));
         setReports([]);
       });
     return () => {
@@ -50,17 +65,45 @@ export default function AdminScreen() {
   return (
     <View style={styles.screen}>
       <BackLink href={'/profile' as Href} />
-      <Text style={styles.title}>דיווחים</Text>
+      <Text style={styles.title}>{t('screen.reports')}</Text>
       {error ? <Text style={styles.empty}>{error}</Text> : null}
+      {restoreError ? (
+        <Text style={styles.empty} testID="admin-restore-error">
+          {restoreError}
+        </Text>
+      ) : null}
       {!error && reports.length === 0 ? (
         <Text style={styles.empty} testID="admin-empty">
-          אין דיווחים כרגע
+          {t('err.admin_empty')}
         </Text>
       ) : null}
       {reports.map((report) => (
         <View key={report.id} style={styles.row}>
           <Text style={styles.reason}>{report.reason}</Text>
-          <Text style={styles.meta}>{STATUS_LABEL[report.status] ?? report.status}</Text>
+          <Text style={styles.meta}>{t(STATUS_KEY[report.status])}</Text>
+          {hidden.has(report.photo_id) ? (
+            <Button
+              label={t('auth.restore_photo')}
+              variant="secondary"
+              onPress={() => {
+                void restoreHiddenPhoto(report.photo_id)
+                  .then(() => {
+                    setHidden((current) => {
+                      const next = new Set(current);
+                      next.delete(report.photo_id);
+                      return next;
+                    });
+                    setRestoreError(null);
+                  })
+                  .catch((caught: { message?: string; code?: string }) => {
+                    setRestoreError(
+                      isMissingRpc(caught) ? t('account.not_available') : t('err.generic'),
+                    );
+                  });
+              }}
+              testID={`restore-${report.photo_id}`}
+            />
+          ) : null}
         </View>
       ))}
     </View>

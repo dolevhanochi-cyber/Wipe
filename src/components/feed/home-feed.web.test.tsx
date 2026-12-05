@@ -1,11 +1,4 @@
 /* eslint-disable import/first */
-jest.mock('@react-native-async-storage/async-storage', () => ({
-  default: {
-    getItem: jest.fn(async () => null),
-    setItem: jest.fn(async () => undefined),
-  },
-}));
-
 jest.mock('expo-asset', () => ({
   Asset: {
     fromModule: () => {
@@ -59,7 +52,7 @@ jest.mock('@/lib/feed', () => ({
 import { Image } from 'react-native';
 import { act, create } from 'react-test-renderer';
 
-import HomeScreen from './index';
+import HomeScreen from '@/app/(app)/(tabs)/index';
 
 describe('web feed', () => {
   beforeAll(() => {

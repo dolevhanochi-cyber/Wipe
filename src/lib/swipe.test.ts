@@ -23,6 +23,13 @@ describe('physical swipe voting', () => {
     expect(swipeDecision(claimedLate, width)).toBeNull();
   });
 
+  test('a physical swipe right is like and a physical swipe left is unlike', () => {
+    expect(swipeDecision(0.36 * width, width)).toBe('like');
+    expect(swipeDecision(-0.36 * width, width)).toBe('down');
+    expect(swipeDxFromPage(200, 100)).toBeGreaterThan(0);
+    expect(swipeDxFromPage(100, 200)).toBeLessThan(0);
+  });
+
   test('a 36% touch swipe from the start commits, and 34% does not', () => {
     expect(swipeDecision(0.36 * width, width)).toBe('like');
     expect(swipeDecision(-0.36 * width, width)).toBe('down');

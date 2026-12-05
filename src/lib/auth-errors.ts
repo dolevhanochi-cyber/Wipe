@@ -1,12 +1,13 @@
+import { t } from '@/i18n';
 import { SlowConnectionError } from '@/lib/request-timeout';
 import { usernameCharsetMessage } from '@/lib/validation';
 
-const usernameTakenMessage = 'שם המשתמש תפוס';
-const usernameRejectedMessage = 'שם המשתמש תפוס או לא תקין';
-export const slowConnectionMessage = 'החיבור איטי. נסו שוב.';
-const rateLimitMessage = 'נשלחו יותר מדי בקשות. נסו שוב בעוד כמה דקות.';
-const fileTooLargeMessage = 'התמונה גדולה מדי. בחרו תמונה של עד 5MB.';
-const emailFailedMessage = 'לא הצלחנו לשלוח את האימייל. נסו שוב מאוחר יותר.';
+const usernameTakenMessage = t('err.username_taken');
+const usernameRejectedMessage = t('err.username_rejected');
+export const slowConnectionMessage = t('err.slow');
+const rateLimitMessage = t('err.rate');
+const fileTooLargeMessage = t('err.file_large');
+const emailFailedMessage = t('err.email_failed');
 
 export function mapAuthError(error: unknown): string {
   const { message, code, status } = readError(error);
@@ -50,7 +51,7 @@ export function mapAuthError(error: unknown): string {
     text.includes('invalid login') ||
     text.includes('invalid credentials')
   ) {
-    return 'אימייל או סיסמה שגויים';
+    return t('err.bad_login');
   }
 
   if (
@@ -59,15 +60,27 @@ export function mapAuthError(error: unknown): string {
     text.includes('already been registered') ||
     text.includes('user already')
   ) {
-    return 'האימייל כבר רשום';
+    return t('err.email_taken');
   }
 
   if (normalized === 'weak_password' || text.includes('password should be at least')) {
-    return 'הסיסמה חייבת להכיל לפחות 8 תווים';
+    return t('err.password_short');
+  }
+
+  if (text.includes('username_reserved')) {
+    return t('err.username_reserved');
   }
 
   if (text.includes('username_invalid')) {
     return usernameCharsetMessage;
+  }
+
+  if (text.includes('email_unverified')) {
+    return t('err.email_unverified');
+  }
+
+  if (text.includes('age_required')) {
+    return t('err.age_required');
   }
 
   if (
@@ -99,7 +112,7 @@ export function mapAuthError(error: unknown): string {
     console.warn(
       `[wipe] Supabase schema is not ready (${code}): ${message}. Apply the SQL migrations, then try again.`,
     );
-    return 'השירות לא זמין כרגע. נסו שוב מאוחר יותר.';
+    return t('err.schema');
   }
 
   if (
@@ -112,7 +125,7 @@ export function mapAuthError(error: unknown): string {
   }
 
   if (text.includes('auth session missing') || text.includes('session not found')) {
-    return 'הקישור לאיפוס לא בתוקף. בקשו קישור חדש.';
+    return t('err.reset_invalid');
   }
 
   if (
@@ -121,14 +134,14 @@ export function mapAuthError(error: unknown): string {
     text.includes('fetch failed') ||
     normalized === 'network_error'
   ) {
-    return 'אין חיבור לשרת. בדקו את הרשת ואת כתובת הפרויקט.';
+    return t('err.network');
   }
 
   if (text.includes('invalid') && text.includes('email')) {
-    return 'האימייל אינו תקין';
+    return t('err.email_invalid');
   }
 
-  return 'משהו השתבש. נסו שוב.';
+  return t('err.generic');
 }
 
 function readError(error: unknown): { message: string; code: string; status: number | null } {

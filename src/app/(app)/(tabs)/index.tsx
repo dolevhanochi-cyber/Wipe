@@ -1,5 +1,6 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -9,37 +10,52 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { useAuth } from '@/auth/AuthProvider';
 import { preloadOverlayRolls } from '@/components/feed/OverlayRoll';
+import { HomeHeader, type HomeTab } from '@/components/home/HomeHeader';
+import { ReportReasons } from '@/components/account/ReportReasons';
 import { PhotoCard } from '@/components/feed/PhotoCard';
 import { Button } from '@/components/ui/Button';
 import { colors, font, rtlText } from '@/constants/theme';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
+import { applyDemoVote, withDemoDeck } from '@/lib/demo-deck';
+import { emailIsVerified } from '@/lib/account-gate';
+import { blockErrorMessage, feedWithoutOwner, unblockUser } from '@/lib/blocks';
+import { fileReport } from '@/lib/admin';
+import { reportErrorMessage } from '@/lib/report-errors';
 import { castVote, clearVote, loadFeed, type FeedPhoto } from '@/lib/feed';
+import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { feedCardAcceptsVote } from '@/lib/feed-visibility';
 import { subscribePhotoRefresh } from '@/lib/photo-refresh';
-import { FEED_TAB_ICON, FEED_TAB_PADDING, photoDetailVisibility } from '@/lib/photo-rules';
+import { TABBAR, tabScrollPadding } from '@/constants/tabbar';
+import { photoDetailVisibility } from '@/lib/photo-rules';
 import type { VoteValue } from '@/lib/votes';
 
 export default function HomeScreen() {
+  const { t } = useTranslation();
   const { session, preview } = useAuth();
-  const userId = session?.user.id ?? null;
+  const userId = session?.user.id ?? (preview ? 'preview' : null);
   const [photos, setPhotos] = useState<FeedPhoto[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [homeTab, setHomeTab] = useState<HomeTab>('public');
+  const [blockToast, setBlockToast] = useState<FeedPhoto | null>(null);
+  const blockedPhotos = useRef<FeedPhoto[]>([]);
+  const [reportAfterBlock, setReportAfterBlock] = useState<FeedPhoto | null>(null);
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [reportSent, setReportSent] = useState(false);
   const insets = useSafeAreaInsets();
-  const tabBarHeight = FEED_TAB_PADDING + FEED_TAB_ICON + Math.max(insets.bottom, FEED_TAB_PADDING);
   const configured = getSupabaseConfigStatus() === 'ready';
   const visiblePhotos = userId ? photos : [];
 
   const refresh = useCallback(async () => {
     if (!userId) return;
     const next = await loadFeed(userId);
-    setPhotos(next);
+    setPhotos(withDemoDeck(next, userId));
     setError(null);
     setLoaded(true);
   }, [userId]);
@@ -51,13 +67,13 @@ export default function HomeScreen() {
       loadFeed(userId)
         .then((next) => {
           if (!active) return;
-          setPhotos(next);
+          setPhotos(withDemoDeck(next, userId));
           setError(null);
           setLoaded(true);
         })
         .catch(() => {
           if (!active) return;
-          setError('לא הצלחנו לטעון את הפיד. נסו שוב.');
+          setError(t('home.feed_error'));
           setLoaded(true);
         });
       return () => {
@@ -66,10 +82,16 @@ export default function HomeScreen() {
     }, [userId]),
   );
 
+  useEffect(() => {
+    if (!blockToast) return undefined;
+    const timer = setTimeout(() => setBlockToast(null), PRODUCT_CONFIG.blockUndoSeconds * 1000);
+    return () => clearTimeout(timer);
+  }, [blockToast]);
+
   useEffect(
     () =>
       subscribePhotoRefresh(() => {
-        void refresh().catch(() => setError('לא הצלחנו לטעון את הפיד. נסו שוב.'));
+        void refresh().catch(() => setError(t('home.feed_error')));
       }),
     [refresh],
   );
@@ -88,7 +110,7 @@ export default function HomeScreen() {
     try {
       await refresh();
     } catch {
-      setError('לא הצלחנו לטעון את הפיד. נסו שוב.');
+      setError(t('home.feed_error'));
     } finally {
       setRefreshing(false);
     }
@@ -96,35 +118,40 @@ export default function HomeScreen() {
 
   async function onVote(photo: FeedPhoto, value: VoteValue) {
     if (!userId || !feedCardAcceptsVote(userId, photo.owner_id)) return;
+    if (photo.demo) {
+      setPhotos((current) =>
+        current.map((item) => (item.id === photo.id ? applyDemoVote(item, value) : item)),
+      );
+      return;
+    }
     setBusyId(photo.id);
     setError(null);
     try {
       const updated = await castVote(photo, value, userId);
       setPhotos((current) => current.map((item) => (item.id === updated.id ? updated : item)));
     } catch (voteError) {
-      setError(voteError instanceof Error ? voteError.message : 'לא הצלחנו לשמור את ההצבעה.');
+      setError(voteError instanceof Error ? voteError.message : t('err.vote_save'));
     } finally {
       setBusyId(null);
     }
   }
 
   return (
+    <View style={styles.screen}>
     <ScrollView
-      style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight }]}
+      style={styles.feed}
+      contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
     >
       {!configured ? (
         <Text style={styles.note}>{configMessage(getSupabaseConfigStatus())}</Text>
       ) : null}
-      {preview && !userId ? (
-        <Text style={styles.note}>הפיד יופיע אחרי שמתחברים עם חשבון אמיתי.</Text>
-      ) : null}
+      {preview && !userId ? <Text style={styles.note}>{t('home.sign_in_feed')}</Text> : null}
       {error ? (
         <View style={styles.feedError}>
           <Text style={[styles.note, styles.noteFlush]}>{error}</Text>
           <Button
-            label="נסו שוב"
+            label={t('common.retry')}
             variant="secondary"
             onPress={() => void onRefresh()}
             testID="feed-retry"
@@ -132,40 +159,127 @@ export default function HomeScreen() {
         </View>
       ) : null}
       {!loaded && userId ? <ActivityIndicator color={colors.text} style={styles.spinner} /> : null}
-      {loaded && configured && userId && visiblePhotos.length === 0 && !error ? (
-        <Text style={styles.empty}>עדיין אין תמונות בפיד.</Text>
-      ) : null}
-      {visiblePhotos.map((photo) => (
-        <PhotoCard
-          key={photo.id}
-          photo={photo}
+      {userId ? (
+        <HomeHeader
+          photos={photos}
           viewerId={userId}
+          tab={homeTab}
+          onTab={setHomeTab}
           nowMs={nowMs}
-          busy={busyId === photo.id}
-          ownerView={photoDetailVisibility(userId, photo.owner_id).showDowns}
-          onVote={(value) => void onVote(photo, value)}
-          onUndo={(previous) => {
-            if (!userId || busyId || !feedCardAcceptsVote(userId, photo.owner_id)) return;
-            setBusyId(photo.id);
-            const request = previous ? castVote(photo, previous, userId) : clearVote(photo, userId);
-            request
-              .then((updated) => {
-                setPhotos((current) =>
-                  current.map((item) => (item.id === updated.id ? updated : item)),
-                );
-              })
-              .catch((undoError) => {
-                setError(
-                  undoError instanceof Error
-                    ? undoError.message
-                    : 'לא הצלחנו לבטל את ההצבעה. נסו שוב.',
-                );
-              })
-              .finally(() => setBusyId(null));
-          }}
+          onRetry={() => void onRefresh()}
         />
-      ))}
+      ) : null}
+      {homeTab !== 'public' ? <Text style={styles.empty}>{t('home.coming_soon')}</Text> : null}
+      {homeTab === 'public' &&
+      loaded &&
+      configured &&
+      userId &&
+      visiblePhotos.length === 0 &&
+      !error ? (
+        <Text style={styles.empty}>{t('home.empty_feed_title')}</Text>
+      ) : null}
+      {homeTab === 'public'
+        ? visiblePhotos.map((photo) => (
+            <PhotoCard
+              key={photo.id}
+              floating
+              photo={photo}
+              viewerId={userId}
+              nowMs={nowMs}
+              busy={busyId === photo.id}
+              ownerView={photoDetailVisibility(userId, photo.owner_id).showDowns}
+              emailVerified={emailIsVerified(session?.user.email_confirmed_at)}
+              onBlocked={(blockedPhoto, alsoReport) => {
+                setPhotos((current) => {
+                  const split = feedWithoutOwner(current, blockedPhoto.owner_id);
+                  blockedPhotos.current = split.hidden;
+                  return split.visible;
+                });
+                setBlockToast(blockedPhoto);
+                setReportAfterBlock(alsoReport ? blockedPhoto : null);
+                setReportError(null);
+                setReportSent(false);
+                setReportBusy(false);
+              }}
+              onVote={(value) => void onVote(photo, value)}
+              onUndo={(previous) => {
+                if (!userId || busyId || !feedCardAcceptsVote(userId, photo.owner_id)) return;
+                if (photo.demo) {
+                  setPhotos((current) =>
+                    current.map((item) =>
+                      item.id === photo.id ? applyDemoVote(item, previous) : item,
+                    ),
+                  );
+                  return;
+                }
+                setBusyId(photo.id);
+                const request = previous
+                  ? castVote(photo, previous, userId)
+                  : clearVote(photo, userId);
+                request
+                  .then((updated) => {
+                    setPhotos((current) =>
+                      current.map((item) => (item.id === updated.id ? updated : item)),
+                    );
+                  })
+                  .catch((undoError) => {
+                    setError(undoError instanceof Error ? undoError.message : t('err.vote_undo'));
+                  })
+                  .finally(() => setBusyId(null));
+              }}
+            />
+          ))
+        : null}
     </ScrollView>
+      {blockToast ? (
+        <View style={[styles.toast, { bottom: TABBAR.undoToastBottom }]} testID="block-toast">
+          <Text style={styles.note}>{t('toast.blocked', { u: blockToast.username })}</Text>
+          <Button
+            label={t('toast.undo')}
+            variant="secondary"
+            testID="block-undo"
+            onPress={() => {
+              const photo = blockToast;
+              if (!userId) return;
+              void unblockUser(userId, photo.owner_id)
+                .then(() => {
+                  setPhotos((current) => {
+                    const ids = new Set(current.map((item) => item.id));
+                    const back = blockedPhotos.current.filter((item) => !ids.has(item.id));
+                    blockedPhotos.current = [];
+                    return [...back, ...current];
+                  });
+                  setBlockToast(null);
+                })
+                .catch((undoError) => setError(blockErrorMessage(undoError)));
+            }}
+          />
+        </View>
+      ) : null}
+      {reportAfterBlock && userId ? (
+        <View style={[styles.toast, { bottom: TABBAR.undoToastBottom + 160 }]} testID="block-report-followup">
+          <ReportReasons
+            title={t('report.title')}
+            busy={reportBusy}
+            error={reportError}
+            success={reportSent}
+            onPick={(reason) => {
+              const photo = reportAfterBlock;
+              setReportBusy(true);
+              setReportError(null);
+              void fileReport({
+                reporterId: userId,
+                photoId: photo.id,
+                reason,
+              })
+                .then(() => setReportSent(true))
+                .catch((error) => setReportError(reportErrorMessage(error)))
+                .finally(() => setReportBusy(false));
+            }}
+          />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -173,6 +287,9 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  feed: {
+    flex: 1,
   },
   content: {
     flexGrow: 1,
@@ -193,6 +310,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: colors.text,
+  },
+  toast: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    gap: 8,
   },
   empty: {
     ...rtlText,

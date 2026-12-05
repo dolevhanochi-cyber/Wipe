@@ -7,4 +7,13 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*', 'coverage/*', 'node_modules/*', '.expo/*'],
   },
+  {
+    files: ['**/*.test.ts', '**/*.test.tsx', 'src/test/**/*.js'],
+    languageOptions: {
+      globals: {
+        jest: 'readonly',
+        require: 'readonly',
+      },
+    },
+  },
 ]);

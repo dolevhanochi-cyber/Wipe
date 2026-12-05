@@ -1,10 +1,8 @@
+import { useTranslation } from 'react-i18next';
+
 import { PlaceholderScreen } from '@/components/shell/PlaceholderScreen';
 
 export default function FavoritesScreen() {
-  return (
-    <PlaceholderScreen
-      title="מועדפים"
-      body="כאן יופיעו כל תמונות הכוכב, אלה שהגיעו ל-1000 לייקים, החדשות למעלה."
-    />
-  );
+  const { t } = useTranslation();
+  return <PlaceholderScreen title={t('screen.favorites')} body={t('screen.favorites_body')} />;
 }

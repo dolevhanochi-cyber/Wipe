@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import type { PhotoStage } from '@/lib/photo-rules';
 
 export type VoteValue = 'like' | 'down';
@@ -9,10 +10,10 @@ export function canCastVote(input: {
   value: VoteValue;
 }): string | null {
   if (!input.voterId || input.voterId === input.ownerId) {
-    return 'אי אפשר להצביע על תמונה של עצמך';
+    return t('err.vote_own');
   }
   if ((input.stage === 'gold' || input.stage === 'star') && input.value === 'down') {
-    return 'בתמונה הזו אפשר רק wipe up';
+    return t('err.vote_down_closed');
   }
   return null;
 }

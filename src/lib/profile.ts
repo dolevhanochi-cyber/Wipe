@@ -1,3 +1,4 @@
+import type { LocaleChoice } from '@/i18n/locale';
 import { getSupabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/types';
 
@@ -5,7 +6,7 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
   const supabase = getSupabase();
   if (!supabase) return null;
 
-  const columns = 'id, username, avatar_url, is_admin, created_at, updated_at';
+  const columns = 'id, username, avatar_url, is_admin, locale, created_at, updated_at';
   const { data, error } = await supabase
     .from('profiles')
     .select(columns)
@@ -14,6 +15,15 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
 
   if (!error && data) return data as unknown as Profile;
 
+  const withBadge = await supabase
+    .from('profiles')
+    .select('id, username, avatar_url, is_admin, created_at, updated_at')
+    .eq('id', userId)
+    .maybeSingle();
+  if (!withBadge.error && withBadge.data) {
+    return { ...(withBadge.data as Omit<Profile, 'locale'>), locale: null };
+  }
+
   // The public badge column arrives with 20261204170400. Until then, load the rest.
   const fallback = await supabase
     .from('profiles')
@@ -21,5 +31,16 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
     .eq('id', userId)
     .maybeSingle();
   if (fallback.error || !fallback.data) return null;
-  return { ...(fallback.data as Omit<Profile, 'is_admin'>), is_admin: false };
+  return {
+    ...(fallback.data as Omit<Profile, 'is_admin' | 'locale'>),
+    is_admin: false,
+    locale: null,
+  };
+}
+
+export async function saveProfileLocale(userId: string, choice: LocaleChoice): Promise<void> {
+  const supabase = getSupabase();
+  if (!supabase) return;
+  const locale = choice === 'auto' ? null : choice;
+  await supabase.from('profiles').update({ locale }).eq('id', userId);
 }

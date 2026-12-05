@@ -1,5 +1,6 @@
 import type { Href } from 'expo-router';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -11,6 +12,7 @@ import { colors, font, rtlText } from '@/constants/theme';
 import { updatePassword } from '@/lib/auth-actions';
 
 export default function ResetPasswordScreen() {
+  const { t } = useTranslation();
   const { finishRecovery, signOut, resetLinkError } = useAuth();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -33,12 +35,12 @@ export default function ResetPasswordScreen() {
   if (resetLinkError) {
     return (
       <Screen>
-        <Text style={styles.title}>הקישור לא בתוקף</Text>
+        <Text style={styles.title}>{t('screen.link_invalid')}</Text>
         <Text style={styles.note} testID="reset-link-error">
           {resetLinkError}
         </Text>
         <Button
-          label="בקשת קישור חדש"
+          label={t('screen.request_new_link')}
           onPress={() => router.replace('/forgot-password' as Href)}
           testID="reset-request-new"
         />
@@ -48,10 +50,10 @@ export default function ResetPasswordScreen() {
 
   return (
     <Screen>
-      <Text style={styles.title}>סיסמה חדשה</Text>
-      <Text style={styles.note}>בחרו סיסמה חדשה לחשבון.</Text>
+      <Text style={styles.title}>{t('screen.new_password')}</Text>
+      <Text style={styles.note}>{t('screen.new_password_note')}</Text>
       <TextField
-        label="סיסמה חדשה"
+        label={t('screen.new_password')}
         value={password}
         onChangeText={setPassword}
         latin
@@ -61,7 +63,7 @@ export default function ResetPasswordScreen() {
         testID="reset-password"
       />
       <TextField
-        label="אימות סיסמה"
+        label={t('screen.confirm_password')}
         value={confirm}
         onChangeText={setConfirm}
         error={error ?? undefined}
@@ -71,15 +73,19 @@ export default function ResetPasswordScreen() {
         textContentType="newPassword"
         testID="reset-confirm"
       />
-      {done ? <Text style={styles.done}>הסיסמה עודכנה.</Text> : null}
+      {done ? <Text style={styles.done}>{t('err.password_updated')}</Text> : null}
       {done ? (
-        <Button label="אל הבית" onPress={finishRecovery} testID="reset-done" />
+        <Button label={t('screen.go_home')} onPress={finishRecovery} testID="reset-done" />
       ) : (
         <>
-          <Button label="עדכון סיסמה" onPress={() => void onSubmit()} loading={submitting} />
+          <Button
+            label={t('screen.update_password')}
+            onPress={() => void onSubmit()}
+            loading={submitting}
+          />
           <View style={styles.gap} />
           <Button
-            label="ביטול"
+            label={t('common.cancel')}
             variant="secondary"
             onPress={() => void signOut()}
             testID="reset-cancel"

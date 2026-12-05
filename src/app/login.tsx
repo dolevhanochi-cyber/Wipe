@@ -1,5 +1,6 @@
 import type { Href } from 'expo-router';
 import { Link, router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
 
@@ -10,12 +11,14 @@ import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { FormErrorSummary, TextField } from '@/components/ui/TextField';
 import { colors, font, rtlText } from '@/constants/theme';
+import { Turnstile } from '@/components/auth/Turnstile';
 import { signIn } from '@/lib/auth-actions';
 import { mapAuthError } from '@/lib/auth-errors';
 import { raceWithTimeout } from '@/lib/request-timeout';
 import { hasErrors, validateLogin, type LoginErrors } from '@/lib/validation';
 
 export default function LoginScreen() {
+  const { t } = useTranslation();
   const { session, adoptSession, resetLinkError } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,6 +26,7 @@ export default function LoginScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [continueHome, setContinueHome] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
   useEffect(() => {
     if (continueHome && session) router.replace('/' as Href);
@@ -42,7 +46,7 @@ export default function LoginScreen() {
 
     setSubmitting(true);
     try {
-      const result = await raceWithTimeout(signIn(email, password));
+      const result = await raceWithTimeout(signIn(email, password, captchaToken));
       if (!result.ok) {
         setFormError(result.message);
         return;
@@ -59,7 +63,7 @@ export default function LoginScreen() {
   return (
     <Screen>
       <BackLink />
-      <Text style={styles.title}>כניסה</Text>
+      <Text style={styles.title}>{t('splash.login')}</Text>
       {resetLinkError ? (
         <Text style={styles.formError} testID="auth-link-error">
           {resetLinkError}
@@ -67,7 +71,7 @@ export default function LoginScreen() {
       ) : null}
       <ConfigNotice />
       <TextField
-        label="אימייל"
+        label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
         error={errors.email}
@@ -78,7 +82,7 @@ export default function LoginScreen() {
         testID="login-email"
       />
       <TextField
-        label="סיסמה"
+        label={t('auth.password')}
         value={password}
         onChangeText={setPassword}
         error={errors.password}
@@ -89,12 +93,13 @@ export default function LoginScreen() {
         testID="login-password"
       />
       <Link href={'/forgot-password' as Href} style={styles.forgot}>
-        <Text style={styles.forgotText}>שכחתי סיסמה</Text>
+        <Text style={styles.forgotText}>{t('auth.forgot')}</Text>
       </Link>
+      <Turnstile onToken={setCaptchaToken} />
       {formError ? <Text style={styles.formError}>{formError}</Text> : null}
       <FormErrorSummary visible={hasErrors(errors)} />
       <Button
-        label="כניסה"
+        label={t('splash.login')}
         onPress={() => {
           void onSubmit();
         }}
@@ -102,7 +107,7 @@ export default function LoginScreen() {
         testID="login-submit"
       />
       <Link href={'/sign-up' as Href} style={styles.switchLink}>
-        <Text style={styles.forgotText}>אין חשבון? הרשמה</Text>
+        <Text style={styles.forgotText}>{t('screen.no_account')}</Text>
       </Link>
     </Screen>
   );

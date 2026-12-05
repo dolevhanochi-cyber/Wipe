@@ -1,17 +1,22 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
+import { tabScrollPadding } from '@/constants/tabbar';
 import { colors, font, rtlText } from '@/constants/theme';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
+import { STAGE_CONFIG } from '@/lib/stage-config';
 import { uploadPhoto } from '@/lib/feed';
 import { notifyPhotosChanged } from '@/lib/photo-refresh';
 
 export default function UploadScreen() {
+  const { t } = useTranslation();
   const { session } = useAuth();
   const [uri, setUri] = useState<string | null>(null);
   const [caption, setCaption] = useState('');
@@ -19,6 +24,7 @@ export default function UploadScreen() {
   const [success, setSuccess] = useState(false);
   const [uploading, setUploading] = useState(false);
   const configured = getSupabaseConfigStatus() === 'ready';
+  const insets = useSafeAreaInsets();
 
   async function pick(source: 'library' | 'camera') {
     setError(null);
@@ -28,24 +34,24 @@ export default function UploadScreen() {
         ? await ImagePicker.requestCameraPermissionsAsync()
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      setError(
-        source === 'camera'
-          ? 'צריך לאשר את המצלמה כדי לצלם.'
-          : 'צריך לאשר גישה לתמונות כדי לבחור מהגלריה.',
-      );
+      setError(source === 'camera' ? t('err.camera_permission') : t('err.library_permission'));
       return;
     }
     const result =
       source === 'camera'
-        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })
-        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1, exif: false })
+        : await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            quality: 1,
+            exif: false,
+          });
     if (result.canceled) return;
     setUri(result.assets[0]?.uri ?? null);
   }
 
   async function submit() {
     if (!uri || !session) {
-      setError(configured ? 'בחרו תמונה קודם.' : configMessage(getSupabaseConfigStatus()));
+      setError(configured ? t('err.pick_photo') : configMessage(getSupabaseConfigStatus()));
       return;
     }
     setUploading(true);
@@ -58,39 +64,55 @@ export default function UploadScreen() {
       setUri(null);
       setCaption('');
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : 'לא הצלחנו להעלות את התמונה.');
+      setError(uploadError instanceof Error ? uploadError.message : t('err.photo_upload'));
     } finally {
       setUploading(false);
     }
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>העלאת תמונה</Text>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}
+    >
+      <Text testID="upload-screen" style={styles.title}>
+        {t('upload.title')}
+      </Text>
       <Text style={styles.note}>
-        יש <Ltr>24</Ltr> שעות להגיע ל-<Ltr>100</Ltr> <Ltr>wipe ups</Ltr>. התמונה נשמרת כ-
-        <Ltr>JPEG</Ltr> עד <Ltr>1600</Ltr> פיקסלים.
+        {t('screen.upload_note', {
+          hours: STAGE_CONFIG.newWindowHours,
+          likes: STAGE_CONFIG.newLikeGoal,
+          edge: STAGE_CONFIG.photoMaxEdge,
+        })}
       </Text>
       {!configured ? (
         <Text style={styles.error}>{configMessage(getSupabaseConfigStatus())}</Text>
       ) : null}
       <View style={styles.actions}>
         <Button
-          label="גלריה"
+          label={t('screen.gallery')}
           variant="secondary"
           onPress={() => void pick('library')}
           testID="upload-library"
         />
         <Button
-          label="מצלמה"
+          label={t('upload.camera')}
           variant="secondary"
           onPress={() => void pick('camera')}
           testID="upload-camera"
         />
       </View>
-      {uri ? <Image source={{ uri }} style={styles.preview} contentFit="cover" /> : null}
+      {uri ? (
+        <Image
+          alt=""
+          accessibilityLabel=""
+          source={{ uri }}
+          style={styles.preview}
+          contentFit="contain"
+        />
+      ) : null}
       <TextField
-        label="כיתוב (אפשר בלי)"
+        label={t('screen.caption_optional')}
         value={caption}
         onChangeText={setCaption}
         testID="upload-caption"
@@ -98,21 +120,20 @@ export default function UploadScreen() {
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {success ? (
         <Text style={styles.success}>
-          התמונה עלתה. יש <Ltr>24</Ltr> שעות להגיע ל-<Ltr>100</Ltr> <Ltr>wipe ups</Ltr>.
+          {t('screen.upload_done', {
+            hours: STAGE_CONFIG.newWindowHours,
+            likes: STAGE_CONFIG.newLikeGoal,
+          })}
         </Text>
       ) : null}
       <Button
-        label="העלה"
+        label={t('screen.upload_action')}
         onPress={() => void submit()}
         loading={uploading}
         testID="upload-submit"
       />
     </ScrollView>
   );
-}
-
-function Ltr({ children }: { children: string }) {
-  return <Text style={styles.ltr}>{`\u2066${children}\u2069`}</Text>;
 }
 
 const styles = StyleSheet.create({
@@ -136,10 +157,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: colors.muted,
-  },
-  ltr: {
-    writingDirection: 'ltr',
-    direction: 'ltr',
   },
   actions: {
     gap: 10,

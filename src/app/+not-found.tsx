@@ -1,6 +1,9 @@
 import type { Href } from 'expo-router';
-import { Redirect } from 'expo-router';
+import { Redirect, usePathname } from 'expo-router';
+
+import { redirectForUnmatched } from '@/lib/unmatched-redirect';
 
 export default function NotFound() {
-  return <Redirect href={'/' as Href} />;
+  const pathname = usePathname();
+  return <Redirect href={redirectForUnmatched(pathname) as Href} />;
 }
