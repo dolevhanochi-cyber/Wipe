@@ -4,23 +4,15 @@ Nothing in this file has been applied. Do not change the hosted Supabase project
 
 ## Apply order
 
-Production already has the migrations through `20261204170400_admin_badge_and_reports`. Apply the rest one file at a time, in this order: `170500`, `170600`, `101200`, `110000`, `120000`, `130000`, `140000`, `150000`, `160000`, `170000`, `180000`, `190000`, `200000`, `210000`, `220000`.
+Production already has the migrations through `20261204170400_admin_badge_and_reports`. Ship the rest in this order. Do not apply `220000` during step 1.
 
-1. `20261204170500_locale_and_photo_views.sql`
-2. `20261204170600_stage_config.sql`
-3. `20261205101200_product_config.sql`
-4. `20261205110000_open_beta_account.sql`
-5. `20261205120000_report_autohide.sql`
-6. `20261205130000_account_deletion.sql`
-7. `20261205140000_upload_limits.sql`
-8. `20261205150000_public_board.sql`
-9. `20261205160000_report_limits.sql`
-10. `20261205170000_avatar_ref.sql`
-11. `20261205180000_pending_photos.sql`
-12. `20261205190000_report_hourly.sql`
-13. `20261205200000_blocks.sql`
-14. `20261205210000_report_owner_block.sql`
-15. `20261205220000_upload_staging.sql`
+1. Apply `170500` through `210000` one file at a time with `apply_migration`, and run `list_migrations` after each file before starting the next: `20261204170500_locale_and_photo_views.sql`, `20261204170600_stage_config.sql`, `20261205101200_product_config.sql`, `20261205110000_open_beta_account.sql`, `20261205120000_report_autohide.sql`, `20261205130000_account_deletion.sql`, `20261205140000_upload_limits.sql`, `20261205150000_public_board.sql`, `20261205160000_report_limits.sql`, `20261205170000_avatar_ref.sql`, `20261205180000_pending_photos.sql`, `20261205190000_report_hourly.sql`, `20261205200000_blocks.sql`, `20261205210000_report_owner_block.sql`.
+2. Deploy `strip-photo-exif`. Then check a call with no session returns 401, a disallowed Origin is rejected, and an unknown bucket returns 400.
+3. Apply `20261205230000_avatar_ref_unique_paths.sql` and run `list_migrations`.
+4. Apply `20261205220000_upload_staging.sql` and, in the same window, ship the frontend with `exifServerStripRequired` on. That flag-on build needs its own security review and a recorded hash before the window. Do not turn the flag on in an earlier build.
+5. Checks: the storage policies match the list below, a photo that had GPS is served from the new path without GPS, a direct client upload to `photos` returns 403, and the deployed function and the flag-on build match the reviewed hashes.
+
+Rollback of that window: turn the flag off, then run the `220000` down. That down restores client INSERT and UPDATE and does not delete the bucket. `protect_buckets_delete` would reject a bucket delete and roll the whole down back. Remove `upload-staging` later through the Storage API, only with approval. `230000` can stay applied: `{id}/avatar` is still a valid avatar path.
 
 Apply each file alone with `apply_migration`, then run `list_migrations` and confirm that file is the newest version before starting the next one. Do not use `supabase db push`. The versions recorded in production do not match these filenames, so a push would try to rebuild history.
 
@@ -75,7 +67,7 @@ Chosen values, both in `PRODUCT_CONFIG` and in `product_config`:
 
 ## Photos and avatars
 
-Avatar upload uses the same `preparePhotoJpeg` path as a feed photo, so EXIF and GPS are removed before the bytes are stored. The profile stores `{user id}/avatar`, not an arbitrary URL. A new check rejects any other value. It is `NOT VALID`, so existing rows are not scanned and no file is rewritten or deleted.
+Avatar upload uses the same `preparePhotoJpeg` path as a feed photo, so EXIF and GPS are removed before the bytes are stored. Until `230000`, the profile stores `{user id}/avatar`, not an arbitrary URL. That check is `NOT VALID`, so existing rows are not scanned and no file is rewritten or deleted. `230000` also allows `{id}/<uuid>.jpg`, `.png`, or `.webp`, which is the path the strip function returns. `{id}/avatar` stays valid.
 
 After a successful upload the app asks the free Edge Function `strip-photo-exif` to strip the stored object again. The function is in `supabase/functions/strip-photo-exif`. Its service-role key is injected by Supabase at deploy time and is not in the repo. `exifServerStripRequired` is false, so a missing or old function does not fail the upload: the device already stripped the file.
 
@@ -83,7 +75,7 @@ After a successful upload the app asks the free Edge Function `strip-photo-exif`
 
 When `exifServerStripRequired` is on, the client uploads once to the private `upload-staging` bucket at `{user id}/<random>.jpg` with `cacheControl: '0'`. The function reads that object, strips with the JPEG allowlist (and the PNG/WebP cleaners), writes the cleaned bytes to a new public path `{user id}/<new random>.<ext>` with no upsert, deletes the staging object, and returns that path. Only the returned path is stored on the photo row or `avatar_url` and shown. A failed strip, including 415, deletes the staging object and writes nothing public. The function does not overwrite a public path in place.
 
-This migration and turning the flag on must ship together, in this order: deploy the function, then apply `20261205220000_upload_staging.sql`, then ship the frontend with the flag on. While the flag is off, the app still uploads straight to the public `photos` and `avatars` buckets, and the optional function call is ignored if it fails. Deploying the function by itself does not change that. Applying the migration while the flag is still off removes those direct inserts, so the current app would be unable to upload. Do not apply `220000` until the function is deployed and the frontend that will be shipped has the flag on.
+While the flag is off, the app still uploads straight to the public `photos` and `avatars` buckets, and the optional function call is ignored if it fails. Deploying the function by itself does not change that. Applying `220000` while the flag is still off removes those direct inserts, so the current app would be unable to upload. `230000` must be applied before that window, because a cleaned avatar path is `{id}/<uuid>.jpg` and the older check only allowed `{id}/avatar`. The flag-on build needs its own security hash gate. Do not reuse the hash of the build where the flag is off.
 
 `20261205220000` keeps the buckets public, so a known URL can still be read. It keeps owner DELETE (`photos_storage_delete_own`, `avatars_delete_own`) and owner SELECT (`photos_select_own`, `avatars_select_own`). Account deletion does not delete storage objects, so keeping owner DELETE does not change that flow. It drops client INSERT and UPDATE on `photos` and `avatars`. `service_role`, which the function uses, still writes there.
 
