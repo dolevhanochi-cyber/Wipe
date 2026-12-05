@@ -10,12 +10,88 @@
     "backgroundColor": "#0B1424",
     "ios": {
       "bundleIdentifier": "app.wipe.mobile",
-      "supportsTablet": true,
-      "icon": "./assets/icon-1024.png",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "icon": "./assets/icon-ios-1024.png",
       "userInterfaceStyle": "dark",
       "infoPlist": {
         "CFBundleDevelopmentRegion": "he",
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "Wipe צריכה גישה לתמונות כדי לבחור תמונה להעלאה ולעדכן את תמונת הפרופיל. Wipe needs access to your photos so you can choose a photo to upload and update your profile picture.",
+        "NSCameraUsageDescription": "Wipe צריכה את המצלמה כדי לצלם תמונה להעלאה. Wipe needs the camera so you can take a photo to upload.",
+        "NSPhotoLibraryAddUsageDescription": "בחירת תמונה להעלאה או לתמונת הפרופיל משתמשת בהרשאת קריאה וכתיבה של הספרייה. Wipe לא שומרת תמונות חדשות לגלריה. Choosing a photo to upload or set as your profile picture uses the photo library read-and-write permission. Wipe does not save new photos to your library."
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": ["C617.1", "0A2A.1", "3B52.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": ["E174.1", "85F4.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": ["35F9.1"]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailAddress",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeName",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeUserID",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhotosorVideos",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherUserContent",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeProductInteraction",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          }
+        ]
       }
     },
     "android": {
@@ -57,15 +133,16 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#0B1424",
-          "image": "./assets/images/icon.png",
+          "image": "./assets/images/splash-roll.png",
           "imageWidth": 220
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Wipe צריכה גישה לתמונות כדי להעלות תמונה ולעדכן את תמונת הפרופיל.",
-          "cameraPermission": "Wipe צריכה את המצלמה כדי לצלם תמונה."
+          "photosPermission": "Wipe צריכה גישה לתמונות כדי לבחור תמונה להעלאה ולעדכן את תמונת הפרופיל. Wipe needs access to your photos so you can choose a photo to upload and update your profile picture.",
+          "cameraPermission": "Wipe צריכה את המצלמה כדי לצלם תמונה להעלאה. Wipe needs the camera so you can take a photo to upload.",
+          "microphonePermission": false
         }
       ]
     ],
