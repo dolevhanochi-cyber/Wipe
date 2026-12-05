@@ -218,6 +218,29 @@ const adminWrites = await db.query(
 );
 check('no admin function writes a user block', adminWrites.rows[0].n === 0, String(adminWrites.rows[0].n));
 
+const publicPair = await db.query(`select to_regprocedure('public.is_blocked_pair(uuid,uuid)') as fn`);
+check('public.is_blocked_pair does not exist', publicPair.rows[0].fn === null, String(publicPair.rows[0].fn));
+const exposed = await db.query(
+  `select count(*)::int as n
+   from pg_proc p
+   join pg_namespace n on n.oid = p.pronamespace
+   where p.proname = 'is_blocked_pair'
+     and n.nspname = any (array['public', 'graphql_public'])`,
+);
+check('PostgREST exposed schemas cannot reach is_blocked_pair', exposed.rows[0].n === 0, String(exposed.rows[0].n));
+const sample = await db.query(`select blocker_id, blocked_id from public.blocks limit 1`);
+const hiddenPair = await asRole(
+  'anon',
+  null,
+  `select private.is_blocked_pair($1::uuid, $2::uuid) as blocked`,
+  [sample.rows[0].blocker_id, sample.rows[0].blocked_id],
+);
+check(
+  'policies can still call the private helper',
+  !hiddenPair.error && hiddenPair.rows?.[0]?.blocked === true,
+  hiddenPair.error || JSON.stringify(hiddenPair.rows),
+);
+
 if (fails) {
   console.error('FAILS', fails);
   process.exit(1);

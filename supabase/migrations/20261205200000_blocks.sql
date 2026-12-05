@@ -3,6 +3,13 @@
 -- blocked them. Undo and unblock delete the row, so they do not use a
 -- slot in the daily or burst counts.
 -- Not applied by the app. Does not delete profiles or photos.
+-- is_blocked_pair lives in schema private so PostgREST /rpc cannot see it.
+-- PostgREST exposes public (and graphql_public), not private.
+
+create schema if not exists private;
+revoke all on schema private from public;
+revoke all on schema private from anon, authenticated;
+grant usage on schema private to anon, authenticated;
 
 alter table public.product_config
   add column if not exists block_daily_limit integer not null default 20;
@@ -56,7 +63,7 @@ create policy blocks_delete_own
   to authenticated
   using (blocker_id = (select auth.uid()));
 
-create or replace function public.is_blocked_pair(left_id uuid, right_id uuid)
+create or replace function private.is_blocked_pair(left_id uuid, right_id uuid)
 returns boolean
 language sql
 stable
@@ -73,8 +80,10 @@ as $$
     );
 $$;
 
-revoke all on function public.is_blocked_pair(uuid, uuid) from public;
-grant execute on function public.is_blocked_pair(uuid, uuid) to anon, authenticated;
+revoke all on function private.is_blocked_pair(uuid, uuid) from public;
+revoke all on function private.is_blocked_pair(uuid, uuid) from anon, authenticated;
+grant execute on function private.is_blocked_pair(uuid, uuid) to anon, authenticated;
+drop function if exists public.is_blocked_pair(uuid, uuid);
 
 create or replace function public.blocks_before_insert()
 returns trigger
@@ -171,7 +180,7 @@ create policy photos_select_active
     and (
       owner_id = (select auth.uid())
       or public.viewer_is_admin()
-      or not public.is_blocked_pair((select auth.uid()), owner_id)
+      or not private.is_blocked_pair((select auth.uid()), owner_id)
     )
   );
 
@@ -185,7 +194,7 @@ create policy profiles_select_public
     or public.viewer_is_admin()
     or (
       deletion_requested_at is null
-      and not public.is_blocked_pair((select auth.uid()), id)
+      and not private.is_blocked_pair((select auth.uid()), id)
     )
   );
 
@@ -252,7 +261,7 @@ as $$
       and item.hidden_at is null
       and item.created_at >= now() - interval '7 days'
       and not public.owner_is_pending(item.owner_id)
-      and not public.is_blocked_pair((select auth.uid()), item.owner_id)
+      and not private.is_blocked_pair((select auth.uid()), item.owner_id)
   ) as ranked
   where ranked.place <= least(greatest(coalesce(limit_count, 20), 1), 50);
 $$;
@@ -301,7 +310,7 @@ begin
   from public.profiles
   where id = photo_owner;
 
-  if owner_pending or public.is_blocked_pair(new.user_id, photo_owner) then
+  if owner_pending or private.is_blocked_pair(new.user_id, photo_owner) then
     raise exception 'photo_unavailable';
   end if;
 

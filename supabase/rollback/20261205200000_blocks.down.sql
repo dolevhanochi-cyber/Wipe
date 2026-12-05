@@ -136,6 +136,7 @@ drop function if exists public.blocks_before_insert();
 drop function if exists public.my_block_list();
 drop function if exists public.block_peer(uuid);
 drop function if exists public.is_blocked_pair(uuid, uuid);
+drop function if exists private.is_blocked_pair(uuid, uuid);
 drop table if exists public.blocks;
 
 alter table public.product_config drop column if exists block_burst_window_minutes;
