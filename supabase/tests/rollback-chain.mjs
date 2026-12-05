@@ -50,6 +50,18 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated, service_role;
   grant all on storage.objects to anon, authenticated, service_role;
   grant usage on schema public to anon, authenticated, service_role;
+  create function storage.protect_delete()
+  returns trigger
+  language plpgsql
+  as $$
+  begin
+    raise exception 'protect_buckets_delete';
+  end
+  $$;
+  create trigger protect_buckets_delete
+    before delete on storage.buckets
+    for each statement
+    execute function storage.protect_delete();
 `);
 
 function files(dir) {

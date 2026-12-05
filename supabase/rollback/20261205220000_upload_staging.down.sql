@@ -3,10 +3,14 @@
 
 begin;
 
+-- Do not delete storage.buckets here. protect_buckets_delete rejects that
+-- delete and rolls this whole script back, so the policies would stay gone.
+-- Remove the upload-staging bucket separately through the Storage API, and
+-- only with approval. This file only restores the client write policies.
+
 drop policy if exists upload_staging_insert_own on storage.objects;
 drop policy if exists upload_staging_select_own on storage.objects;
 drop policy if exists upload_staging_delete_own on storage.objects;
-delete from storage.buckets where id = 'upload-staging';
 
 create policy photos_storage_insert_own
   on storage.objects

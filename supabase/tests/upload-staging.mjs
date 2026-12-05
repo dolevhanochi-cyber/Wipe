@@ -46,6 +46,18 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated, service_role;
   grant all on storage.objects to anon, authenticated, service_role;
   grant usage on schema public to anon, authenticated, service_role;
+  create function storage.protect_delete()
+  returns trigger
+  language plpgsql
+  as $$
+  begin
+    raise exception 'protect_buckets_delete';
+  end
+  $$;
+  create trigger protect_buckets_delete
+    before delete on storage.buckets
+    for each statement
+    execute function storage.protect_delete();
 `);
 
 for (const name of fs.readdirSync(path.join(root, 'migrations')).filter((entry) => entry.endsWith('.sql')).sort()) {
@@ -130,6 +142,24 @@ try {
   serviceError = error instanceof Error ? error.message : String(error);
 }
 check('service_role can still write the public bucket', serviceError === '', serviceError);
+
+await db.exec('reset role');
+await db.exec(fs.readFileSync(path.join(root, 'rollback', '20261205220000_upload_staging.down.sql'), 'utf8'));
+const stillThere = await db.query(`select id from storage.buckets where id = 'upload-staging'`);
+check('the down leaves the staging bucket in place', stillThere.rows.length === 1, String(stillThere.rows.length));
+const restored = await db.query(
+  `select policyname from pg_policies where schemaname = 'storage' and tablename = 'objects'`,
+);
+const restoredNames = new Set(restored.rows.map((row) => row.policyname));
+check('the down restores client inserts', restoredNames.has('photos_storage_insert_own') && restoredNames.has('avatars_insert_own'));
+check('the down drops the staging policies', !restoredNames.has('upload_staging_insert_own'));
+let deleteBlocked = '';
+try {
+  await db.exec(`delete from storage.buckets where id = 'upload-staging'`);
+} catch (error) {
+  deleteBlocked = error instanceof Error ? error.message : String(error);
+}
+check('a bucket delete is blocked', deleteBlocked.includes('protect_buckets_delete'), deleteBlocked || 'deleted');
 
 if (fails) {
   console.error('FAILS', fails);
