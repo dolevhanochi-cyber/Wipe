@@ -11,7 +11,7 @@ export function TopBar({ showUpload = true }: { showUpload?: boolean }) {
   const { t } = useTranslation();
 
   return (
-    <View style={styles.bar}>
+    <View style={styles.bar} testID="topbar">
       <Wordmark width={92} />
       {showUpload ? (
         <Pressable
@@ -32,6 +32,7 @@ export function TopBar({ showUpload = true }: { showUpload?: boolean }) {
 
 const styles = StyleSheet.create({
   bar: {
+    // Physical right in Hebrew and English. Do not follow the page direction.
     direction: 'ltr',
     flexDirection: 'row',
     alignItems: 'center',

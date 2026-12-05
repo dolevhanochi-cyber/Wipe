@@ -215,6 +215,10 @@ export async function uploadPhoto(input: {
   });
   if (insertError) {
     await supabase.storage.from('photos').remove([path]);
+    const text = insertError.message.toLowerCase();
+    if (text.includes('upload_daily_limit')) throw new Error(t('err.upload_daily_limit'));
+    if (text.includes('upload_live_limit')) throw new Error(t('err.upload_live_limit'));
+    if (text.includes('caption_too_long')) throw new Error(t('err.caption_long'));
     throw new Error(t('err.photo_save'));
   }
 }

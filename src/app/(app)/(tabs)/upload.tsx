@@ -36,8 +36,12 @@ export default function UploadScreen() {
     }
     const result =
       source === 'camera'
-        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })
-        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1, exif: false })
+        : await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            quality: 1,
+            exif: false,
+          });
     if (result.canceled) return;
     setUri(result.assets[0]?.uri ?? null);
   }
@@ -98,7 +102,7 @@ export default function UploadScreen() {
           accessibilityLabel=""
           source={{ uri }}
           style={styles.preview}
-          contentFit="cover"
+          contentFit="contain"
         />
       ) : null}
       <TextField

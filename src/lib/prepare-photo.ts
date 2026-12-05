@@ -2,6 +2,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { t } from '@/i18n';
 import { PHOTO_MAX_BYTES, PHOTO_MAX_EDGE, resizeToMaxEdge } from '@/lib/photo-rules';
+import { stripJpegExif } from '@/lib/strip-exif';
 
 export class PhotoPrepareError extends Error {
   constructor(message: string) {
@@ -10,6 +11,7 @@ export class PhotoPrepareError extends Error {
   }
 }
 
+/** Scale to fit inside the max edge. No crop and no filter. EXIF, including location, is removed. */
 export async function preparePhotoJpeg(uri: string): Promise<{ uri: string; bytes: ArrayBuffer }> {
   const context = ImageManipulator.manipulate(uri, {
     maxWidth: PHOTO_MAX_EDGE,
@@ -37,7 +39,12 @@ export async function preparePhotoJpeg(uri: string): Promise<{ uri: string; byte
   if (bytes.byteLength > PHOTO_MAX_BYTES) {
     throw new PhotoPrepareError(t('err.photo_smaller'));
   }
-  return { uri: saved.uri, bytes };
+  const stripped = stripJpegExif(new Uint8Array(bytes));
+  const body = stripped.buffer.slice(
+    stripped.byteOffset,
+    stripped.byteOffset + stripped.byteLength,
+  ) as ArrayBuffer;
+  return { uri: saved.uri, bytes: body };
 }
 
 async function readBytes(uri: string): Promise<ArrayBuffer> {
