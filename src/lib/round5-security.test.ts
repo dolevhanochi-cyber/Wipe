@@ -101,7 +101,7 @@ describe('security extras', () => {
       [
         '--input-type=module',
         '-e',
-        "import { CONTENT_SECURITY_POLICY } from './worker/index.js'; process.stdout.write(CONTENT_SECURITY_POLICY);",
+        "import { contentSecurityPolicy } from './worker/index.js'; process.stdout.write(contentSecurityPolicy());",
       ],
       { cwd: root, encoding: 'utf8' },
     );
