@@ -81,7 +81,7 @@ import UploadScreen from '@/app/(app)/(tabs)/upload';
 import { TopBar } from '@/components/shell/TopBar';
 
 const TABS = ['index', 'discover', 'stars', 'notifications', 'profile'] as const;
-const HIDDEN = ['upload', 'search', 'leaderboard', 'favorites'] as const;
+const HIDDEN = ['upload', 'search', 'leaderboard', 'favorites', 'settings'] as const;
 
 function Host() {
   const [route, setRoute] = useState(nav().path);
@@ -95,7 +95,7 @@ function Host() {
 }
 
 describe('upload from the gold plus', () => {
-  test('upload, search, leaderboard and favorites stay reachable', () => {
+  test('hidden screens stay reachable, including language', () => {
     nav().screens.length = 0;
     act(() => {
       create(<TabLayout />);

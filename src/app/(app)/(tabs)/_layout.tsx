@@ -23,6 +23,7 @@ export default function TabLayout() {
       <Tabs.Screen name="search" />
       <Tabs.Screen name="leaderboard" />
       <Tabs.Screen name="favorites" />
+      <Tabs.Screen name="settings" />
     </Tabs>
   );
 }

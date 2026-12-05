@@ -9,6 +9,15 @@ import { TopBar } from '@/components/shell/TopBar';
 import { colors, font, rtlText } from '@/constants/theme';
 import { shouldOpenAvatar } from '@/lib/auth-gate';
 
+function isSubScreen(pathname: string): boolean {
+  return (
+    pathname === '/settings' ||
+    pathname.endsWith('/settings') ||
+    pathname === '/admin' ||
+    pathname.endsWith('/admin')
+  );
+}
+
 export default function AppLayout() {
   const { t } = useTranslation();
   const { preview, needsAvatar } = useAuth();
@@ -22,9 +31,7 @@ export default function AppLayout() {
   return (
     <View style={styles.root}>
       <SafeAreaView edges={['top']} style={styles.top}>
-        {avatarStep ? null : (
-          <TopBar showUpload={pathname !== '/settings' && !pathname.endsWith('/settings')} />
-        )}
+        {avatarStep ? null : <TopBar showUpload={!isSubScreen(pathname)} />}
       </SafeAreaView>
       {preview && !avatarStep ? (
         <View style={styles.banner}>
