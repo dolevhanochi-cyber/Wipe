@@ -4,7 +4,7 @@ Nothing in this file has been applied. Do not change the hosted Supabase project
 
 ## Apply order
 
-Production already has the migrations through `20261204170400_admin_badge_and_reports`. Apply the rest in this order, then the rollbacks only in reverse if a step has to come back:
+Production already has the migrations through `20261204170400_admin_badge_and_reports`. Apply the rest one file at a time, in this order: `170500`, `170600`, `101200`, `110000`, `120000`, `130000`, `140000`, `150000`, `160000`, `170000`, `180000`, `190000`, `200000`, `210000`.
 
 1. `20261204170500_locale_and_photo_views.sql`
 2. `20261204170600_stage_config.sql`
@@ -19,12 +19,15 @@ Production already has the migrations through `20261204170400_admin_badge_and_re
 11. `20261205180000_pending_photos.sql`
 12. `20261205190000_report_hourly.sql`
 13. `20261205200000_blocks.sql`
+14. `20261205210000_report_owner_block.sql`
 
-`20261205101200` stops if `public.stage_config` is missing. `20261205150000` stops if `photos.hidden_at` or `profiles.deletion_requested_at` is missing. Each file has `rollback/<name>.down.sql`.
+Apply each file alone with `apply_migration`, then run `list_migrations` and confirm that file is the newest version before starting the next one. Do not use `supabase db push`. The versions recorded in production do not match these filenames, so a push would try to rebuild history.
+
+`20261205101200` stops if `public.stage_config` is missing. `20261205150000` stops if `photos.hidden_at` or `profiles.deletion_requested_at` is missing. Each file has `rollback/<name>.down.sql`. Roll them back in reverse order, one file at a time, the same way.
 
 ## Email confirmation
 
-Do not switch this on as part of applying the migrations, and do not switch it on until custom SMTP is working. Supabase's built-in mailer only delivers to members of the Supabase organization, and only about 2 messages an hour ([Auth SMTP](https://supabase.com/docs/guides/auth/auth-smtp)). A new person who is not on that list would see "Email address not authorized" and could not sign up or reset a password.
+SMTP must be set up before Confirm email. Do not switch Confirm email on as part of applying the migrations, and do not switch it on until custom SMTP is working. Supabase's built-in mailer only delivers to members of the Supabase organization, and only about 2 messages an hour ([Auth SMTP](https://supabase.com/docs/guides/auth/auth-smtp)). A new person who is not on that list would see "Email address not authorized" and could not sign up or reset a password.
 
 The planned mailer is a free Wipe Gmail account and a Google app password. Create the account, turn on 2-step verification, and create an app password. Enter these in Supabase Auth → SMTP. Do not put the app password in this repo.
 
@@ -73,7 +76,11 @@ Chosen values, both in `PRODUCT_CONFIG` and in `product_config`:
 
 Avatar upload uses the same `preparePhotoJpeg` path as a feed photo, so EXIF and GPS are removed before the bytes are stored. The profile stores `{user id}/avatar`, not an arbitrary URL. A new check rejects any other value. It is `NOT VALID`, so existing rows are not scanned and no file is rewritten or deleted.
 
-After a successful upload the app asks the free Edge Function `strip-photo-exif` to strip the stored object again. The function is in `supabase/functions/strip-photo-exif`. Its service-role key is injected by Supabase at deploy time and is not in the repo. `exifServerStripRequired` is false, so a missing function does not fail the upload: the device already stripped the file.
+After a successful upload the app asks the free Edge Function `strip-photo-exif` to strip the stored object again. The function is in `supabase/functions/strip-photo-exif`. Its service-role key is injected by Supabase at deploy time and is not in the repo. `exifServerStripRequired` is false, so a missing or old function does not fail the upload: the device already stripped the file.
+
+`strip-photo-exif` version 1, from commit `338684f`, is deployed in production. The version in `c7acee0` (fail closed for anything other than JPEG, PNG, or WebP, an unknown bucket returns 400, and dev origins come only from `ALLOWED_DEV_ORIGINS`) is not deployed yet. Do not deploy or redeploy the function or the Worker in this round.
+
+When the flag is on, a feed photo is uploaded once to its final path. The function rewrites that same object. The client does not upload it again. An avatar is uploaded once to `{user id}/avatar-pending` in the existing public `avatars` bucket. The function writes the cleaned bytes to `{user id}/avatar` and deletes the pending object. If that strip fails, the live path is left unchanged and the pending object is removed. A private staging bucket was not created. A later option, after QA, is a private `avatar-staging` bucket so the pending bytes are not public for the moment before the function moves them. That bucket does not exist and this note does not create it.
 
 Deploy, only when Dolev asks, from a machine logged into the Supabase CLI for project `zzrmqcyciiucdwgyehfn`:
 
@@ -126,7 +133,7 @@ Expect `200`, `content-type` containing `text/html` (the SPA fallback), and the 
 
 ## Privacy page
 
-`PRODUCT_CONFIG.privacyPageEnabled` is false. `/privacy` redirects home, and Settings does not show the privacy link. Leave it off until security approves the text. The deletion page in that text is `/delete-account`. The only placeholder left is the contact email. NAS backups, the weekly board, owner notifications, and community rules are not described.
+`PRODUCT_CONFIG.privacyPageEnabled` is false, and `contactEmail` is empty. `/privacy` redirects home in either case, and Settings does not show the privacy link. The rendered page substitutes `{contact_email}` from `contactEmail`. An empty address cannot turn the page on. Leave the flag off until security approves the text and a real address is set. The deletion page in that text is `/delete-account`. NAS backups, the weekly board, owner notifications, and community rules are not described.
 
 `/delete-account` is a public page. It works signed out, Settings links to it, and it explains in-app deletion plus the email fallback. `PRODUCT_CONFIG.accountDeletionEnabled` is still false, so the page does not run the deletion request. The 30-day note stays hidden. Turn `accountDeletionEnabled` on only after the v7.1 migrations are applied and QA has passed that flow. The availability check treats 401, 403, 404, 5xx, a network error, a timeout, and malformed JSON as not available.
 

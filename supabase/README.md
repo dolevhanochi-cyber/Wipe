@@ -1,6 +1,6 @@
 # Migrations
 
-Nothing in this folder is applied by the app. Apply the files in `migrations/` in filename order, and only after the ones already on production.
+Nothing in this folder is applied by the app. Apply the files in `migrations/` one at a time with `apply_migration`, and check `list_migrations` after each file. Do not use `supabase db push`. Production versions differ from these filenames.
 
 Production is behind these unapplied files. Apply them in this order:
 
