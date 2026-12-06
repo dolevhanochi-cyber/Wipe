@@ -101,6 +101,42 @@ check('a bad extension is rejected', Boolean(gif.error) && gif.error.includes('a
 const plain = await setAvatar(`${uid}/not-a-uuid.jpg`);
 check('a path that is not a uuid file is rejected', Boolean(plain.error) && plain.error.includes('avatar_ref_invalid'), plain.error || 'saved');
 
+const downSql = fs.readFileSync(
+  path.join(root, 'rollback', '20261205230000_avatar_ref_unique_paths.down.sql'),
+  'utf8',
+);
+let blockedDown = '';
+try {
+  await db.exec('reset role');
+  await db.exec(downSql);
+} catch (error) {
+  blockedDown = error instanceof Error ? error.message : String(error);
+  await db.exec('rollback');
+}
+check(
+  'the down fails while a uuid avatar is stored',
+  blockedDown.includes('avatar_uuid_paths_remain'),
+  blockedDown || 'applied',
+);
+const stillAllowed = await setAvatar(`${uid}/${fileId}.jpg`);
+check('the wide check remains after the refused down', !stillAllowed.error, stillAllowed.error || '');
+const legacyAgain = await setAvatar(`${uid}/avatar`);
+check('a legacy avatar is stored before the down', !legacyAgain.error, legacyAgain.error || '');
+let narrowed = '';
+try {
+  await db.exec('reset role');
+  await db.exec(downSql);
+} catch (error) {
+  narrowed = error instanceof Error ? error.message : String(error);
+}
+check('the down succeeds when no uuid avatar remains', narrowed === '', narrowed);
+const afterDown = await setAvatar(`${uid}/${fileId}.jpg`);
+check(
+  'a uuid avatar is rejected after the down',
+  Boolean(afterDown.error) && afterDown.error.includes('avatar_ref_invalid'),
+  afterDown.error || 'saved',
+);
+
 if (fails) {
   console.error('FAILS', fails);
   process.exit(1);
