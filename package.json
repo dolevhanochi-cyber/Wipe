@@ -66,8 +66,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "export:web": "expo export -p web",
-    "verify:export": "rm -rf dist && expo export -p web --clear && node scripts/verify-overlay-export.mjs",
+    "export:web": "expo export -p web && node scripts/precache-manifest.mjs",
+    "verify:export": "rm -rf dist && expo export -p web --clear && node scripts/precache-manifest.mjs && node scripts/verify-overlay-export.mjs",
     "icons": "node scripts/generate-icons.mjs"
   },
   "jest": {
