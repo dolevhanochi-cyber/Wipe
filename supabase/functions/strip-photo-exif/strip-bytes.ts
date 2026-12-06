@@ -15,7 +15,7 @@ const PNG_KEEP = new Set([
   'bKGD',
   'pHYs',
 ]);
-const WEBP_KEEP = new Set(['VP8 ', 'VP8L', 'VP8X', 'ALPH', 'ANIM', 'ANMF', 'ICCP']);
+const WEBP_KEEP = new Set(['VP8 ', 'VP8L', 'VP8X', 'ALPH', 'ICCP']);
 const PRODUCTION_ORIGIN = 'https://wipe.dlvhawk.workers.dev';
 
 export type ImageKind = 'jpeg' | 'png' | 'webp';
@@ -93,16 +93,23 @@ function isSof(marker: number): boolean {
   return marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
 }
 
-/** Allowlist: SOI, APP0, ICC APP2, Adobe APP14, DQT, DHT, DAC, DRI, SOF, SOS+scan, RST, EOI. */
+/** Allowlist: SOI, JFIF APP0 without a thumbnail, Adobe APP14, DQT, DHT, DAC, DRI, SOF, SOS+scan, RST, EOI. */
 function keepJpegSegment(marker: number, payload: Uint8Array): boolean {
-  if (marker === 0xe0) {
-    const label = textAt(payload, 0, 5);
-    return label.startsWith('JFIF\u0000') || label.startsWith('JFXX\u0000');
-  }
-  if (marker === 0xe2) return textAt(payload, 0, 12).startsWith('ICC_PROFILE');
+  if (marker === 0xe0) return textAt(payload, 0, 5).startsWith('JFIF\u0000');
   if (marker === 0xee) return textAt(payload, 0, 5).startsWith('Adobe');
   if (marker === 0xdb || marker === 0xc4 || marker === 0xcc || marker === 0xdd) return true;
   return isSof(marker);
+}
+
+function app0WithoutThumbnail(segment: Uint8Array): Uint8Array {
+  const payload = segment.subarray(4);
+  if (payload.length < 14 || !textAt(payload, 0, 5).startsWith('JFIF\u0000')) return segment;
+  if (payload.length === 14 && (payload[12] ?? 0) === 0 && (payload[13] ?? 0) === 0) return segment;
+  const head = new Uint8Array(14);
+  head.set(payload.subarray(0, 14));
+  head[12] = 0;
+  head[13] = 0;
+  return concat([new Uint8Array([0xff, 0xe0, 0x00, 16]), head]);
 }
 
 function stripJpeg(bytes: Uint8Array): Uint8Array | null {
@@ -151,7 +158,8 @@ function stripJpeg(bytes: Uint8Array): Uint8Array | null {
     }
     if (keepJpegSegment(marker, payload)) {
       if (isSof(marker)) sawSof = true;
-      kept.push(bytes.subarray(index, next));
+      const piece = bytes.subarray(index, next);
+      kept.push(marker === 0xe0 ? app0WithoutThumbnail(piece) : piece);
     }
     index = next;
   }
@@ -240,10 +248,27 @@ function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
   return true;
 }
 
+function webpAnimated(bytes: Uint8Array): boolean {
+  const riffEnd = 8 + u32le(bytes, 4);
+  if (riffEnd < 12 || riffEnd > bytes.length) return false;
+  let index = 12;
+  while (index + 8 <= riffEnd) {
+    const fourcc = textAt(bytes, index, 4);
+    const size = u32le(bytes, index + 4);
+    if (fourcc === 'ANIM' || fourcc === 'ANMF') return true;
+    if (fourcc === 'VP8X' && size > 0 && ((bytes[index + 8] ?? 0) & 0x02) !== 0) return true;
+    const padded = index + 8 + size + (size % 2);
+    if (padded <= index) return false;
+    index = padded;
+  }
+  return false;
+}
+
 /** Strip metadata we understand. Unknown types, including HEIC, are unsupported. */
 export function stripImageBytes(bytes: Uint8Array): StripOutcome {
   const kind = detectImageType(bytes);
   if (kind === 'other') return { outcome: 'unsupported' };
+  if (kind === 'webp' && webpAnimated(bytes)) return { outcome: 'unsupported' };
   const next = kind === 'jpeg' ? stripJpeg(bytes) : kind === 'png' ? stripPng(bytes) : stripWebp(bytes);
   if (!next) return { outcome: 'unclean' };
   const clean = kind === 'jpeg' ? jpegClean(next) : kind === 'png' ? pngClean(next) : webpClean(next);

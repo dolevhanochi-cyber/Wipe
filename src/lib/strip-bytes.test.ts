@@ -190,6 +190,72 @@ describe('server metadata stripping', () => {
     expect(result.bytes[result.bytes.length - 1]).toBe(0xd9);
   });
 
+  test('JFIF thumbnails, JFXX, and ICC profiles are dropped', () => {
+    const sof = new Uint8Array([0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x01, 0x00, 0x01, 0x01, 0x01, 0x11, 0x00]);
+    const sos = new Uint8Array([0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0x7f, 0xff, 0xd9]);
+    const jfifThumb = concat([
+      text('JFIF\u0000'),
+      new Uint8Array([1, 2, 0, 0, 1, 0, 1, 1, 1]),
+      text('THUMBNAIL'),
+    ]);
+    const withThumb = concat([new Uint8Array([0xff, 0xd8]), segment(0xe0, jfifThumb), sof, sos]);
+    const thumbResult = stripImageBytes(withThumb);
+    expect(thumbResult.outcome).toBe('stripped');
+    if (thumbResult.outcome === 'stripped' || thumbResult.outcome === 'ok') {
+      const decoded = new TextDecoder().decode(thumbResult.bytes);
+      expect(decoded).toContain('JFIF');
+      expect(decoded).not.toContain('THUMBNAIL');
+      const mark = [0x4a, 0x46, 0x49, 0x46];
+      let jfifAt = -1;
+      for (let index = 0; index <= thumbResult.bytes.length - 4; index += 1) {
+        if (mark.every((byte, offset) => thumbResult.bytes[index + offset] === byte)) {
+          jfifAt = index;
+          break;
+        }
+      }
+      expect(thumbResult.bytes[jfifAt + 12]).toBe(0);
+      expect(thumbResult.bytes[jfifAt + 13]).toBe(0);
+    }
+    const jfxx = concat([
+      new Uint8Array([0xff, 0xd8]),
+      segment(0xe0, text('JFXX\u0000\u0010thumb-bytes')),
+      sof,
+      sos,
+    ]);
+    const jfxxResult = stripImageBytes(jfxx);
+    expect(jfxxResult.outcome).toBe('stripped');
+    if (jfxxResult.outcome === 'stripped' || jfxxResult.outcome === 'ok') {
+      expect(new TextDecoder().decode(jfxxResult.bytes)).not.toContain('thumb-bytes');
+    }
+    const icc = concat([
+      new Uint8Array([0xff, 0xd8]),
+      segment(0xe2, text('ICC_PROFILE\u0000\u0001\u0001secret-icc-city')),
+      sof,
+      sos,
+    ]);
+    const iccResult = stripImageBytes(icc);
+    expect(iccResult.outcome).toBe('stripped');
+    if (iccResult.outcome === 'stripped' || iccResult.outcome === 'ok') {
+      expect(new TextDecoder().decode(iccResult.bytes)).not.toContain('secret-icc-city');
+    }
+  });
+
+  test('an animated WebP is unsupported', () => {
+    const anim = new Uint8Array([1]);
+    const body = concat([text('ANIM'), u32le(anim.length), anim, new Uint8Array([0])]);
+    const webp = concat([text('RIFF'), u32le(body.length + 4), text('WEBP'), body]);
+    expect(stripImageBytes(webp)).toEqual({ outcome: 'unsupported' });
+    const frame = text('ANMF-GPS');
+    const anmf = concat([
+      text('ANMF'),
+      u32le(frame.length),
+      frame,
+      frame.length % 2 === 1 ? new Uint8Array([0]) : new Uint8Array(),
+    ]);
+    const framed = concat([text('RIFF'), u32le(anmf.length + 4), text('WEBP'), anmf]);
+    expect(stripImageBytes(framed)).toEqual({ outcome: 'unsupported' });
+  });
+
   test('APP0 is kept only for JFIF and JFXX', () => {
     const sof = new Uint8Array([0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x01, 0x00, 0x01, 0x01, 0x01, 0x11, 0x00]);
     const sos = new Uint8Array([0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0x7f, 0xff, 0xd9]);
