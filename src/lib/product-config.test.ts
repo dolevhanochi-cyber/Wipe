@@ -55,7 +55,7 @@ describe('product config', () => {
     expect(PRODUCT_CONFIG.contactEmail).toBe('');
     expect(PRODUCT_CONFIG.accountDeletionEnabled).toBe(false);
     expect(PRODUCT_CONFIG.blockingEnabled).toBe(false);
-    expect(PRODUCT_CONFIG.exifServerStripRequired).toBe(false);
+    expect(PRODUCT_CONFIG.exifServerStripRequired).toBe(true);
     expect(PRODUCT_CONFIG.placeholderSettingsEnabled).toBe(false);
     expect(PRODUCT_CONFIG.followingTabEnabled).toBe(false);
     expect(PRODUCT_CONFIG.pushNotificationsEnabled).toBe(false);

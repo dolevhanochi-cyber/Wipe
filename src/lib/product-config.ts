@@ -64,7 +64,7 @@ export const PRODUCT_CONFIG = {
   // Off until the blocks migration is applied. No menu, row, or request may touch public.blocks before then.
   blockingEnabled: false as boolean,
   // Off until strip-photo-exif is deployed. A failed server strip must not fail an upload while this is false.
-  exifServerStripRequired: false as boolean,
+  exifServerStripRequired: true as boolean,
   // Blocked users, reports, rules, terms, and help have no screens yet.
   placeholderSettingsEnabled: false,
   // The Following feed is not built. The chip stays hidden until it is.
