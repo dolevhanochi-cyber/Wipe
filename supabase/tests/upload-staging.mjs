@@ -153,6 +153,27 @@ const restored = await db.query(
 const restoredNames = new Set(restored.rows.map((row) => row.policyname));
 check('the down restores client inserts', restoredNames.has('photos_storage_insert_own') && restoredNames.has('avatars_insert_own'));
 check('the down drops the staging policies', !restoredNames.has('upload_staging_insert_own'));
+await db.exec(fs.readFileSync(path.join(root, 'migrations', '20261205220000_upload_staging.sql'), 'utf8'));
+const again = await db.query(
+  `select public, file_size_limit from storage.buckets where id = 'upload-staging'`,
+);
+const againPolicies = await db.query(
+  `select policyname from pg_policies where schemaname = 'storage' and tablename = 'objects'`,
+);
+const againNames = new Set(againPolicies.rows.map((row) => row.policyname));
+check(
+  'applying the migration again after the down keeps the private bucket',
+  again.rows.length === 1 && again.rows[0].public === false && Number(again.rows[0].file_size_limit) === 5242880,
+  JSON.stringify(again.rows[0]),
+);
+check(
+  'applying the migration again restores the staging policies',
+  againNames.has('upload_staging_insert_own') &&
+    againNames.has('upload_staging_select_own') &&
+    againNames.has('upload_staging_delete_own') &&
+    !againNames.has('photos_storage_insert_own') &&
+    !againNames.has('avatars_insert_own'),
+);
 let deleteBlocked = '';
 try {
   await db.exec(`delete from storage.buckets where id = 'upload-staging'`);
