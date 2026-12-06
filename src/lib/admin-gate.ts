@@ -1,5 +1,7 @@
-export function adminBadgeLabel(isAdmin: boolean): 'מנהל' | null {
-  return isAdmin ? 'מנהל' : null;
+import { t } from '@/i18n';
+
+export function adminBadgeLabel(isAdmin: boolean): string | null {
+  return isAdmin ? t('common.admin_badge') : null;
 }
 
 /** Non-admins never see the screen. Unknown waits for the is_admin() read. */

@@ -1,4 +1,5 @@
 import { forwardRef, useState, type ComponentRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, font, rtlText } from '@/constants/theme';
@@ -10,7 +11,7 @@ type Props = {
   error?: string;
   secureTextEntry?: boolean;
   latin?: boolean;
-  keyboardType?: 'default' | 'email-address';
+  keyboardType?: 'default' | 'email-address' | 'numeric';
   autoComplete?: 'username' | 'email' | 'password' | 'password-new' | 'off';
   textContentType?: 'username' | 'emailAddress' | 'password' | 'newPassword' | 'none';
   testID?: string;
@@ -43,6 +44,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
         keyboardType={keyboardType}
         autoComplete={autoComplete}
         textContentType={textContentType}
+        accessibilityLabel={label}
         autoCapitalize="none"
         autoCorrect={false}
         ref={ref}
@@ -62,8 +64,9 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
 });
 
 export function FormErrorSummary({ visible }: { visible: boolean }) {
+  const { t } = useTranslation();
   if (!visible) return null;
-  return <Text style={styles.summary}>יש שגיאות בטופס, בדקו את השדות</Text>;
+  return <Text style={styles.summary}>{t('err.form_errors')}</Text>;
 }
 
 const styles = StyleSheet.create({

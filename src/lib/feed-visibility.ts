@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { photoDetailVisibility } from '@/lib/photo-rules';
 
 /** The owner’s own feed card is not a ballot. No swipe and no vote. */
@@ -35,7 +36,7 @@ export function requirePrivateCounts(
   error: { message?: string } | null,
   rows: PrivateCountRow[] | null,
 ): Map<string, { downs_count: number; grace_until: string | null }> {
-  if (error) throw new Error('לא הצלחנו לטעון את פרטי התמונה. נסו שוב.');
+  if (error) throw new Error(t('err.private_counts'));
   const counts = new Map<string, { downs_count: number; grace_until: string | null }>();
   for (const row of rows ?? []) {
     counts.set(row.photo_id, { downs_count: row.downs_count, grace_until: row.grace_until });

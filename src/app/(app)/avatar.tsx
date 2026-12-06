@@ -1,6 +1,7 @@
 import type { Href } from 'expo-router';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
@@ -11,6 +12,7 @@ import { colors, font, rtlText } from '@/constants/theme';
 import { uploadAvatar } from '@/lib/auth-actions';
 
 export default function AvatarScreen() {
+  const { t } = useTranslation();
   const { session, refreshProfile, needsAvatar, finishAvatar } = useAuth();
   const [uri, setUri] = useState<string | null>(null);
   const [mimeType, setMimeType] = useState<string | null>(null);
@@ -31,7 +33,7 @@ export default function AvatarScreen() {
     setError(null);
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      setError('צריך לאשר גישה לתמונות כדי לבחור תמונת פרופיל.');
+      setError(t('err.avatar_permission'));
       return;
     }
 
@@ -49,7 +51,7 @@ export default function AvatarScreen() {
 
   async function save() {
     if (!uri || !session) {
-      setError('אפשר לשמור תמונה רק אחרי הרשמה עם שרת מחובר. אפשר לדלג.');
+      setError(t('err.avatar_server'));
       return;
     }
     setSaving(true);
@@ -65,20 +67,20 @@ export default function AvatarScreen() {
 
   return (
     <Screen edges={['bottom']}>
-      <Text style={styles.title}>תמונת פרופיל</Text>
-      <Text style={styles.subtitle}>אפשר לבחור עכשיו או לדלג ולהוסיף אחר כך.</Text>
+      <Text style={styles.title}>{t('screen.avatar_title')}</Text>
+      <Text style={styles.subtitle}>{t('screen.avatar_sub')}</Text>
       <View style={styles.previewWrap}>
         {uri ? (
           <Image source={{ uri }} style={styles.preview} />
         ) : (
           <View style={styles.preview}>
-            <Text style={styles.previewHint}>בלי תמונה</Text>
+            <Text style={styles.previewHint}>{t('err.no_avatar')}</Text>
           </View>
         )}
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Button
-        label="בחירת תמונה"
+        label={t('screen.choose_photo')}
         variant="secondary"
         onPress={() => void pick()}
         testID="avatar-pick"
@@ -86,11 +88,16 @@ export default function AvatarScreen() {
       <View style={styles.gap} />
       {uri ? (
         <>
-          <Button label="שמירה" onPress={() => void save()} loading={saving} testID="avatar-save" />
+          <Button
+            label={t('common.save')}
+            onPress={() => void save()}
+            loading={saving}
+            testID="avatar-save"
+          />
           <View style={styles.gap} />
         </>
       ) : null}
-      <Button label="דילוג" variant="secondary" onPress={leave} testID="avatar-skip" />
+      <Button label={t('common.skip')} variant="secondary" onPress={leave} testID="avatar-skip" />
     </Screen>
   );
 }

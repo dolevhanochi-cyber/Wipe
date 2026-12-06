@@ -49,7 +49,7 @@ describe('photo rules', () => {
     expect(missingToNextLabel('gold', 600)).toBe('חסרים \u2066400\u2069 לכוכב');
     expect(missingToNextLabel('new', 100)).toBeNull();
     expect(missingToNextLabel('star', 1000)).toBeNull();
-    expect(feedCardHeight(844, 0, 0)).toBe(724);
+    expect(feedCardHeight(844, 0, 0)).toBe(688);
   });
 
   test('progress bar targets the next goal and never reports a negative remainder', () => {

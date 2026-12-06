@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 export const SUPABASE_PROJECT_REF = 'zzrmqcyciiucdwgyehfn';
 export const SUPABASE_URL_DEFAULT = `https://${SUPABASE_PROJECT_REF}.supabase.co`;
 
@@ -30,10 +32,8 @@ export function isSupabaseConfigured(url?: string | null, key?: string | null): 
 }
 
 export function configMessage(status: SupabaseConfigStatus): string {
-  if (status === 'service_role') {
-    return 'המפתח שהוגדר הוא מפתח סודי של השרת. אסור לשים אותו באפליקציה או בגיט. השתמשו רק במפתח הציבורי.';
-  }
-  return 'החיבור לשרת עדיין לא מוגדר. חסר מפתח Supabase ציבורי (EXPO_PUBLIC_SUPABASE_ANON_KEY). מוסיפים אותו לקובץ .env המקומי או למשתני הסביבה של Cloudflare Pages. בלי המפתח אי אפשר להירשם או להיכנס.';
+  if (status === 'service_role') return t('err.secret_key');
+  return t('err.missing_config');
 }
 
 function isUsableUrl(url: string): boolean {

@@ -7,12 +7,19 @@ export const font = {
   medium: 'Heebo_500Medium',
   bold: 'Heebo_700Bold',
   heading: 'SecularOne_400Regular',
+  english: 'PlusJakartaSans_400Regular',
+  englishStrong: 'PlusJakartaSans_600SemiBold',
+  englishBold: 'PlusJakartaSans_700Bold',
 } as const;
 
 export const rtlText = {
-  writingDirection: 'rtl' as const,
-  textAlign: 'right' as const,
+  textAlign: 'auto' as const,
 };
+
+export const size = {
+  tabNotifBadgeLeft: -5,
+  tabNotifBadgeTop: -3,
+} as const;
 
 export const ltrRow = {
   direction: 'ltr' as const,

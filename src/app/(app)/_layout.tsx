@@ -1,5 +1,6 @@
 import { Redirect, Stack, usePathname } from 'expo-router';
 import type { Href } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,10 +9,42 @@ import { TopBar } from '@/components/shell/TopBar';
 import { colors, font, rtlText } from '@/constants/theme';
 import { shouldOpenAvatar } from '@/lib/auth-gate';
 
+function titleForPath(
+  pathname: string,
+  t: (key: string) => string,
+  username: string | undefined,
+  preview: boolean,
+): string | undefined {
+  if (pathname === '/notifications' || pathname.endsWith('/notifications')) return t('notif.title');
+  if (pathname === '/stars' || pathname.endsWith('/stars')) return t('stars.title');
+  if (pathname === '/profile' || pathname.endsWith('/profile')) {
+    const name = username || (preview ? t('err.preview_name') : '');
+    return name ? `\u2066${name}\u2069` : undefined;
+  }
+  return undefined;
+}
+
+function hidesPlus(pathname: string): boolean {
+  return (
+    pathname === '/upload' ||
+    pathname.endsWith('/upload') ||
+    pathname === '/admin' ||
+    pathname.endsWith('/admin') ||
+    pathname === '/settings' ||
+    pathname.startsWith('/settings/') ||
+    pathname.endsWith('/settings') ||
+    pathname === '/delete-account' ||
+    pathname.endsWith('/delete-account')
+  );
+}
+
 export default function AppLayout() {
-  const { preview, needsAvatar } = useAuth();
+  const { t } = useTranslation();
+  const { preview, needsAvatar, profile } = useAuth();
   const pathname = usePathname();
   const avatarStep = pathname === '/avatar' || pathname.endsWith('/avatar');
+  const settings = pathname === '/settings' || pathname.startsWith('/settings/');
+  const barTitle = titleForPath(pathname, (key) => String(t(key)), profile?.username, preview);
 
   if (shouldOpenAvatar(needsAvatar, pathname)) {
     return <Redirect href={'/avatar' as Href} />;
@@ -20,11 +53,13 @@ export default function AppLayout() {
   return (
     <View style={styles.root}>
       <SafeAreaView edges={['top']} style={styles.top}>
-        {avatarStep ? null : <TopBar />}
+        {avatarStep || settings ? null : (
+          <TopBar showUpload={!hidesPlus(pathname)} title={barTitle} />
+        )}
       </SafeAreaView>
       {preview && !avatarStep ? (
         <View style={styles.banner}>
-          <Text style={styles.bannerText}>תצוגה מקדימה — השרת לא מחובר, ואין חשבון אמיתי.</Text>
+          <Text style={styles.bannerText}>{t('err.preview_banner')}</Text>
         </View>
       ) : null}
       <View style={styles.body}>

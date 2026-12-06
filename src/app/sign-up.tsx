@@ -1,7 +1,8 @@
 import type { Href } from 'expo-router';
 import { Link } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useRef, useState, type ComponentRef } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { ConfigNotice } from '@/components/ConfigNotice';
@@ -9,8 +10,12 @@ import { BackLink } from '@/components/ui/BackLink';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { FormErrorSummary, TextField } from '@/components/ui/TextField';
+import { Turnstile } from '@/components/auth/Turnstile';
 import { colors, font, rtlText } from '@/constants/theme';
+import { t } from '@/i18n';
 import { signUp } from '@/lib/auth-actions';
+import { checkAgeOnDevice } from '@/lib/age-gate';
+import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { mapAuthError } from '@/lib/auth-errors';
 import { raceWithTimeout } from '@/lib/request-timeout';
 import {
@@ -21,26 +26,43 @@ import {
 } from '@/lib/validation';
 
 export default function SignUpScreen() {
+  useTranslation();
   const { adoptSession } = useAuth();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [birthDay, setBirthDay] = useState('');
+  const [birthMonth, setBirthMonth] = useState('');
+  const [birthYear, setBirthYear] = useState('');
+  const [tooYoung, setTooYoung] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [errors, setErrors] = useState<SignUpErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const displayNameRef = useRef<ComponentRef<typeof TextInput>>(null);
   const usernameRef = useRef<ComponentRef<typeof TextInput>>(null);
   const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
   const confirmRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   function reveal(field: NonNullable<ReturnType<typeof firstInvalidSignUpField>>) {
+    if (field === 'age') {
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        document
+          .querySelector('[data-testid="signup-age"]')
+          ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+      return;
+    }
     const input = {
       username: usernameRef,
       email: emailRef,
       password: passwordRef,
       confirmPassword: confirmRef,
+      displayName: displayNameRef,
     }[field].current;
     input?.focus();
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
@@ -51,7 +73,23 @@ export default function SignUpScreen() {
   }
 
   async function onSubmit() {
-    const nextErrors = validateSignUp({ username, email, password, confirmPassword });
+    const gate = checkAgeOnDevice(Number(birthYear), Number(birthMonth), Number(birthDay));
+    if (gate === 'too_young') {
+      setTooYoung(true);
+      return;
+    }
+    const ageConfirmed = gate === 'ok';
+    const nextErrors = validateSignUp({
+      username,
+      email,
+      password,
+      confirmPassword,
+      displayName,
+      ageConfirmed,
+    });
+    if (gate === 'missing' || gate === 'invalid') {
+      nextErrors.age = t(gate === 'invalid' ? 'err.age_invalid' : 'err.age_required');
+    }
     setErrors(nextErrors);
     setFormError(null);
     const first = firstInvalidSignUpField(nextErrors);
@@ -62,9 +100,17 @@ export default function SignUpScreen() {
 
     setSubmitting(true);
     try {
-      const result = await raceWithTimeout(signUp({ username, email, password, confirmPassword }));
+      const result = await raceWithTimeout(
+        signUp(
+          { username, email, password, confirmPassword, displayName, ageConfirmed: true },
+          captchaToken,
+        ),
+      );
       if (!result.ok) {
-        if (result.message === 'שם המשתמש תפוס' || result.message === 'שם המשתמש תפוס או לא תקין') {
+        if (
+          result.message === t('err.username_taken') ||
+          result.message === t('err.username_rejected')
+        ) {
           setErrors({ username: result.message });
           reveal('username');
         } else {
@@ -80,13 +126,32 @@ export default function SignUpScreen() {
     }
   }
 
+  if (tooYoung) {
+    return (
+      <Screen>
+        <Text style={styles.title} testID="age-too-young">
+          {t('age.too_young', { n: PRODUCT_CONFIG.minAge })}
+        </Text>
+        <Button label={t('common.back')} onPress={() => setTooYoung(false)} testID="age-too-young-back" />
+      </Screen>
+    );
+  }
+
   return (
     <Screen ref={scrollRef}>
       <BackLink />
-      <Text style={styles.title}>הרשמה</Text>
+      <Text style={styles.title}>{t('splash.signup')}</Text>
       <ConfigNotice />
       <TextField
-        label="שם משתמש"
+        label={t('auth.display_name')}
+        value={displayName}
+        onChangeText={setDisplayName}
+        error={errors.displayName}
+        ref={displayNameRef}
+        testID="signup-display-name"
+      />
+      <TextField
+        label={t('auth.username')}
         value={username}
         onChangeText={setUsername}
         error={errors.username}
@@ -96,7 +161,7 @@ export default function SignUpScreen() {
         testID="signup-username"
       />
       <TextField
-        label="אימייל"
+        label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
         error={errors.email}
@@ -108,7 +173,7 @@ export default function SignUpScreen() {
         testID="signup-email"
       />
       <TextField
-        label="סיסמה"
+        label={t('auth.password')}
         value={password}
         onChangeText={setPassword}
         error={errors.password}
@@ -120,7 +185,7 @@ export default function SignUpScreen() {
         testID="signup-password"
       />
       <TextField
-        label="אימות סיסמה"
+        label={t('screen.confirm_password')}
         value={confirmPassword}
         onChangeText={setConfirmPassword}
         error={errors.confirmPassword}
@@ -131,10 +196,36 @@ export default function SignUpScreen() {
         ref={confirmRef}
         testID="signup-confirm"
       />
+      <Text style={styles.ageLabel}>{t('age.sub')}</Text>
+      <View style={styles.birth}>
+        <TextField
+          label={t('age.day')}
+          value={birthDay}
+          onChangeText={setBirthDay}
+          keyboardType="numeric"
+          testID="signup-birth-day"
+        />
+        <TextField
+          label={t('age.month')}
+          value={birthMonth}
+          onChangeText={setBirthMonth}
+          keyboardType="numeric"
+          testID="signup-birth-month"
+        />
+        <TextField
+          label={t('age.year')}
+          value={birthYear}
+          onChangeText={setBirthYear}
+          keyboardType="numeric"
+          testID="signup-birth-year"
+        />
+      </View>
+      <Turnstile onToken={setCaptchaToken} />
+      {errors.age ? <Text style={styles.formError}>{errors.age}</Text> : null}
       {formError ? <Text style={styles.formError}>{formError}</Text> : null}
       <FormErrorSummary visible={hasErrors(errors)} />
       <Button
-        label="הרשמה"
+        label={t('splash.signup')}
         onPress={() => {
           void onSubmit();
         }}
@@ -142,7 +233,7 @@ export default function SignUpScreen() {
         testID="signup-submit"
       />
       <Link href={'/login' as Href} style={styles.link}>
-        <Text style={styles.linkText}>יש כבר חשבון? כניסה</Text>
+        <Text style={styles.linkText}>{t('screen.has_account')}</Text>
       </Link>
     </Screen>
   );
@@ -163,6 +254,34 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: colors.danger,
     marginBottom: 12,
+  },
+  birth: {
+    gap: 4,
+  },
+  age: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 12,
+  },
+  box: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: colors.muted,
+  },
+  boxOn: {
+    backgroundColor: colors.gold,
+    borderColor: colors.gold,
+  },
+  ageLabel: {
+    ...rtlText,
+    flex: 1,
+    fontFamily: font.medium,
+    fontSize: 15,
+    color: colors.text,
   },
   link: {
     marginTop: 16,

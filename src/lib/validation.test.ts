@@ -19,9 +19,9 @@ describe('username', () => {
     expect(validateUsername('abc')).toBeNull();
   });
 
-  test('allows Hebrew, Latin, digits, underscore and a single dot', () => {
-    expect(validateUsername('דולב')).toBeNull();
-    expect(validateUsername('משתמש_1')).toBeNull();
+  test('follows username.pattern and blocks reserved names in any case', () => {
+    expect(validateUsername('דולב')).toMatch(/אנגלית/);
+    expect(validateUsername('משתמש_1')).toMatch(/אנגלית/);
     expect(validateUsername('Wipe_user')).toBeNull();
     expect(validateUsername('dolev.h')).toBeNull();
     expect(validateUsername('a.b.c')).toBeNull();
@@ -33,7 +33,10 @@ describe('username', () => {
     expect(validateUsername('do..lev')).toMatch(/נקודות/);
     expect(validateUsername('a b')).toMatch(/קו תחתון/);
     expect(validateUsername('שם משתמש')).toMatch(/קו תחתון/);
-    expect(validateUsername('wipe!')).toMatch(/קו תחתון/);
+    expect(validateUsername('wipe!')).toMatch(/אנגלית/);
+    expect(validateUsername('admin')).toMatch(/שמור/);
+    expect(validateUsername('Wipe')).toMatch(/שמור/);
+    expect(validateUsername('SUPPORT')).toMatch(/שמור/);
     expect(validateUsername('אבג\u05B0')).toMatch(/קו תחתון/);
   });
 
@@ -52,13 +55,15 @@ describe('email and password', () => {
     expect(validateEmail(' person@example.com ')).toBeNull();
   });
 
-  test('requires eight characters and a matching confirmation', () => {
+  test('requires ten characters, a letter and a digit, and rejects a common password', () => {
     expect(validatePassword('')).toBe('יש להזין סיסמה');
-    expect(validatePassword('short')).toBe('הסיסמה חייבת להכיל לפחות 8 תווים');
-    expect(validatePassword('long-enough')).toBeNull();
-    expect(validatePasswordConfirm('long-enough', '')).toBe('יש לאמת את הסיסמה');
-    expect(validatePasswordConfirm('long-enough', 'other-one')).toBe('הסיסמאות אינן תואמות');
-    expect(validatePasswordConfirm('long-enough', 'long-enough')).toBeNull();
+    expect(validatePassword('short')).toBe('הסיסמה חייבת להכיל לפחות 10 תווים');
+    expect(validatePassword('long-enough')).toBe('הסיסמה צריכה לכלול אות ומספר');
+    expect(validatePassword('password123')).toBe('הסיסמה הזאת נפוצה מדי');
+    expect(validatePassword('long-enough1')).toBeNull();
+    expect(validatePasswordConfirm('long-enough1', '')).toBe('יש לאמת את הסיסמה');
+    expect(validatePasswordConfirm('long-enough1', 'other-one')).toBe('הסיסמאות אינן תואמות');
+    expect(validatePasswordConfirm('long-enough1', 'long-enough1')).toBeNull();
   });
 
   test('collects every sign-up field and only requires a password on login', () => {
@@ -67,6 +72,7 @@ describe('email and password', () => {
       email: 'bad',
       password: 'short',
       confirmPassword: 'other',
+      ageConfirmed: false,
     });
     expect(hasErrors(errors)).toBe(true);
     expect(errors.username).toBeTruthy();
@@ -77,13 +83,23 @@ describe('email and password', () => {
     expect(
       hasErrors(
         validateSignUp({
-          username: 'דולב',
+          username: 'dolev',
           email: 'dolev@example.com',
-          password: 'long-enough',
-          confirmPassword: 'long-enough',
+          password: 'long-enough1',
+          confirmPassword: 'long-enough1',
+          ageConfirmed: true,
         }),
       ),
     ).toBe(false);
+    expect(
+      validateSignUp({
+        username: 'dolev',
+        email: 'dolev@example.com',
+        password: 'long-enough1',
+        confirmPassword: 'long-enough1',
+        ageConfirmed: false,
+      }).age,
+    ).toBeTruthy();
 
     expect(validateLogin({ email: 'dolev@example.com', password: '' }).password).toBe(
       'יש להזין סיסמה',
@@ -97,6 +113,7 @@ describe('email and password', () => {
       email: 'not-an-email',
       password: 'short',
       confirmPassword: 'other',
+      ageConfirmed: true,
     });
     expect(hasErrors(errors)).toBe(true);
     expect(errors.username).toBeTruthy();
@@ -105,5 +122,11 @@ describe('email and password', () => {
     expect(errors.confirmPassword).toBeTruthy();
     expect(firstInvalidSignUpField(errors)).toBe('username');
     expect(firstInvalidSignUpField({})).toBeNull();
+    expect(
+      firstInvalidSignUpField({
+        displayName: 'long',
+        username: 'bad',
+      }),
+    ).toBe('displayName');
   });
 });

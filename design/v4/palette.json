@@ -91,9 +91,7 @@
     "license_url": "https://scripts.sil.org/OFL",
     "google_fonts": "https://fonts.google.com/specimen/Plus+Jakarta+Sans",
     "file": "wordmark.svg",
-    "rejected": [
-      "Outfit"
-    ],
+    "rejected": ["Outfit"],
     "hebrew_ui": "Secular One + Heebo (Google Fonts, SIL OFL)"
   }
 }

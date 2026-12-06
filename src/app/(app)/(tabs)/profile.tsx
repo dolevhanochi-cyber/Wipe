@@ -1,27 +1,50 @@
+import { Image } from 'expo-image';
 import type { Href } from 'expo-router';
 import { router, useFocusEffect } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
-import { PhotoCard } from '@/components/feed/PhotoCard';
+import { useLocale } from '@/components/i18n/LocaleProvider';
+import { FloatingSurface } from '@/components/shell/FloatingSurface';
+import { SectionLabel } from '@/components/shell/SectionLabel';
 import { Button } from '@/components/ui/Button';
-import { colors, font, rtlText } from '@/constants/theme';
+import { feedSep } from '@/constants/feed-sep';
+import { tabScrollPadding } from '@/constants/tabbar';
+import { colors, font } from '@/constants/theme';
 import { adminBadgeLabel } from '@/lib/admin';
-import { castVote, clearVote, loadOwnPhotos, type FeedPhoto } from '@/lib/feed';
+import { avatarSource } from '@/lib/avatar-url';
+import { loadOwnPhotos, photoUrl, type FeedPhoto } from '@/lib/feed';
+import { photoDetailVisibility, deletionDeadline, formatRemaining, missingToNextLabel, progressToNext } from '@/lib/photo-rules';
 import { subscribePhotoRefresh } from '@/lib/photo-refresh';
-import type { VoteValue } from '@/lib/votes';
+import { PRODUCT_CONFIG } from '@/lib/product-config';
+
+type ProfileTab = 'gallery' | 'ontheway' | 'favorites';
 
 export default function ProfileScreen() {
-  const { session, profile, preview, isAdmin, signOut } = useAuth();
+  const { t } = useTranslation();
+  const { locale } = useLocale();
+  const { session, profile, preview, isAdmin } = useAuth();
   const userId = session?.user.id ?? null;
-  const username = profile?.username ?? (preview ? 'תצוגה מקדימה' : 'פרופיל');
+  const username = profile?.username ?? (preview ? t('err.preview_name') : t('nav.profile'));
   const badge = adminBadgeLabel(Boolean(profile?.is_admin));
   const [ownPhotos, setOwnPhotos] = useState<FeedPhoto[]>([]);
   const [galleryError, setGalleryError] = useState<string | null>(null);
   const [galleryLoaded, setGalleryLoaded] = useState(false);
   const [nowMs] = useState(() => Date.now());
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [tab, setTab] = useState<ProfileTab>('gallery');
+  const insets = useSafeAreaInsets();
+  const family = locale === 'en' ? font.english : font.regular;
+  const strong = locale === 'en' ? font.englishBold : font.bold;
+  const owner = photoDetailVisibility(userId ?? (preview ? 'preview' : null), userId ?? (preview ? 'preview' : ''));
+  const kept = ownPhotos.filter((photo) => photo.stage !== 'new');
+  const live = ownPhotos.filter((photo) => photo.stage === 'new' || photo.stage === 'silver');
+  const silver = ownPhotos.filter((photo) => photo.stage === 'silver').length;
+  const gold = ownPhotos.filter((photo) => photo.stage === 'gold').length;
+  const star = ownPhotos.filter((photo) => photo.stage === 'star').length;
+  const banner = ownPhotos.find((photo) => photo.stage === 'gold' || photo.stage === 'star');
 
   const reloadGallery = useCallback(() => {
     if (!userId) return undefined;
@@ -35,106 +58,330 @@ export default function ProfileScreen() {
       })
       .catch(() => {
         if (!active) return;
-        setGalleryError('לא הצלחנו לטעון את התמונות. נסו שוב.');
+        setGalleryError(t('err.gallery'));
       });
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, t]);
 
   useFocusEffect(reloadGallery);
-
   useEffect(() => subscribePhotoRefresh(() => void reloadGallery()), [reloadGallery]);
 
-  async function onVote(photo: FeedPhoto, value: VoteValue) {
-    if (!userId || busyId) return;
-    setBusyId(photo.id);
-    try {
-      const updated = await castVote(photo, value, userId);
-      setOwnPhotos((current) => current.map((item) => (item.id === updated.id ? updated : item)));
-    } catch {
-      // Own photos cannot be voted. The card snaps back.
-    } finally {
-      setBusyId(null);
-    }
-  }
-
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      {profile?.avatar_url ? (
-        <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
-      ) : (
-        <View style={styles.avatarFallback}>
-          <Text style={styles.avatarLetter}>{username.slice(0, 1)}</Text>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}
+      testID="profile-screen"
+    >
+      <FloatingSurface testID="profile-identity">
+        <View style={styles.identity}>
+          <View style={styles.avatarRing}>
+            {avatarSource(profile?.avatar_url) ? (
+              <Image source={{ uri: avatarSource(profile?.avatar_url) ?? '' }} style={styles.avatar} />
+            ) : (
+              <View style={styles.avatar}>
+                <Text style={[styles.avatarLetter, { fontFamily: strong }]}>{username.slice(0, 1)}</Text>
+              </View>
+            )}
+          </View>
+          <View style={styles.stats}>
+            <Stat n={ownPhotos.length} label={t('common.photos')} family={family} strong={strong} />
+            {PRODUCT_CONFIG.followingTabEnabled ? (
+              <>
+                <Stat n={0} label={t('common.followers')} family={family} strong={strong} />
+                <Stat n={0} label={t('common.following_count')} family={family} strong={strong} />
+              </>
+            ) : null}
+          </View>
         </View>
-      )}
-      <View style={styles.nameRow}>
-        <Text style={styles.username}>{username}</Text>
+        <Text style={[styles.name, { fontFamily: strong }]}>{`\u2066${username}\u2069`}</Text>
         {badge ? (
-          <Text style={styles.badge} testID="admin-badge">
+          <Text style={[styles.badge, { fontFamily: family }]} testID="admin-badge">
             {badge}
           </Text>
         ) : null}
-      </View>
+        <View style={styles.actions}>
+          <Pressable
+            accessibilityRole="button"
+            testID="open-settings"
+            onPress={() => router.push('/settings' as Href)}
+            style={styles.action}
+          >
+            <Text style={[styles.actionText, { fontFamily: strong }]}>{t('profile.edit')}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" style={styles.action}>
+            <Text style={[styles.actionText, { fontFamily: strong }]}>{t('profile.share')}</Text>
+          </Pressable>
+        </View>
+      </FloatingSurface>
+
       {isAdmin ? (
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push('/admin' as Href)}
-          style={styles.adminLink}
           testID="admin-entry"
+          style={styles.adminLink}
         >
-          <Text style={styles.adminLinkText}>ניהול</Text>
+          <Text style={[styles.adminText, { fontFamily: family }]}>{t('screen.manage')}</Text>
         </Pressable>
       ) : null}
-      {session?.user.email ? <Text style={styles.email}>{session.user.email}</Text> : null}
-      <Text style={styles.body}>
-        הפעמון וההגדרות יגיעו בשלב הבא. התראות יופיעו כאן, ונקודה על כפתור הפרופיל כשיש חדשות.
-      </Text>
-      <Button label="יציאה" variant="secondary" onPress={() => void signOut()} testID="sign-out" />
-      <Text style={styles.section}>בדרך</Text>
+
+      <SectionLabel title={t('profile.achievements')} />
+      <FloatingSurface>
+        <View style={styles.achieve}>
+          <Achieve n={silver} label={t('stage.silver')} color={colors.stage.silver} strong={strong} family={family} />
+          <View style={styles.vdiv} />
+          <Achieve n={gold} label={t('stage.gold')} color={colors.stage.gold} strong={strong} family={family} />
+          <View style={styles.vdiv} />
+          <Achieve n={star} label={t('stage.star')} color={colors.stage.star} strong={strong} family={family} />
+        </View>
+      </FloatingSurface>
+
+      {banner ? (
+        <View style={styles.banner}>
+          <Text style={[styles.bannerTitle, { fontFamily: strong }]}>
+            {t('gold.body', { t: banner.caption || t('stage.gold') })}
+          </Text>
+          <Text style={[styles.bannerSub, { fontFamily: family }]}>{t('gold.sub')}</Text>
+        </View>
+      ) : null}
+
+      <View style={styles.tabs}>
+        <TabButton
+          id="gallery"
+          label={t('profile.tab_gallery')}
+          active={tab === 'gallery'}
+          onPress={() => setTab('gallery')}
+          family={strong}
+        />
+        {owner.showProgress ? (
+          <TabButton
+            id="ontheway"
+            label={`${t('profile.tab_ontheway')} \u2066${live.length}\u2069`}
+            active={tab === 'ontheway'}
+            onPress={() => setTab('ontheway')}
+            family={strong}
+          />
+        ) : null}
+        <TabButton
+          id="favorites"
+          label={t('profile.tab_favorites')}
+          active={tab === 'favorites'}
+          onPress={() => setTab('favorites')}
+          family={strong}
+        />
+      </View>
+
       {galleryError ? (
         <View style={styles.galleryError}>
-          <Text style={styles.error}>{galleryError}</Text>
+          <Text style={[styles.error, { fontFamily: family }]}>{galleryError}</Text>
           <Button
-            label="נסו שוב"
+            label={t('common.retry')}
             variant="secondary"
             onPress={() => void reloadGallery()}
             testID="own-photos-retry"
           />
         </View>
       ) : null}
-      {!galleryError && galleryLoaded && ownPhotos.length === 0 ? (
-        <Text style={styles.empty}>אין תמונות בדרך כרגע</Text>
+
+      {tab === 'gallery' ? (
+        <FloatingSurface testID="profile-gallery">
+          {!galleryError && galleryLoaded && kept.length === 0 ? (
+            <Text style={[styles.empty, { fontFamily: family }]}>{t('profile.empty_gallery')}</Text>
+          ) : null}
+          {!galleryLoaded && !galleryError ? (
+            <Text style={[styles.empty, { fontFamily: family }]}>{t('profile.empty_gallery')}</Text>
+          ) : null}
+          {kept.length > 0 ? (
+            <View style={styles.grid}>
+              {kept.map((photo) => (
+                <GalleryTile key={photo.id} photo={photo} family={family} />
+              ))}
+            </View>
+          ) : null}
+        </FloatingSurface>
       ) : null}
-      {ownPhotos.length === 0
-        ? null
-        : ownPhotos.map((photo) => (
-            <PhotoCard
-              key={photo.id}
-              photo={{ ...photo, username }}
-              viewerId={userId}
-              nowMs={nowMs}
-              busy={busyId === photo.id}
-              ownerView
-              onVote={(value) => void onVote(photo, value)}
-              onUndo={(previous) => {
-                if (!userId || busyId) return;
-                setBusyId(photo.id);
-                const request = previous
-                  ? castVote(photo, previous, userId)
-                  : clearVote(photo, userId);
-                request
-                  .then((updated) => {
-                    setOwnPhotos((current) =>
-                      current.map((item) => (item.id === updated.id ? updated : item)),
-                    );
-                  })
-                  .catch(() => undefined)
-                  .finally(() => setBusyId(null));
-              }}
-            />
-          ))}
+
+      {tab === 'ontheway' && owner.showProgress ? (
+        <View testID="profile-ontheway">
+          <SectionLabel
+            compact
+            title={t('profile.live_now')}
+            aside={
+              <View style={styles.chip}>
+                <Text style={[styles.chipText, { fontFamily: family }]}>
+                  {`\u2066${live.length}/${PRODUCT_CONFIG.maxLivePhotos}\u2069`}
+                </Text>
+              </View>
+            }
+          />
+          {live.length === 0 ? (
+            <FloatingSurface>
+              <Text style={[styles.empty, { fontFamily: family }]}>{t('err.own_empty')}</Text>
+            </FloatingSurface>
+          ) : (
+            live.map((photo) => (
+              <View key={photo.id} style={styles.liveGap}>
+                <LiveRow photo={photo} nowMs={nowMs} family={family} strong={strong} showDowns={owner.showDowns} />
+              </View>
+            ))
+          )}
+          <SectionLabel
+            compact
+            title={t('bin.badge')}
+            aside={
+              <View style={styles.chip}>
+                <Text style={[styles.chipText, { fontFamily: family }]}>{'\u20660\u2069'}</Text>
+              </View>
+            }
+          />
+          <FloatingSurface>
+            <Text style={[styles.empty, { fontFamily: family }]}>{t('bin.badge')}</Text>
+          </FloatingSurface>
+          <Text style={[styles.hint, { fontFamily: family }]}>{t('profile.owner_hint')}</Text>
+        </View>
+      ) : null}
+
+      {tab === 'favorites' ? (
+        <FloatingSurface>
+          <Text style={[styles.empty, { fontFamily: family }]}>{t('profile.empty_fav')}</Text>
+        </FloatingSurface>
+      ) : null}
     </ScrollView>
+  );
+}
+
+function Stat({
+  n,
+  label,
+  family,
+  strong,
+}: {
+  n: number;
+  label: string;
+  family: string;
+  strong: string;
+}) {
+  return (
+    <View style={styles.stat}>
+      <Text style={[styles.statN, { fontFamily: strong }]}>{`\u2066${n}\u2069`}</Text>
+      <Text style={[styles.statLabel, { fontFamily: family }]}>{label}</Text>
+    </View>
+  );
+}
+
+function Achieve({
+  n,
+  label,
+  color,
+  strong,
+  family,
+}: {
+  n: number;
+  label: string;
+  color: string;
+  strong: string;
+  family: string;
+}) {
+  return (
+    <View style={styles.achieveCell}>
+      <Text style={[styles.achieveN, { fontFamily: strong }]}>{`\u2066${n}\u2069`}</Text>
+      <View style={[styles.dot, { backgroundColor: color }]} />
+      <Text style={[styles.achieveLabel, { fontFamily: family }]}>{label}</Text>
+    </View>
+  );
+}
+
+function TabButton({
+  id,
+  label,
+  active,
+  onPress,
+  family,
+}: {
+  id: ProfileTab;
+  label: string;
+  active: boolean;
+  onPress: () => void;
+  family: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      aria-selected={active}
+      testID={`profile-tab-${id}`}
+      onPress={onPress}
+      style={[styles.tab, active && styles.tabOn]}
+    >
+      <Text style={[styles.tabText, { fontFamily: family }, active && styles.tabTextOn]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function GalleryTile({ photo, family }: { photo: FeedPhoto; family: string }) {
+  const uri = photo.localImage ? null : photoUrl(photo.storage_path);
+  return (
+    <View style={styles.tile}>
+      {photo.localImage ? (
+        <Image source={photo.localImage} style={styles.tileImage} contentFit="cover" />
+      ) : uri ? (
+        <Image source={{ uri }} style={styles.tileImage} contentFit="cover" />
+      ) : (
+        <View style={styles.tileImage} />
+      )}
+      <Text style={[styles.tileLikes, { fontFamily: family }]}>{`\u2066${photo.likes_count}\u2069`}</Text>
+    </View>
+  );
+}
+
+function LiveRow({
+  photo,
+  nowMs,
+  family,
+  strong,
+  showDowns,
+}: {
+  photo: FeedPhoto;
+  nowMs: number;
+  family: string;
+  strong: string;
+  showDowns: boolean;
+}) {
+  const deadline = deletionDeadline(photo);
+  const remaining = deadline ? formatRemaining(deadline.at, nowMs) : null;
+  const progress = progressToNext(photo.stage, photo.likes_count);
+  const missing = missingToNextLabel(photo.stage, photo.likes_count);
+  const uri = photo.localImage ? null : photoUrl(photo.storage_path);
+  return (
+    <FloatingSurface>
+      <View style={styles.live}>
+        {photo.localImage ? (
+          <Image source={photo.localImage} style={styles.thumb} contentFit="cover" />
+        ) : uri ? (
+          <Image source={{ uri }} style={styles.thumb} contentFit="cover" />
+        ) : (
+          <View style={styles.thumb} />
+        )}
+        <View style={styles.liveCopy}>
+          <Text style={[styles.liveTitle, { fontFamily: strong }]} numberOfLines={1}>
+            {photo.caption || ''}
+          </Text>
+          <Text style={[styles.liveMeta, { fontFamily: family }]}>
+            {`\u2066${photo.likes_count}\u2069`}
+            {showDowns && photo.downs_count !== null ? `  \u2066${photo.downs_count}\u2069` : ''}
+            {missing ? `  ${missing}` : ''}
+          </Text>
+          {remaining ? <Text style={[styles.liveMeta, { fontFamily: family }]}>{remaining}</Text> : null}
+          {progress.target !== null ? (
+            <View style={styles.track}>
+              <View style={[styles.fill, { width: `${Math.round(progress.ratio * 100)}%` }]} />
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </FloatingSurface>
   );
 }
 
@@ -144,104 +391,254 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    paddingHorizontal: 24,
-    paddingTop: 28,
-    paddingBottom: 32,
+    paddingTop: 8,
+    gap: feedSep.grouped.gap,
   },
-  section: {
-    ...rtlText,
-    marginTop: 28,
-    fontFamily: font.heading,
-    fontSize: 24,
-    color: colors.text,
-  },
-  empty: {
-    ...rtlText,
-    marginTop: 8,
-    fontFamily: font.regular,
-    fontSize: 16,
-    color: colors.muted,
-  },
-  galleryError: {
-    marginTop: 8,
-    gap: 12,
-  },
-  error: {
-    ...rtlText,
-    fontFamily: font.bold,
-    fontSize: 16,
-    lineHeight: 24,
-    color: colors.danger,
-  },
-  avatar: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    alignSelf: 'flex-start',
-    backgroundColor: colors.surfaceMuted,
-  },
-  avatarFallback: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    alignSelf: 'flex-start',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surfaceMuted,
-  },
-  avatarLetter: {
-    fontFamily: font.bold,
-    fontSize: 32,
-    color: colors.text,
-  },
-  nameRow: {
-    marginTop: 14,
+  identity: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 12,
+    padding: 14,
   },
-  username: {
-    ...rtlText,
-    fontFamily: font.bold,
+  avatarRing: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    borderWidth: 2,
+    borderColor: colors.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatar: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: colors.elevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarLetter: {
     fontSize: 28,
     color: colors.text,
   },
+  stats: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
+  stat: {
+    alignItems: 'center',
+    gap: 2,
+  },
+  statN: {
+    color: colors.text,
+    fontSize: 20,
+  },
+  statLabel: {
+    color: colors.muted,
+    fontSize: 12,
+  },
+  name: {
+    color: colors.text,
+    fontSize: 18,
+    paddingHorizontal: 14,
+  },
   badge: {
-    ...rtlText,
-    fontFamily: font.bold,
-    fontSize: 13,
+    alignSelf: 'flex-start',
+    marginHorizontal: 14,
+    marginTop: 6,
     color: colors.text,
     borderWidth: 1,
     borderColor: colors.text,
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 2,
+    fontSize: 12,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: 8,
+    padding: 14,
+  },
+  action: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: 12,
+    backgroundColor: colors.elevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionText: {
+    color: colors.text,
+    fontSize: 14,
   },
   adminLink: {
-    alignSelf: 'flex-start',
-    marginTop: 8,
+    paddingHorizontal: 16,
   },
-  adminLinkText: {
-    ...rtlText,
-    fontFamily: font.medium,
+  adminText: {
+    color: colors.text,
     fontSize: 15,
+  },
+  achieve: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+  },
+  achieveCell: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 4,
+  },
+  achieveN: {
+    color: colors.text,
+    fontSize: 18,
+  },
+  achieveLabel: {
+    color: colors.muted,
+    fontSize: 12,
+  },
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  vdiv: {
+    width: 1,
+    height: 36,
+    backgroundColor: feedSep.grouped.divider,
+  },
+  banner: {
+    marginHorizontal: feedSep.grouped.marginX,
+    borderRadius: feedSep.grouped.radius,
+    borderWidth: 1,
+    borderColor: colors.gold,
+    padding: 14,
+    gap: 4,
+    backgroundColor: '#241C10',
+  },
+  bannerTitle: {
+    color: colors.text,
+    fontSize: 15,
+  },
+  bannerSub: {
+    color: colors.muted,
+    fontSize: 13,
+  },
+  tabs: {
+    flexDirection: 'row',
+    marginHorizontal: 10,
+    gap: 8,
+  },
+  tab: {
+    flex: 1,
+    minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  tabOn: {
+    borderBottomColor: colors.gold,
+  },
+  tabText: {
+    color: colors.muted,
+    fontSize: 14,
+  },
+  tabTextOn: {
     color: colors.text,
   },
-  email: {
-    marginTop: 4,
-    textAlign: 'right',
-    writingDirection: 'ltr',
-    fontFamily: font.regular,
+  empty: {
+    padding: 16,
+    color: colors.muted,
     fontSize: 14,
-    color: colors.muted,
+    lineHeight: 20,
   },
-  body: {
-    ...rtlText,
-    marginTop: 16,
-    marginBottom: 24,
-    fontFamily: font.regular,
-    fontSize: 16,
-    lineHeight: 24,
+  galleryError: {
+    marginHorizontal: 16,
+    gap: 12,
+  },
+  error: {
+    color: colors.danger,
+    fontSize: 15,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    padding: 8,
+    gap: 6,
+  },
+  tile: {
+    width: '31%',
+    aspectRatio: 1,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: colors.elevated,
+  },
+  tileImage: {
+    width: '100%',
+    height: '100%',
+  },
+  tileLikes: {
+    position: 'absolute',
+    left: 6,
+    bottom: 6,
+    color: colors.text,
+    fontSize: 12,
+  },
+  chip: {
+    minHeight: feedSep.sectionHeaderCompact.chipHeight,
+    borderRadius: feedSep.sectionHeaderCompact.chipRadius,
+    backgroundColor: feedSep.sectionHeaderCompact.chipBg,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipText: {
+    color: colors.text,
+    fontSize: 12,
+  },
+  liveGap: {
+    marginBottom: 8,
+  },
+  live: {
+    flexDirection: 'row',
+    gap: 10,
+    padding: 12,
+    alignItems: 'center',
+  },
+  thumb: {
+    width: 54,
+    height: 54,
+    borderRadius: 12,
+    backgroundColor: colors.elevated,
+  },
+  liveCopy: {
+    flex: 1,
+    gap: 4,
+  },
+  liveTitle: {
+    color: colors.text,
+    fontSize: 15,
+  },
+  liveMeta: {
     color: colors.muted,
+    fontSize: 12,
+  },
+  track: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.elevated,
+    overflow: 'hidden',
+  },
+  fill: {
+    height: 4,
+    backgroundColor: colors.gold,
+  },
+  hint: {
+    textAlign: 'center',
+    color: colors.muted,
+    fontSize: 13,
+    paddingHorizontal: 20,
+    paddingTop: 8,
   },
 });

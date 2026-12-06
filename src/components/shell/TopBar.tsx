@@ -1,85 +1,91 @@
 import type { Href } from 'expo-router';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { NavIcon } from '@/components/shell/NavIcon';
-
+import { useLocale } from '@/components/i18n/LocaleProvider';
 import { Wordmark } from '@/components/logo/Wordmark';
-import { colors, ltrRow } from '@/constants/theme';
+import { NavIcon } from '@/components/shell/NavIcon';
+import { colors, font } from '@/constants/theme';
 
-export function TopBar() {
+export function TopBar({ showUpload = true, title }: { showUpload?: boolean; title?: string }) {
+  const { t } = useTranslation();
+  const { locale } = useLocale();
+
   return (
-    <View style={styles.bar}>
-      <Wordmark width={92} />
-      <View style={styles.actions}>
-        <IconButton
-          icon="plus"
-          label="העלאת תמונה"
+    <View style={[styles.bar, locale === 'he' && styles.barRtl]} testID="topbar">
+      {title ? (
+        <Text
+          style={[styles.title, locale === 'en' ? styles.titleEn : styles.titleHe]}
+          numberOfLines={1}
+        >
+          {title}
+        </Text>
+      ) : (
+        <Wordmark width={92} />
+      )}
+      {showUpload ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('nav.aria_upload')}
           testID="topbar-upload"
-          href={'/upload' as Href}
-        />
-        <IconButton
-          icon="star"
-          label="מועדפים"
-          testID="topbar-favorites"
-          href={'/favorites' as Href}
-        />
-      </View>
+          onPress={() => router.push('/upload' as Href)}
+          style={({ pressed }) => [styles.plus, pressed && styles.pressed]}
+        >
+          <NavIcon name="plus" color={colors.ink} size={26} />
+        </Pressable>
+      ) : (
+        <View style={styles.plusSpacer} />
+      )}
     </View>
-  );
-}
-
-function IconButton({
-  icon,
-  label,
-  href,
-  testID,
-}: {
-  icon: 'plus' | 'star';
-  label: string;
-  href: Href;
-  testID: string;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={6}
-      testID={testID}
-      onPress={() => router.push(href)}
-      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-    >
-      <NavIcon name={icon} />
-    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   bar: {
-    ...ltrRow,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     height: 56,
     paddingHorizontal: 16,
     backgroundColor: colors.background,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
-  actions: {
-    ...ltrRow,
-    alignItems: 'center',
-    gap: 4,
+  // The page is RTL in Hebrew, which would put the plus on the left.
+  // Reversing the row keeps the wordmark on the left and the plus on the right.
+  barRtl: {
+    flexDirection: 'row-reverse',
   },
-  iconButton: {
-    width: 40,
-    height: 40,
+  title: {
+    flex: 1,
+    fontFamily: font.heading,
+    fontSize: 22,
+    color: colors.text,
+  },
+  titleHe: {
+    textAlign: 'right',
+    marginRight: 12,
+  },
+  titleEn: {
+    textAlign: 'left',
+    marginLeft: 4,
+    fontFamily: font.englishBold,
+  },
+  plus: {
+    width: 48,
+    height: 48,
+    minWidth: 48,
+    minHeight: 48,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.gold,
+    boxShadow: '0 8px 22px rgba(255,201,40,0.28)',
   },
   pressed: {
-    opacity: 0.55,
+    transform: [{ scale: 0.96 }],
   },
-  emoji: {
-    fontSize: 24,
+  plusSpacer: {
+    width: 48,
+    height: 48,
   },
 });

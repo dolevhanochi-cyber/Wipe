@@ -1,10 +1,22 @@
 import { Image } from 'expo-image';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { OverlayRoll } from '@/components/feed/OverlayRoll';
+import { VotePills } from '@/components/feed/VotePills';
+import { useLocale } from '@/components/i18n/LocaleProvider';
+import { feedSep } from '@/constants/feed-sep';
+import { photoFrameStyle, VOTE_PILLS } from '@/constants/vote-pills';
 import { colors, font, rtlText } from '@/constants/theme';
+import { BlockDialog } from '@/components/account/BlockDialog';
+import { REPORT_REASON_KEYS } from '@/components/account/ReportReasons';
+import { fileReport } from '@/lib/admin';
+import { blockErrorMessage, blockUser, isBlockLimit } from '@/lib/blocks';
+import { PRODUCT_CONFIG } from '@/lib/product-config';
+import { reportErrorMessage } from '@/lib/report-errors';
+import { avatarSource } from '@/lib/avatar-url';
 import type { FeedPhoto } from '@/lib/feed';
 import { photoUrl } from '@/lib/feed';
 import {
@@ -37,9 +49,26 @@ type Props = {
   ownerView: boolean;
   onVote: (value: VoteValue) => void;
   onUndo: (previous: VoteValue | null) => void;
+  emailVerified?: boolean;
+  onBlocked?: (photo: FeedPhoto, alsoReport: boolean) => void;
+  /** Home feed only. Profile keeps the previous card. */
+  floating?: boolean;
 };
 
-export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onUndo }: Props) {
+export function PhotoCard({
+  photo,
+  viewerId,
+  nowMs,
+  busy,
+  ownerView,
+  onVote,
+  onUndo,
+  emailVerified = true,
+  onBlocked,
+  floating = false,
+}: Props) {
+  const { t } = useTranslation();
+  const { locale } = useLocale();
   const deadline = deletionDeadline({
     stage: photo.stage,
     expires_at: photo.expires_at,
@@ -51,7 +80,7 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
   const downAllowed = photo.stage !== 'gold' && photo.stage !== 'star';
   const voting = !ownerView && feedCardAcceptsVote(viewerId, photo.owner_id);
   const votingRef = useRef(voting);
-  const uri = photoUrl(photo.storage_path);
+  const uri = photo.localImage ? null : photoUrl(photo.storage_path);
   const [dx, setDx] = useState(0);
   const [cardWidth, setCardWidth] = useState(320);
   const [undoWindow, setUndoWindow] = useState<UndoWindow | null>(null);
@@ -180,7 +209,21 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
   const intensity = blockedLeft ? 0 : swipeIntensity(dx, cardWidth);
   const direction = dx === 0 || blockedLeft ? null : dx > 0 ? 'like' : 'down';
   const tilt = blockedLeft ? 0 : swipeTiltDeg(dx, cardWidth, reduced);
-  const activeSize = reduced ? 72 : cardWidth * (0.1 + intensity * 0.22);
+  const rollSize = floating ? feedSep.card.rollSize : 72;
+  const activeSize = reduced ? rollSize : cardWidth * (0.1 + intensity * 0.22);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [blockOpen, setBlockOpen] = useState(false);
+  const [blockBusy, setBlockBusy] = useState(false);
+  const [blockError, setBlockError] = useState<string | null>(null);
+  const [blockLimit, setBlockLimit] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportNote, setReportNote] = useState<string | null>(null);
+  const shownName = photo.demo ? t('demo.badge') : photo.username;
+  const canReport = Boolean(
+    viewerId && viewerId !== 'preview' && viewerId !== photo.owner_id && !photo.demo,
+  );
+  const avatarUri = avatarSource(photo.avatar_url);
+  const hours = hoursAgo(photo.created_at, nowMs);
 
   return (
     <View
@@ -192,23 +235,174 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
       }}
       style={[
         styles.card,
+        floating && styles.cardFloating,
         !reduced && {
           transform: [{ translateX: displayDx }, { rotateZ: `${tilt}deg` }],
         },
       ]}
     >
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          floating && styles.headerFloating,
+        ]}
+      >
         {photo.avatar_url ? (
-          <Image source={{ uri: photo.avatar_url }} style={styles.avatar} />
+          <Image
+            alt=""
+            accessibilityLabel=""
+            source={{ uri: avatarUri ?? photo.avatar_url }}
+            style={[styles.avatar, floating && styles.avatarFloating]}
+          />
         ) : (
-          <View style={styles.avatar}>
-            <Text style={styles.avatarLetter}>{photo.username.slice(0, 1)}</Text>
+          <View style={[styles.avatar, floating && styles.avatarFloating]}>
+            <Text style={styles.avatarLetter}>{shownName.slice(0, 1)}</Text>
           </View>
         )}
-        <Text style={styles.username}>{photo.username}</Text>
+        {floating ? (
+          <View style={styles.who}>
+            <Text
+              style={[styles.displayName, locale === 'en' && styles.englishName]}
+              numberOfLines={1}
+            >
+              {shownName}
+            </Text>
+            <Text style={styles.metaLine} numberOfLines={1}>
+              <Text style={styles.handle}>{`\u2066@${shownName}\u2069`}</Text>
+              {` · ${t('home.when_hours', { n: hours })}`}
+            </Text>
+          </View>
+        ) : (
+          <Text style={styles.username}>{shownName}</Text>
+        )}
+        {floating && remaining ? (
+          <Text style={[styles.timerChip, deadline?.danger && styles.danger]}>{remaining}</Text>
+        ) : null}
+        {floating && canReport ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.more')}
+            testID={`report-open-${photo.id}`}
+            onPress={() => {
+              setMenuOpen((open) => !open);
+              setBlockOpen(false);
+            }}
+            style={styles.menuHit}
+          >
+            <Text style={styles.more}>···</Text>
+          </Pressable>
+        ) : floating ? (
+          <Text accessibilityLabel={t('common.more')} style={styles.more}>
+            ···
+          </Text>
+        ) : null}
       </View>
+      {menuOpen && canReport ? (
+        <View style={styles.reportBox} testID={`card-menu-${photo.id}`}>
+          <Pressable
+            accessibilityRole="button"
+            testID={`card-report-${photo.id}`}
+            onPress={() => {
+              setReportOpen(true);
+              setMenuOpen(false);
+            }}
+            style={styles.menuHit}
+          >
+            <Text style={styles.reportReason}>{t('card.menu_report')}</Text>
+          </Pressable>
+          {PRODUCT_CONFIG.blockingEnabled ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('card.aria_block')}
+            testID={`card-block-${photo.id}`}
+            onPress={() => {
+              if (!emailVerified) {
+                setReportNote(t('err.email_unverified'));
+                setMenuOpen(false);
+                return;
+              }
+              setBlockError(null);
+              setBlockLimit(null);
+              setBlockOpen(true);
+              setMenuOpen(false);
+            }}
+            style={styles.menuHit}
+          >
+            <Text style={styles.reportReason}>{t('card.menu_block')}</Text>
+          </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+      {PRODUCT_CONFIG.blockingEnabled && blockOpen && canReport && viewerId ? (
+        <BlockDialog
+          username={shownName}
+          busy={blockBusy}
+          error={blockError}
+          limitSub={blockLimit}
+          onCancel={() => setBlockOpen(false)}
+          onConfirm={(alsoReport) => {
+            setBlockBusy(true);
+            setBlockError(null);
+            void blockUser(viewerId, photo.owner_id)
+              .then(() => {
+                setBlockOpen(false);
+                onBlocked?.(photo, alsoReport);
+              })
+              .catch((error) => {
+                setBlockError(blockErrorMessage(error));
+                setBlockLimit(
+                  isBlockLimit(error)
+                    ? t('blocked.limit_sub', { n: PRODUCT_CONFIG.blockDailyLimit })
+                    : null,
+                );
+              })
+              .finally(() => setBlockBusy(false));
+          }}
+        />
+      ) : null}
+      {reportOpen && canReport && viewerId ? (
+        <View style={styles.reportBox} testID={`report-box-${photo.id}`}>
+          <Text style={styles.reportTitle}>{t('report.title')}</Text>
+          {PRODUCT_CONFIG.blockingEnabled ? (
+          <Pressable
+            accessibilityRole="button"
+            testID={`report-block-user-${photo.id}`}
+            onPress={() => {
+              setReportOpen(false);
+              setBlockOpen(true);
+            }}
+            style={styles.menuHit}
+          >
+            <Text style={styles.reportReason}>{t('report.block_user', { u: shownName })}</Text>
+          </Pressable>
+          ) : null}
+          {REPORT_REASON_KEYS.map((reason) => (
+            <Pressable
+              key={reason}
+              accessibilityRole="button"
+              testID={`report-${photo.id}-${reason}`}
+              onPress={() => {
+                void fileReport({
+                  reporterId: viewerId,
+                  photoId: photo.id,
+                  reason: t(`report.${reason}`),
+                })
+                  .then(() => {
+                    setReportNote(t('report.sent_title'));
+                    setReportOpen(false);
+                  })
+                  .catch((error) => setReportNote(reportErrorMessage(error)));
+              }}
+            >
+              <Text style={styles.reportReason}>{t(`report.${reason}`)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {reportNote ? <Text style={styles.reportNote}>{reportNote}</Text> : null}
       <View
-        style={styles.photoSlot}
+        testID={floating ? 'photo-frame' : undefined}
+        style={floating ? photoFrameStyle : styles.photoSlot}
         onTouchStart={
           voting
             ? (event) => {
@@ -225,8 +419,16 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
         }
         {...(voting ? responder.panHandlers : {})}
       >
-        {uri ? (
-          <Image pointerEvents="none" source={{ uri }} style={styles.photo} contentFit="cover" />
+        <View style={floating ? styles.photoInner : styles.photoFill}>
+        {photo.localImage || uri ? (
+          <Image
+            alt=""
+            accessibilityLabel=""
+            pointerEvents="none"
+            source={photo.localImage ?? { uri: uri ?? '' }}
+            style={styles.photo}
+            contentFit="cover"
+          />
         ) : null}
         <OverlayRoll
           dx={dx}
@@ -234,15 +436,24 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
           downAllowed={downAllowed && voting}
           reducedMotion={reduced}
         />
-        <View style={styles.badgeOnPhoto} pointerEvents="none">
-          <StagePill stage={photo.stage} />
+        <View
+          style={floating ? styles.badgePhysicalRight : styles.badgeOnPhoto}
+          pointerEvents="none"
+        >
+          {photo.demo ? (
+            <Text testID="demo-badge" style={styles.demoBadge}>
+              {t('demo.badge')}
+            </Text>
+          ) : (
+            <StagePill stage={photo.stage} />
+          )}
         </View>
         {intensity > 0 && direction ? (
           <Text
             pointerEvents="none"
             style={[styles.swipeLabel, direction === 'down' && styles.swipeLabelLeft]}
           >
-            {direction === 'like' ? 'Wipe up' : 'Wipe down'}
+            {direction === 'like' ? t('common.wipe_up') : t('common.wipe_down')}
           </Text>
         ) : null}
         {blockedLeft ? (
@@ -252,37 +463,60 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
             </View>
           </View>
         ) : null}
+        </View>
       </View>
-      {remaining ? (
+      {remaining && !floating ? (
         <Text style={[styles.timer, ownerView && deadline?.danger && styles.danger]}>
-          {ownerView && deadline?.danger ? `בסכנת מחיקה · ${remaining}` : remaining}
+          {ownerView && deadline?.danger ? t('time.danger', { t: remaining }) : remaining}
         </Text>
       ) : null}
-      {photo.caption ? (
+      {!floating && photo.caption ? (
         <Text style={styles.caption} numberOfLines={2}>
           {photo.caption}
         </Text>
       ) : null}
-      {ownerView ? null : (
+      {ownerView ? null : floating ? (
+        <VotePills
+          locale={locale}
+          likes={photo.likes_count}
+          myVote={photo.my_vote}
+          downAllowed={downAllowed}
+          busy={busy}
+          reducedMotion={reduced}
+          label={t('card.vote_label')}
+          likeLabel={t('card.aria_wipe_up')}
+          unlikeLabel={t('card.aria_wipe_down')}
+          onVote={commitVote}
+        />
+      ) : (
         <View style={styles.actions}>
           {downAllowed ? (
-            <RollButton
-              label="Wipe down"
-              source={downRoll}
-              size={direction === 'down' && intensity > 0 ? Math.max(72, activeSize) : 72}
-              selected={photo.my_vote === 'down'}
-              disabled={busy}
-              onPress={() => commitVote('down')}
-            />
+            <View style={styles.voteSide}>
+              <RollButton
+                label={t('card.aria_wipe_down')}
+                testID="roll-down"
+                source={downRoll}
+                size={
+                  direction === 'down' && intensity > 0 ? Math.max(rollSize, activeSize) : rollSize
+                }
+                selected={photo.my_vote === 'down'}
+                disabled={busy}
+                onPress={() => commitVote('down')}
+              />
+            </View>
           ) : (
             <View style={styles.rollSpacer} />
           )}
+          <View style={styles.actionMiddle} />
           <View style={styles.likeCluster}>
             <Text style={styles.likeCount}>{photo.likes_count}</Text>
             <RollButton
-              label="Wipe up"
+              label={t('card.aria_wipe_up')}
+              testID="roll-up"
               source={upRoll}
-              size={direction === 'like' && intensity > 0 ? Math.max(72, activeSize) : 72}
+              size={
+                direction === 'like' && intensity > 0 ? Math.max(rollSize, activeSize) : rollSize
+              }
               selected={photo.my_vote === 'like'}
               disabled={busy}
               onPress={() => commitVote('like')}
@@ -290,6 +524,16 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
           </View>
         </View>
       )}
+      {floating && photo.caption ? (
+        <Text
+          testID="card-caption"
+          style={[styles.caption, styles.captionFloating, ownerView && styles.captionAfterPhoto]}
+          numberOfLines={2}
+        >
+          <Text style={styles.captionName}>{shownName} </Text>
+          {photo.caption}
+        </Text>
+      ) : null}
       {ownerView && progress ? (
         <View style={styles.progressBlock}>
           {missingLabel ? <Text style={styles.missing}>{missingLabel}</Text> : null}
@@ -306,9 +550,13 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
               />
             </View>
           ) : null}
-          <Text style={styles.ownerCounts}>
-            {`${photo.likes_count} wipe up · ${photo.downs_count ?? 0} wipe down`}
-          </Text>
+          {photo.privateUnavailable ? (
+            <Text style={styles.missing}>{t('err.private_counts')}</Text>
+          ) : (
+            <Text style={styles.ownerCounts}>
+              {`${photo.likes_count} ${t('common.wipe_up')} · ${photo.downs_count ?? 0} ${t('common.wipe_down')}`}
+            </Text>
+          )}
         </View>
       ) : null}
       {undoWindow ? (
@@ -323,11 +571,17 @@ export function PhotoCard({ photo, viewerId, nowMs, busy, ownerView, onVote, onU
           style={[styles.undo, busy && styles.disabled]}
           testID="vote-undo"
         >
-          <Text style={styles.undoText}>ביטול ההצבעה</Text>
+          <Text style={styles.undoText}>{t('home.undo')}</Text>
         </Pressable>
       ) : null}
     </View>
   );
+}
+
+function hoursAgo(createdAt: string, nowMs: number): number {
+  const ms = nowMs - new Date(createdAt).getTime();
+  if (!Number.isFinite(ms) || ms <= 0) return 1;
+  return Math.max(1, Math.round(ms / 3600000));
 }
 
 function StagePill({ stage }: { stage: PhotoStage }) {
@@ -361,6 +615,7 @@ function RollButton({
   selected,
   disabled,
   onPress,
+  testID,
 }: {
   label: string;
   source: number;
@@ -368,17 +623,21 @@ function RollButton({
   selected: boolean;
   disabled: boolean;
   onPress: () => void;
+  testID?: string;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      testID={testID}
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [pressed && !disabled && styles.pressed, disabled && styles.disabled]}
     >
       <Image
+        alt=""
+        accessibilityLabel=""
         pointerEvents="none"
         source={source}
         style={[
@@ -437,6 +696,17 @@ const styles = StyleSheet.create({
     boxShadow: '0 12px 32px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.4)',
     ...noTextSelect,
   },
+  cardFloating: {
+    marginHorizontal: feedSep.card.marginX,
+    marginBottom: feedSep.card.gap,
+    borderRadius: feedSep.card.radius,
+    paddingBottom: feedSep.card.paddingBottom,
+    backgroundColor: feedSep.card.surfaceTop,
+    borderWidth: 1,
+    borderColor: feedSep.card.borderColor,
+    boxShadow: feedSep.card.shadow,
+    experimental_backgroundImage: `linear-gradient(180deg, ${feedSep.card.surfaceTop}, ${feedSep.card.surfaceBottom})`,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -462,6 +732,77 @@ const styles = StyleSheet.create({
     fontFamily: font.bold,
     fontSize: 16,
     color: colors.text,
+  },
+  headerFloating: {
+    height: feedSep.card.headerHeight,
+    paddingHorizontal: feedSep.card.headerPaddingX,
+    paddingVertical: 0,
+    gap: feedSep.card.headerGap,
+  },
+  avatarFloating: {
+    width: feedSep.card.avatarSize,
+    height: feedSep.card.avatarSize,
+    borderRadius: feedSep.card.avatarSize / 2,
+    borderWidth: 1.5,
+    borderColor: feedSep.card.avatarRing,
+  },
+  who: {
+    flex: 1,
+    gap: 2,
+  },
+  displayName: {
+    fontFamily: font.bold,
+    fontSize: feedSep.card.displayNameSize,
+    color: colors.text,
+    textAlign: 'auto',
+  },
+  englishName: {
+    fontFamily: font.englishBold,
+  },
+  metaLine: {
+    fontFamily: font.regular,
+    fontSize: feedSep.card.usernameSize,
+    color: feedSep.card.usernameColor,
+    textAlign: 'auto',
+  },
+  handle: {
+    writingDirection: 'ltr',
+  },
+  timerChip: {
+    fontFamily: font.medium,
+    fontSize: 12,
+    color: colors.muted,
+  },
+  menuHit: {
+    minHeight: 48,
+    minWidth: 48,
+    justifyContent: 'center',
+  },
+  more: {
+    width: feedSep.card.moreWidth,
+    height: feedSep.card.moreHeight,
+    textAlign: 'center',
+    lineHeight: feedSep.card.moreHeight,
+    color: colors.muted,
+    fontSize: 18,
+  },
+  photoInner: {
+    flex: 1,
+    borderRadius: VOTE_PILLS.imageRadius,
+    overflow: 'hidden',
+    backgroundColor: colors.elevated,
+  },
+  photoFill: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  badgePhysicalRight: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
   },
   photoSlot: {
     aspectRatio: 1,
@@ -498,6 +839,16 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: '#FFC928',
     boxShadow: '0 0 0 4px rgba(255,201,40,0.55)',
+  },
+  demoBadge: {
+    borderRadius: 999,
+    backgroundColor: colors.gold,
+    color: colors.ink,
+    fontFamily: font.bold,
+    fontSize: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    overflow: 'hidden',
   },
   badgeOnPhoto: {
     position: 'absolute',
@@ -580,6 +931,28 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 16,
   },
+  voteSide: {
+    direction: 'ltr',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  actionMiddle: {
+    flex: 1,
+  },
+  captionFloating: {
+    marginTop: VOTE_PILLS.rowToCaption,
+    paddingTop: 0,
+    paddingHorizontal: VOTE_PILLS.captionPadX,
+    fontSize: VOTE_PILLS.captionSize,
+    lineHeight: VOTE_PILLS.captionLine,
+  },
+  captionAfterPhoto: {
+    marginTop: VOTE_PILLS.photoToRow,
+  },
+  captionName: {
+    fontFamily: font.bold,
+  },
   likeCluster: {
     direction: 'ltr',
     flexDirection: 'row',
@@ -637,6 +1010,32 @@ const styles = StyleSheet.create({
     fontFamily: font.bold,
     fontSize: 14,
     color: colors.ink,
+  },
+  reportBox: {
+    paddingHorizontal: 14,
+    paddingBottom: 8,
+    gap: 6,
+  },
+  reportTitle: {
+    ...rtlText,
+    fontFamily: font.bold,
+    fontSize: 14,
+    color: colors.text,
+  },
+  reportReason: {
+    ...rtlText,
+    fontFamily: font.medium,
+    fontSize: 14,
+    color: colors.muted,
+    paddingVertical: 4,
+  },
+  reportNote: {
+    ...rtlText,
+    paddingHorizontal: 14,
+    paddingBottom: 8,
+    fontFamily: font.medium,
+    fontSize: 13,
+    color: colors.gold,
   },
   pressed: {
     opacity: 0.8,

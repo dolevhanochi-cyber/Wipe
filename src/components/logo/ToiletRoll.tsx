@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
@@ -9,10 +10,11 @@ type Props = {
 
 /** Placeholder lockup drawn from Dolev's pencil sketch. Swap assets/logo/roll.svg later. */
 export function ToiletRoll({ size = 220 }: Props) {
+  const { t } = useTranslation();
   return (
     <View
       accessibilityRole="image"
-      accessibilityLabel="גליל נייר טואלט קורץ, הלוגו של Wipe"
+      accessibilityLabel={t('err.logo_label')}
       style={{ width: size, height: size }}
     >
       <SvgXml xml={rollSvg} width={size} height={size} />

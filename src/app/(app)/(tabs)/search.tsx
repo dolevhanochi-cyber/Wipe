@@ -1,10 +1,8 @@
+import { useTranslation } from 'react-i18next';
+
 import { PlaceholderScreen } from '@/components/shell/PlaceholderScreen';
 
 export default function SearchScreen() {
-  return (
-    <PlaceholderScreen
-      title="חיפוש"
-      body="חיפוש משתמשים לפי שם משתמש יגיע בשלב הבא, עם תמונת פרופיל, כסף וזהב, וכפתור עקוב. לפני שמקלידים יופיעו משתמשים מובילים."
-    />
-  );
+  const { t } = useTranslation();
+  return <PlaceholderScreen title={t('discover.search_ph')} body={t('screen.search_body')} />;
 }

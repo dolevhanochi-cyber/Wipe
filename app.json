@@ -4,14 +4,14 @@
     "slug": "wipe",
     "version": "0.1.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/icon-1024.png",
     "scheme": "wipe",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0B1424",
     "ios": {
       "bundleIdentifier": "app.wipe.mobile",
       "supportsTablet": true,
-      "icon": "./assets/images/icon.png",
+      "icon": "./assets/icon-1024.png",
       "userInterfaceStyle": "dark",
       "infoPlist": {
         "CFBundleDevelopmentRegion": "he",
@@ -23,14 +23,16 @@
       "userInterfaceStyle": "dark",
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
-        "backgroundColor": "#0B1424",
-        "foregroundImage": "./assets/images/icon.png"
+        "foregroundImage": "./assets/adaptive-foreground-1024.png",
+        "backgroundImage": "./assets/adaptive-background-1024.png",
+        "monochromeImage": "./assets/adaptive-monochrome-1024.png",
+        "backgroundColor": "#F7DDBB"
       }
     },
     "web": {
       "bundler": "metro",
       "output": "single",
-      "favicon": "./assets/images/icon.png",
+      "favicon": "./assets/favicon-48.png",
       "name": "Wipe",
       "shortName": "Wipe",
       "lang": "he",

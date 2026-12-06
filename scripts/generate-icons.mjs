@@ -21,15 +21,7 @@ function render(size, file) {
   writeFileSync(file, resvg.render().asPng());
 }
 
-const outputs = [
-  [1024, 'assets/images/icon.png'],
-  [1024, 'assets/images/splash-icon.png'],
-  [1024, 'assets/images/android-icon-foreground.png'],
-  [48, 'assets/images/favicon.png'],
-  [192, 'public/icon-192.png'],
-  [512, 'public/icon-512.png'],
-  [180, 'public/apple-touch-icon.png'],
-];
+const outputs = [[1024, 'assets/images/splash-icon.png']];
 
 for (const [size, file] of outputs) {
   render(size, resolve(root, file));

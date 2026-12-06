@@ -162,17 +162,17 @@ Push later requires the site to be installed. The welcome screen explains that o
 
 ## What is still a placeholder
 
-Search, leaderboards, favorites, notifications, settings, and the stage clock are not built. The home feed shows other people's photos and accepts wipe up or wipe down. Upload takes a gallery or camera photo. Profile can sign out. The logo is still a stand-in for Dolev's sketch.
+Phase 1 is the bilingual shell: Hebrew or English from the phone, a settings language switch, five tabs, the gold upload button, and the smart home (stars strip, the owner's on-the-way card, and Public / Following / Today's challenge). Discover, the weekly magazine, notifications, follow, and the recycle bin are still placeholders. The stage numbers live in `src/lib/stage-config.ts`. The logo is still a stand-in for Dolev's sketch.
 
 ## Scripts
 
-| Script               | What it does                                                                          |
-| -------------------- | ------------------------------------------------------------------------------------- |
-| `npm run web`        | Expo dev server for web                                                               |
-| `npm test`           | Jest tests for validation, username comparison, config checks, and Hebrew auth errors |
-| `npm run typecheck`  | `tsc --noEmit`                                                                        |
-| `npm run lint`       | `expo lint`                                                                           |
-| `npm run format`     | Prettier                                                                              |
+| Script                  | What it does                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| `npm run web`           | Expo dev server for web                                                                |
+| `npm test`              | Jest tests for validation, username comparison, config checks, and Hebrew auth errors  |
+| `npm run typecheck`     | `tsc --noEmit`                                                                         |
+| `npm run lint`          | `expo lint`                                                                            |
+| `npm run format`        | Prettier                                                                               |
 | `npm run export:web`    | Static SPA in `dist/`                                                                  |
-| `npm run verify:export`  | Export the web app, then fail unless all 6 overlay faces are real WebP files in `dist` |
-| `npm run icons`      | Rasterize the logo SVG                                                                |
+| `npm run verify:export` | Export the web app, then fail unless all 6 overlay faces are real WebP files in `dist` |
+| `npm run icons`         | Rasterize the logo SVG                                                                 |

@@ -1,17 +1,16 @@
+import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { colors, font, rtlText } from '@/constants/theme';
 import { shouldShowIosInstallHint } from '@/lib/ios-install';
 
 export function IosInstallHint() {
+  const { t } = useTranslation();
   if (!installHintVisible()) return null;
 
   return (
     <View style={styles.box}>
-      <Text style={styles.text}>
-        כדי לקבל התראות באייפון, הוסיפו את Wipe למסך הבית: ב-Safari לחצו על כפתור השיתוף, ואז על
-        ״הוסף למסך הבית״.
-      </Text>
+      <Text style={styles.text}>{t('err.ios_install')}</Text>
     </View>
   );
 }
