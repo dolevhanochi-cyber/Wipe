@@ -1,0 +1,38 @@
+{
+  "cli": {
+    "appVersionSource": "local"
+  },
+  "build": {
+    "development": {
+      "distribution": "internal",
+      "node": "22.13.0",
+      "ios": {
+        "simulator": true
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "node": "22.13.0",
+      "ios": {
+        "simulator": false
+      }
+    },
+    "production": {
+      "distribution": "store",
+      "autoIncrement": true,
+      "node": "22.13.0",
+      "ios": {
+        "simulator": false
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "appleId": "FILL_IN_APPLE_ID_EMAIL",
+        "ascAppId": "FILL_IN_ASC_APP_ID",
+        "appleTeamId": "FILL_IN_APPLE_TEAM_ID"
+      }
+    }
+  }
+}

@@ -156,6 +156,20 @@ The PWA manifest, standalone display, Hebrew RTL document, Apple touch icon, and
 
 Push later requires the site to be installed. The welcome screen explains that only in iOS Safari, and only before the app is installed: in Safari, tap Share, then **Add to Home Screen**.
 
+## iOS build skeleton
+
+TestFlight is not built from this repository yet. `eas.json`, the `ios` block in `app.json`, and `docs/IOS_RELEASE.md` are the skeleton. The bundle id stays `app.wipe.mobile`. There is no `projectId`, and this repo does not sign in to Expo or Apple.
+
+`submit.production.ios` in `eas.json` is placeholders only. Replace them before `eas submit`. Do not commit a real Apple ID, Team ID, App Store Connect app id, `.p8` key, certificate, or the Supabase anon key.
+
+| Field         | Replace with                                                                              |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| `appleId`     | Apple ID email on the paid Developer Program membership                                   |
+| `ascAppId`    | Numeric Apple ID of the App Store Connect app record (App Information), not the bundle id |
+| `appleTeamId` | 10-character Team ID from the Apple Developer membership page                             |
+
+The steps that need those accounts, and how long each one takes, are in `docs/IOS_RELEASE.md`.
+
 ## Logo
 
 `assets/logo/roll.svg` is a placeholder of Dolev's sketch: a standing roll seen slightly from above, hole visible, one eye open, one winking, a smile. The word Wipe is drawn above it on the welcome screen, not inside the app icon. Regenerate the PNGs with `npm run icons` after replacing the SVG.
