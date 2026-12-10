@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   helpText: { fontFamily: font.bold, fontSize: 15, color: colors.ink },
   save: { flexGrow: 1, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.elevated },
   saveText: { fontFamily: font.bold, fontSize: 15, color: colors.text },
-  note: { ...rtlText, fontFamily: font.medium, fontSize: 13, color: colors.gold },
+  note: { ...rtlText, fontFamily: font.medium, fontSize: 13, color: colors.link },
   private: { ...rtlText, fontFamily: font.regular, fontSize: 12, color: colors.muted },
   pressed: { opacity: 0.8 },
 });

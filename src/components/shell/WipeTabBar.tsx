@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: TABBAR.borderWidth,
     borderColor: TABBAR.border,
-    boxShadow: `0 ${TABBAR.shadowOffsetY}px ${TABBAR.shadowBlur}px rgba(0,0,0,0.45), inset 0 1px 0 ${TABBAR.innerHighlight}`,
+    boxShadow: `0 ${TABBAR.shadowOffsetY}px ${TABBAR.shadowBlur}px ${TABBAR.shadow}, inset 0 1px 0 ${TABBAR.innerHighlight}`,
     elevation: 12,
   },
   item: {

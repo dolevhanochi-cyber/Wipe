@@ -55,8 +55,9 @@ describe('page curl tokens (tokens.json motion.page_curl)', () => {
     expect(PAGE_CURL.radiusMaxFrac).toBe(0.105);
     expect(PAGE_CURL.angleDeg).toBe(8);
     expect(PAGE_CURL.underlayDim).toBe(0.86);
-    expect(PAGE_CURL.underlayDimColor).toBe('#0B1424');
-    expect(PAGE_CURL.backColor).toBe('#22304A');
+    // Theme B (decision 66): sunken navy dim, back of the page in the card surface.
+    expect(PAGE_CURL.underlayDimColor).toBe('#324766');
+    expect(PAGE_CURL.backColor).toBe('#4A6290');
     expect(PAGE_CURL.backPhotoMix).toBe(0.12);
     expect(PAGE_CURL.commitMs).toBe(380);
     expect(PAGE_CURL.popMs).toBe(180);

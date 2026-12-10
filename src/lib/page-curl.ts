@@ -1,3 +1,5 @@
+import { colors } from '@/constants/colors';
+
 /**
  * Page curl swipe (decision 54, spec 11.29, design-v6/page-curl).
  * Pure math only: the renderer in components/feed/PageCurl.tsx draws what these return.
@@ -14,8 +16,9 @@ export const PAGE_CURL = {
   radiusMaxFrac: 0.105,
   angleDeg: 8,
   underlayDim: 0.86,
-  underlayDimColor: '#0B1424',
-  backColor: '#22304A',
+  /** Theme B (decision 66): dim toward the sunken navy, back of the page in the card surface. */
+  underlayDimColor: colors.sunken,
+  backColor: colors.cardTop,
   backPhotoMix: 0.12,
   commitMs: 380,
   commitEasing: [0.22, 0.8, 0.3, 1] as const,
@@ -33,8 +36,8 @@ export const PAGE_CURL = {
   reducedFaceFadeMs: 120,
   hapticStart: 0.1,
   hapticCommit: 0.35,
-  haloGold: '#FFC928',
-  haloRed: '#FF6B6B',
+  haloGold: colors.gold,
+  haloRed: colors.badgeBg,
   haloGoldStrength: 0.42,
   haloRedStrength: 0.26,
   haloRadiusFrac: 0.55,
@@ -332,7 +335,7 @@ export type CommitFrame = {
   /** Roll scale multiplier on top of its full size. */
   rollScale: number;
   rollOpacity: number;
-  /** Underlay dim toward #0B1424. */
+  /** Underlay dim toward PAGE_CURL.underlayDimColor. */
   dim: number;
 };
 

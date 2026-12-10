@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   rankMark: {
-    color: colors.gold,
+    color: colors.link,
     fontSize: 18,
   },
   rankCopy: {
