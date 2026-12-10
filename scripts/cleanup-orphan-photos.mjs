@@ -1,12 +1,15 @@
 #!/usr/bin/env node
-// L-14 orphan sweep for the public `photos` bucket. Manual, never scheduled.
+// L-14 orphan sweep for the public `photos` bucket (and, with --bucket quarantine, the private
+// `quarantine` bucket, M-9). Manual, never scheduled.
 //
 //   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/cleanup-orphan-photos.mjs
 //   ... --older-than-hours 48 --limit 100        (dry run, lists only)
 //   ... --apply                                  (removes the listed files)
 //   ... --log path/to/file.log                   (default: orphan-sweep-<UTC time>.log)
+//   ... --bucket quarantine                      (files whose photo row is gone, e.g. after an account purge)
 //
-// Needs the migration 20261210120000_orphan_photo_objects.sql. The service key
+// Needs the migration 20261210120000_orphan_photo_objects.sql (quarantine: 20261213110000_photo_quarantine.sql).
+// Removing files for good is NOT approved yet: do not run --apply without Dolev's approval. The service key
 // comes from the environment only. It is never read from a file and never printed.
 // Dry run is the default. Removal goes through the Storage API, not SQL.
 // L-16: with --apply each candidate is checked again (still no public.photos row)
@@ -17,12 +20,19 @@ import { pathToFileURL } from 'node:url';
 
 export const DEFAULTS = { olderThanHours: 24, limit: 200 };
 
+// bucket → [list function, prefix a photos.storage_path has for a file of that bucket]
+export const BUCKETS = {
+  photos: { rpc: 'orphan_photo_objects', prefix: '' },
+  quarantine: { rpc: 'orphan_quarantine_objects', prefix: 'quarantine/' },
+};
+
 export function parseArgs(argv) {
   const options = {
     apply: false,
     olderThanHours: DEFAULTS.olderThanHours,
     limit: DEFAULTS.limit,
     logFile: null,
+    bucket: 'photos',
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -30,6 +40,7 @@ export function parseArgs(argv) {
     else if (arg === '--older-than-hours') options.olderThanHours = Number(argv[(i += 1)]);
     else if (arg === '--limit') options.limit = Number(argv[(i += 1)]);
     else if (arg === '--log') options.logFile = argv[(i += 1)] ?? '';
+    else if (arg === '--bucket') options.bucket = argv[(i += 1)] ?? '';
     else throw new Error(`Unknown argument: ${arg}`);
   }
   if (!Number.isFinite(options.olderThanHours) || options.olderThanHours < 1) {
@@ -38,6 +49,7 @@ export function parseArgs(argv) {
   if (!Number.isInteger(options.limit) || options.limit < 1 || options.limit > 1000) {
     throw new Error('--limit must be a whole number from 1 to 1000.');
   }
+  if (!Object.hasOwn(BUCKETS, options.bucket)) throw new Error('--bucket must be photos or quarantine.');
   if (options.logFile === '') throw new Error('--log needs a file path.');
   return options;
 }
@@ -47,9 +59,9 @@ export function defaultLogFile(now = new Date()) {
 }
 
 /** true: a row still points at the file. false: none does. null: the check failed. */
-export async function rowStillExists(supabase, name) {
+export async function rowStillExists(supabase, name, prefix = '') {
   try {
-    const { data, error } = await supabase.from('photos').select('id').eq('storage_path', name).limit(1);
+    const { data, error } = await supabase.from('photos').select('id').eq('storage_path', `${prefix}${name}`).limit(1);
     if (error) return null;
     return Array.isArray(data) && data.length > 0;
   } catch {
@@ -64,19 +76,20 @@ export async function sweep({ argv, env, createClient, log: print = console.log,
     print(line);
     appendFileSync(logFile, `${new Date().toISOString()} ${line}\n`);
   };
-  log(`Sweep ${options.apply ? 'APPLY' : 'dry run'}, older than ${options.olderThanHours}h, limit ${options.limit}.`);
+  const target = BUCKETS[options.bucket];
+  log(`Sweep of ${options.bucket} ${options.apply ? 'APPLY' : 'dry run'}, older than ${options.olderThanHours}h, limit ${options.limit}.`);
   const url = env.SUPABASE_URL;
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the environment.');
 
   const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data, error } = await supabase.rpc('orphan_photo_objects', {
+  const { data, error } = await supabase.rpc(target.rpc, {
     older_than: `${options.olderThanHours} hours`,
     max_rows: options.limit,
   });
   if (error) throw new Error(`Could not list orphans: ${error.message}`);
   const names = (data ?? []).map((row) => row.name);
-  log(`${names.length} orphan file(s) in photos older than ${options.olderThanHours}h.`);
+  log(`${names.length} orphan file(s) in ${options.bucket} older than ${options.olderThanHours}h.`);
   for (const name of names) log(`  ${name}`);
 
   if (!options.apply) {
@@ -92,7 +105,7 @@ export async function sweep({ argv, env, createClient, log: print = console.log,
   const confirmed = [];
   let kept = 0;
   for (const name of names) {
-    const exists = await rowStillExists(supabase, name);
+    const exists = await rowStillExists(supabase, name, target.prefix);
     if (exists === false) {
       confirmed.push(name);
     } else {
@@ -105,7 +118,7 @@ export async function sweep({ argv, env, createClient, log: print = console.log,
     return { listed: names.length, removed: 0, kept, logFile };
   }
 
-  const { data: removed, error: removeError } = await supabase.storage.from('photos').remove(confirmed);
+  const { data: removed, error: removeError } = await supabase.storage.from(options.bucket).remove(confirmed);
   if (removeError) {
     log(`Could not remove files: ${removeError.message}`);
     throw new Error(`Could not remove files: ${removeError.message}`);

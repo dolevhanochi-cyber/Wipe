@@ -186,7 +186,7 @@ const exClient = await as(owners[0], `select private.run_stage_expiry(now())`);
 check('clients cannot run the expiry', (exClient.error || '').includes('permission denied'), exClient.error || '');
 // A queued photo that recovered is taken off the queue, not deleted.
 await su(`update public.photos set stage = 'gold', expires_at = null where id = $1`, [pPass]);
-await su(`update public.product_config set stage_expiry_enabled = true`);
+await su(`update public.product_config set photo_quarantine_enabled = true, stage_expiry_enabled = true`); // M-9: expiry needs the quarantine step
 const ex = (await su(`select private.run_stage_expiry(now() + interval '100 hours') as r`)).rows[0].r;
 const pass = await row(pPass);
 check('a queued photo that reached gold is dropped from the queue, kept', pass.deleted_at === null && pass.expire_reason === null, JSON.stringify(ex));

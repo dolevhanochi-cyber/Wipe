@@ -157,7 +157,7 @@ const fakeClient = () => ({
   }),
   rpc: async (name, args) => {
     calls.rpc.push([name, args]);
-    const result = await db.query(`select name from public.orphan_photo_objects()`);
+    const result = await db.query(`select name from public.${name}()`);
     return { data: result.rows, error: null };
   },
   storage: {
@@ -196,6 +196,26 @@ check(
   'the script removes only the listed names, from photos, with --apply',
   applied.removed === 2 && calls.removed.length === 1 && calls.removed[0][0] === 'photos' && calls.removed[0][1].length === 2,
 );
+// M-9: --bucket quarantine lists files with no 'quarantine/<name>' row and removes only from that bucket.
+await db.exec(`
+  set session_replication_role = replica;
+  insert into public.photos (owner_id, storage_path, deleted_at) values ('${uid}', 'quarantine/${uid}/q-kept.jpg', now());
+  insert into storage.objects (bucket_id, name, created_at) values
+    ('quarantine', '${uid}/q-kept.jpg', now() - interval '3 days'),
+    ('quarantine', '${uid}/q-orphan.jpg', now() - interval '3 days');
+  set session_replication_role = origin;
+`);
+calls.removed.length = 0;
+calls.rpc.length = 0;
+const qDry = await sweep({ argv: ['--bucket', 'quarantine', '--log', logAt('q-dry.log')], env, createClient: fakeClient, log: quiet });
+check('quarantine sweep: dry run lists only the file without a row', qDry.listed === 1 && qDry.removed === 0 && calls.rpc[0][0] === 'orphan_quarantine_objects', JSON.stringify(qDry));
+const qApply = await sweep({ argv: ['--bucket', 'quarantine', '--apply', '--log', logAt('q-apply.log')], env, createClient: fakeClient, log: quiet });
+check(
+  'quarantine sweep --apply removes only that file, from the quarantine bucket',
+  qApply.removed === 1 && calls.removed.length === 1 && calls.removed[0][0] === 'quarantine' && calls.removed[0][1][0] === `${uid}/q-orphan.jpg`,
+  JSON.stringify(calls.removed),
+);
+check('the default bucket is still photos', parseArgs([]).bucket === 'photos');
 let missingEnv = '';
 try {
   await sweep({ argv: ['--log', logAt('env.log')], env: {}, createClient: fakeClient, log: quiet });
@@ -203,7 +223,7 @@ try {
   missingEnv = error.message;
 }
 check('the script needs the environment, not a file', missingEnv.includes('SUPABASE_SERVICE_ROLE_KEY'));
-for (const bad of [['--older-than-hours', '0'], ['--limit', '5000'], ['--delete'], ['--log']]) {
+for (const bad of [['--older-than-hours', '0'], ['--limit', '5000'], ['--delete'], ['--log'], ['--bucket', 'avatars']]) {
   let message = '';
   try {
     parseArgs(bad);
