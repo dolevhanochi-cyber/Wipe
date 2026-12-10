@@ -27,7 +27,7 @@ import { castVote, clearVote, loadFeed, type FeedPhoto } from '@/lib/feed';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { feedCardAcceptsVote } from '@/lib/feed-visibility';
 import { subscribePhotoRefresh } from '@/lib/photo-refresh';
-import { TABBAR, tabScrollPadding } from '@/constants/tabbar';
+import { TAB_SCROLL_INDICATOR_INSETS, TABBAR, tabScrollPadding } from '@/constants/tabbar';
 import { photoDetailVisibility } from '@/lib/photo-rules';
 import type { VoteValue } from '@/lib/votes';
 
@@ -140,6 +140,7 @@ export default function HomeScreen() {
     <View style={styles.screen}>
     <ScrollView
       style={styles.feed}
+      scrollIndicatorInsets={TAB_SCROLL_INDICATOR_INSETS}
       contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
     >

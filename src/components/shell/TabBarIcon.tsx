@@ -12,6 +12,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 
+import { TABBAR } from '@/constants/tabbar';
 import { colors } from '@/constants/theme';
 
 /**
@@ -230,5 +231,5 @@ export function TabBarIcon({
   if (name === 'stars') return <StarsIcon active={active} />;
   if (name === 'profile') return <ProfileRoll active={active} />;
   const Notification = NOTIFICATION_ICONS[TAB_NOTIFICATION_ICON];
-  return <Notification active={active} size={34} />;
+  return <Notification active={active} size={TABBAR.bell} />;
 }

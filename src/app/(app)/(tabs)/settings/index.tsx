@@ -10,7 +10,7 @@ import { useLocale } from '@/components/i18n/LocaleProvider';
 import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
 import { feedSep } from '@/constants/feed-sep';
-import { tabScrollPadding } from '@/constants/tabbar';
+import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPadding } from '@/constants/tabbar';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { privacyPageCanShow } from '@/lib/privacy-text';
 import { colors, font } from '@/constants/theme';
@@ -32,6 +32,7 @@ export default function SettingsScreen() {
   return (
     <ScrollView
       style={styles.screen}
+      scrollIndicatorInsets={TAB_SCROLL_INDICATOR_INSETS}
       contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}
       testID="settings-screen"
     >

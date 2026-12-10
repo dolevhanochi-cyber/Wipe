@@ -5,8 +5,15 @@ import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from '
 
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { TabBarIcon } from '@/components/shell/TabBarIcon';
-import { TABBAR, tabBadgeLabel, tabBarBottom, tabBarChrome, tabBarFlow } from '@/constants/tabbar';
-import { colors, font } from '@/constants/theme';
+import {
+  TABBAR,
+  tabBadgeLabel,
+  tabBarBottom,
+  tabBarChrome,
+  tabBarFlow,
+  webBackdropBlurSupported,
+} from '@/constants/tabbar';
+import { font } from '@/constants/theme';
 
 const ORDER = ['index', 'discover', 'stars', 'notifications', 'profile'] as const;
 
@@ -36,9 +43,10 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
     (route) => route !== undefined,
   );
   const family = locale === 'en' ? font.english : font.medium;
+  const activeFamily = locale === 'en' ? font.englishBold : font.bold;
   const flow = tabBarFlow(locale === 'he' ? 'he' : 'en');
   const chrome = tabBarChrome({
-    blur: Platform.OS === 'web',
+    blur: Platform.OS === 'web' && webBackdropBlurSupported(),
     reducedTransparency,
   });
   const unreadCount = 0;
@@ -58,6 +66,7 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
 
   return (
     <View pointerEvents="box-none" style={styles.overlay}>
+      <View pointerEvents="none" testID="tab-scrim" style={styles.scrim} />
       <View
         accessibilityRole="tablist"
         testID="tab-bar"
@@ -68,7 +77,7 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
             bottom: tabBarBottom(insets.bottom),
             backgroundColor: chrome.backgroundColor,
           },
-          chrome.blur ? styles.blur : null,
+          chrome.blur ? webBlur : null,
         ]}
       >
         {routes.map((route) => {
@@ -101,7 +110,9 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
                 styles.item,
                 focused && styles.itemActive,
                 pressed && !focused && styles.itemPressed,
+                pressed && focused && styles.itemActivePressed,
                 pressed && !reducedMotion && styles.itemScale,
+                Platform.OS === 'web' && !reducedMotion ? webTransition : null,
               ]}
             >
               <View style={styles.iconSlot}>
@@ -112,7 +123,13 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
                   </View>
                 ) : null}
               </View>
-              <Text style={[styles.label, { fontFamily: family }, focused && styles.labelActive]}>
+              <Text
+                style={[
+                  styles.label,
+                  { fontFamily: family },
+                  focused && [styles.labelActive, { fontFamily: activeFamily }],
+                ]}
+              >
                 {label}
               </Text>
             </Pressable>
@@ -123,6 +140,17 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
   );
 }
 
+/** Web only. Color moves in 200ms ease-out, the press scale in 90ms. Not applied with reduced motion. */
+const webTransition = {
+  transition: `background-color ${TABBAR.activeMs}ms ease-out, border-color ${TABBAR.activeMs}ms ease-out, transform ${TABBAR.pressMs}ms ease-out`,
+} as object;
+
+const webBlur = {
+  backdropFilter: `blur(${TABBAR.blur}px) saturate(${TABBAR.saturate}%)`,
+  // Older Safari only knows the prefixed name.
+  WebkitBackdropFilter: `blur(${TABBAR.blur}px) saturate(${TABBAR.saturate}%)`,
+} as object;
+
 const styles = StyleSheet.create({
   overlay: {
     position: 'absolute',
@@ -130,24 +158,27 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
   },
+  scrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: TABBAR.scrimHeight,
+    experimental_backgroundImage: `linear-gradient(180deg, rgba(11,20,36,0), ${TABBAR.scrimEnd})`,
+  },
   bar: {
     position: 'absolute',
     left: TABBAR.sideInset,
     right: TABBAR.sideInset,
     height: TABBAR.height,
     borderRadius: TABBAR.radius,
-    padding: TABBAR.padding,
+    // The 1px border is inside the 6px inset, so the tabs get the full 346x52.
+    padding: TABBAR.padding - TABBAR.borderWidth,
     alignItems: 'center',
-    borderWidth: 1,
+    borderWidth: TABBAR.borderWidth,
     borderColor: TABBAR.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.45,
-    shadowRadius: 32,
+    boxShadow: `0 ${TABBAR.shadowOffsetY}px ${TABBAR.shadowBlur}px rgba(0,0,0,0.45), inset 0 1px 0 ${TABBAR.innerHighlight}`,
     elevation: 12,
-  },
-  blur: {
-    backdropFilter: `blur(${TABBAR.blur}px) saturate(${TABBAR.saturate}%)`,
   },
   item: {
     width: TABBAR.pillWidth,
@@ -155,11 +186,15 @@ const styles = StyleSheet.create({
     borderRadius: TABBAR.pillRadius,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
   itemActive: {
     backgroundColor: TABBAR.pillFill,
-    borderWidth: 1,
     borderColor: TABBAR.pillBorder,
+  },
+  itemActivePressed: {
+    backgroundColor: TABBAR.pressedActiveFill,
   },
   itemPressed: {
     backgroundColor: TABBAR.pressedFill,
@@ -185,10 +220,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: 'rgba(14,24,42,0.9)',
+    borderColor: TABBAR.badgeRing,
   },
   badgeText: {
-    color: colors.background,
+    color: TABBAR.badgeTextColor,
     fontSize: 11,
     fontFamily: font.bold,
   },
@@ -198,6 +233,5 @@ const styles = StyleSheet.create({
   },
   labelActive: {
     color: TABBAR.labelActiveColor,
-    fontFamily: font.bold,
   },
 });

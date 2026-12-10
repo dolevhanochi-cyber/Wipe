@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
-import { tabScrollPadding } from '@/constants/tabbar';
+import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPadding } from '@/constants/tabbar';
 import { colors, font, rtlText } from '@/constants/theme';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { STAGE_CONFIG } from '@/lib/stage-config';
@@ -73,6 +73,7 @@ export default function UploadScreen() {
   return (
     <ScrollView
       style={styles.screen}
+      scrollIndicatorInsets={TAB_SCROLL_INDICATOR_INSETS}
       contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}
     >
       <Text testID="upload-screen" style={styles.title}>

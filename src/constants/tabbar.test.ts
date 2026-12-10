@@ -10,6 +10,7 @@ import {
   tabBarFlow,
   tabScrollPadding,
   TAB_ORDER,
+  TAB_SCROLL_INDICATOR_INSETS,
 } from './tabbar';
 
 describe('floating tab bar', () => {
@@ -30,8 +31,13 @@ describe('floating tab bar', () => {
   });
 
   test('bottom is 20 on a notched iPhone and 12 without a home indicator', () => {
-    expect(tabScrollPadding(34)).toBe(134);
+    // README and spec 11.33: the list padding is 100 (64 + 20 + 16). The 20 already holds the safe area.
+    expect(tabScrollPadding(34)).toBe(100);
     expect(tabScrollPadding(0)).toBe(100);
+    expect(tabScrollPadding(8)).toBe(100);
+    // A taller inset still clears the bar by 16.
+    expect(tabScrollPadding(60)).toBe(64 + 46 + 16);
+    expect(TAB_SCROLL_INDICATOR_INSETS.bottom).toBe(84);
     const tabs = join(__dirname, '../app/(app)/(tabs)');
     for (const name of [
       'upload.tsx',
@@ -70,5 +76,33 @@ describe('floating tab bar', () => {
     expect(tabBadgeLabel(0)).toBeNull();
     expect(tabBadgeLabel(3)).toBe('3');
     expect(tabBadgeLabel(12)).toBe('9+');
+  });
+
+  test('keeps the pill and press values from tokens.json', () => {
+    // 5 tabs of 69.2 fill the 346 inner width, and the border sits inside the 6px inset.
+    expect(TABBAR.pillWidth * 5).toBeCloseTo(TABBAR.width - TABBAR.padding * 2, 5);
+    expect(TABBAR.pillHeight).toBe(TABBAR.height - TABBAR.padding * 2);
+    expect(TABBAR.borderWidth).toBe(1);
+    expect(TABBAR.pressedActiveFill).toBe('rgba(255,201,40,0.32)');
+    expect(TABBAR.pressMs).toBe(90);
+    expect(TABBAR.activeMs).toBe(200);
+    expect(TABBAR.innerHighlight).toBe('rgba(255,255,255,0.14)');
+    expect(TABBAR.scrimHeight).toBe(120);
+    expect(TABBAR.scrimEnd).toBe('rgba(11,20,36,0.78)');
+    expect(TABBAR.badgeSize).toBe(18);
+    expect(TABBAR.badgeTextColor).toBe('#0B1424');
+  });
+
+  test('the bar source applies those values and the bell uses the bell size', () => {
+    const bar = readFileSync(join(__dirname, '../components/shell/WipeTabBar.tsx'), 'utf8');
+    const icon = readFileSync(join(__dirname, '../components/shell/TabBarIcon.tsx'), 'utf8');
+    expect(bar).toContain('TABBAR.padding - TABBAR.borderWidth');
+    expect(bar).toContain('inset 0 1px 0');
+    expect(bar).toContain('WebkitBackdropFilter');
+    expect(bar).toContain('webBackdropBlurSupported');
+    expect(bar).toContain('testID="tab-scrim"');
+    expect(bar).toContain('itemActivePressed');
+    expect(icon).toContain('size={TABBAR.bell}');
+    expect(bar).not.toMatch(/right:\s*5/);
   });
 });

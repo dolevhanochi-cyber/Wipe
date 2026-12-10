@@ -8,7 +8,7 @@ import { useLocale } from '@/components/i18n/LocaleProvider';
 import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
 import { feedSep } from '@/constants/feed-sep';
-import { tabScrollPadding } from '@/constants/tabbar';
+import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPadding } from '@/constants/tabbar';
 import { colors, font } from '@/constants/theme';
 
 function daysUntilTuesday(now: Date): number {
@@ -27,7 +27,9 @@ export default function StarsScreen() {
 
   return (
     <View style={styles.screen} testID="stars-screen">
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}>
+      <ScrollView
+        scrollIndicatorInsets={TAB_SCROLL_INDICATOR_INSETS}
+        contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}>
         <View style={styles.rulesRow}>
           <Text style={[styles.rules, { fontFamily: family }]}>{t('stars.rules')}</Text>
           <View style={styles.reset}>

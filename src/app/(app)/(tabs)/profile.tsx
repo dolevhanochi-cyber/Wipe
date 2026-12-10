@@ -12,7 +12,7 @@ import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
 import { Button } from '@/components/ui/Button';
 import { feedSep } from '@/constants/feed-sep';
-import { tabScrollPadding } from '@/constants/tabbar';
+import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPadding } from '@/constants/tabbar';
 import { colors, font } from '@/constants/theme';
 import { adminBadgeLabel } from '@/lib/admin';
 import { avatarSource } from '@/lib/avatar-url';
@@ -71,6 +71,7 @@ export default function ProfileScreen() {
   return (
     <ScrollView
       style={styles.screen}
+      scrollIndicatorInsets={TAB_SCROLL_INDICATOR_INSETS}
       contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}
       testID="profile-screen"
     >

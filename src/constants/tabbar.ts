@@ -10,7 +10,9 @@ export const TABBAR = {
   sideInset: 16,
   height: 64,
   radius: 32,
+  /** Inset from the outer edge to the tabs. The 1px border is part of it, so the inner box is 346x52. */
   padding: 6,
+  borderWidth: 1,
   fill: 'rgba(14,24,42,0.82)',
   blur: 22,
   saturate: 165,
@@ -29,19 +31,38 @@ export const TABBAR = {
   pillFill: 'rgba(255,201,40,0.16)',
   pillBorder: 'rgba(255,201,40,0.45)',
   pressedFill: 'rgba(247,242,232,0.14)',
+  pressedActiveFill: 'rgba(255,201,40,0.32)',
   pressedScale: 0.92,
+  pressMs: 90,
+  activeMs: 200,
+  innerHighlight: 'rgba(255,255,255,0.14)',
+  shadowOffsetY: 12,
+  shadowBlur: 32,
   badgeSize: 18,
   badgeLeft: -5,
   badgeTop: -3,
   badgeColor: '#FF6B6B',
+  badgeTextColor: '#0B1424',
+  badgeRing: 'rgba(14,24,42,0.9)',
+  scrimHeight: 120,
+  scrimEnd: 'rgba(11,20,36,0.78)',
   listPaddingBottom: 100,
+  indicatorInsetBottom: 84,
   undoToastBottom: 96,
 } as const;
 
-/** Scroll clearance for the floating bar: about 100px, plus the safe-area inset. */
+/**
+ * Scroll clearance for the floating bar: 100 (64 + 20 + 16). The 20 already
+ * contains the iPhone safe area, so the inset is not added on top. A device
+ * with an unusually tall inset grows it so the bar never covers the last card.
+ */
 export function tabScrollPadding(safeAreaBottom: number): number {
-  return TABBAR.listPaddingBottom + Math.max(0, safeAreaBottom);
+  const barTop = TABBAR.height + tabBarBottom(Math.max(0, safeAreaBottom));
+  return Math.max(TABBAR.listPaddingBottom, barTop + 16);
 }
+
+/** iOS scroll indicator inset, so the indicator stops above the bar (84 = 100 - 16). */
+export const TAB_SCROLL_INDICATOR_INSETS = { bottom: TABBAR.indicatorInsetBottom } as const;
 
 /** bottom = max(safe-area-inset-bottom - 14, 12). A 34px home indicator lands at 20. */
 export function tabBarBottom(safeAreaBottom: number): number {
@@ -57,6 +78,13 @@ export function tabBarFlow(locale: 'he' | 'en'): {
     flexDirection: locale === 'he' ? 'row-reverse' : 'row',
     direction: 'ltr',
   };
+}
+
+/** True when the browser can blur what is behind the bar. Without it the bar is opaque. */
+export function webBackdropBlurSupported(): boolean {
+  const css = (globalThis as { CSS?: { supports?: (property: string, value: string) => boolean } }).CSS;
+  if (!css || typeof css.supports !== 'function') return false;
+  return css.supports('backdrop-filter', 'blur(1px)') || css.supports('-webkit-backdrop-filter', 'blur(1px)');
 }
 
 export function tabBarChrome(options: { blur: boolean; reducedTransparency: boolean }): {
