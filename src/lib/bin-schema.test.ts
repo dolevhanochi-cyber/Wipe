@@ -35,6 +35,7 @@ const photoCalls = () => mockCalls.filter((c) => c.table === 'photos');
 const binMissing = { code: '42703', message: 'column photos.bin_entered_at does not exist' };
 const binPrivateMissing = { code: '42703', message: 'column photo_private.likes_at_bin_entry does not exist' };
 const wowMissing = { code: '42703', message: 'column photos.wow_count does not exist' };
+const reloading = { code: 'PGRST002', message: 'Could not query the database for the schema cache. Retrying.' };
 const denied = { code: '42501', message: 'permission denied for table photos' };
 const row = {
   id: 'p1', owner_id: 'o1', storage_path: 'o1/a.jpg', caption: null, stage: 'new', likes_count: 2,
@@ -194,6 +195,20 @@ describe('missing recycle-bin schema (L-21)', () => {
     }
     expect(readFileSync(join(root, 'src/components/home/HomeHeader.tsx'), 'utf8')).toContain('useBinUiEnabled()');
     expect(readFileSync(join(root, 'src/app/(app)/(tabs)/index.tsx'), 'utf8')).toContain('useBinUiEnabled()');
+  });
+
+  test('L-1: a PostgREST reload (PGRST002) never hides the bin or wow/reactions, and is not retried', async () => {
+    expect(isBinColumnError({ ...reloading, message: 'schema cache bin_entered_at' })).toBe(false);
+    mockScript = [{ data: null, error: reloading }];
+    await expect(loadBinFeed('me')).rejects.toEqual(reloading);
+    mockScript = [{ data: null, error: reloading }];
+    await expect(loadOwnBin('me')).rejects.toEqual(reloading);
+    mockScript = [{ data: null, error: reloading }];
+    await expect(loadFeed('me')).rejects.toEqual(reloading);
+    expect(photoCalls()).toHaveLength(3);
+    expect(binSchemaMissing()).toBe(false);
+    expect(socialSchemaMissing()).toBe(false);
+    expect(hideBinOnMissingSchema(reloading)).toBe(false);
   });
 
   test('with the bin flag off nothing changes: no bin columns, no bin queries, a bin error is just an error', async () => {

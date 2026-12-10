@@ -12,22 +12,19 @@ import { PRODUCT_CONFIG } from '@/lib/product-config';
 let missing = false;
 const listeners = new Set<() => void>();
 
-const MISSING_CODES = new Set(['42703', '42P01', 'PGRST204', 'PGRST200']);
+// L-1 (QA): only these explicit PostgREST / Postgres codes mean "the column, table or function is not
+// there". There is NO text matching: the message of the temporary 503 PGRST002 ("Could not query the
+// database for the schema cache. Retrying.", returned while PostgREST reloads after a migration)
+// contains "schema cache" too, and must never hide wow and reactions for the session.
+//   42703 undefined column, 42P01 undefined table, PGRST204 column not found,
+//   PGRST205 table not found, PGRST202 function not found.
+const MISSING_CODES = new Set(['42703', '42P01', 'PGRST204', 'PGRST205', 'PGRST202']);
 
 export function isMissingSchemaError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
-  const e = error as { code?: unknown; message?: unknown; details?: unknown; hint?: unknown };
-  if (typeof e.code === 'string' && MISSING_CODES.has(e.code)) return true;
-  const text = [e.message, e.details]
-    .filter((part): part is string => typeof part === 'string')
-    .join(' ')
-    .toLowerCase();
-  return (
-    /column\s+[^\n]*\s+does not exist/.test(text) ||
-    /relation\s+"?[\w.]+"?\s+does not exist/.test(text) ||
-    /table\s+"?[\w.]+"?\s+does not exist/.test(text) ||
-    text.includes('schema cache')
-  );
+  const e = error as { code?: unknown; status?: unknown };
+  if (e.status === 503) return false; // temporary: the server is busy or reloading its schema
+  return typeof e.code === 'string' && MISSING_CODES.has(e.code);
 }
 
 /**
