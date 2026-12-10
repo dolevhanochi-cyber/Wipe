@@ -8,8 +8,8 @@
   "orientation": "portrait",
   "lang": "he",
   "dir": "rtl",
-  "background_color": "#0B1424",
-  "theme_color": "#0B1424",
+  "background_color": "#3B5176",
+  "theme_color": "#3B5176",
   "icons": [
     {
       "src": "/icons/icon-192.png?v=58",
