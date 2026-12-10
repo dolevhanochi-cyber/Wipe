@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { votePillPieces, voteRowStyle, VOTE_PILLS } from '@/constants/vote-pills';
-import { GOLD_BUTTON_GRADIENT } from '@/constants/colors';
+import { GOLD_BUTTON_GRADIENT, gradientBg } from '@/constants/colors';
 import { colors, font } from '@/constants/theme';
 import type { VoteValue } from '@/lib/votes';
 
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   likeOn: {
     backgroundColor: colors.gold,
     borderColor: colors.gold,
-    experimental_backgroundImage: GOLD_BUTTON_GRADIENT,
+    ...gradientBg(GOLD_BUTTON_GRADIENT),
     boxShadow: `0 8px 22px rgba(255,201,40,.28), 0 0 0 3px ${colors.cardTop}, 0 0 0 5px ${colors.gold}`,
   },
   unlikeOn: {

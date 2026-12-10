@@ -11,6 +11,7 @@ import { useLocale } from '@/components/i18n/LocaleProvider';
 import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
 import { Button } from '@/components/ui/Button';
+import { gradientBg } from '@/constants/colors';
 import { feedSep } from '@/constants/feed-sep';
 import { cubeFrame, PHOTO_CUBE } from '@/constants/photo-cube';
 import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPaddingStyle } from '@/constants/tabbar';
@@ -556,7 +557,9 @@ const styles = StyleSheet.create({
     borderColor: colors.gold,
     padding: 14,
     gap: 4,
-    backgroundColor: 'rgba(255,201,40,.14)',
+    // theme_b banner_gold: a 14% gold wash on the card surface.
+    backgroundColor: colors.cardTop,
+    ...gradientBg('linear-gradient(rgba(255,201,40,.14), rgba(255,201,40,.14))'),
   },
   bannerTitle: {
     color: colors.text,
