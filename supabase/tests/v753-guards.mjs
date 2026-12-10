@@ -1,5 +1,11 @@
 // v7.5.3 database side: L-32, L-30, L-33, I-8, I-9, L-34. Nothing here touches a real Supabase project.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { setup } from './social-harness.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
 
 const { db, check, query, as, su, user, done } = await setup();
 const claims = (sub, role) =>
@@ -84,5 +90,26 @@ check('I-8 retention 30: only the old DONE row is deleted, the old open row stay
 const asUser = await as(await user('cleanup_probe'), `select public.account_file_purge_queue_cleanup()`);
 check('I-8 a user cannot call the cleanup', Boolean(asUser.error), asUser.error || 'ran');
 await su(`update public.product_config set account_file_purge_queue_retention_days = null`);
+
+// ---------- L-34 ----------
+const down = fs.readFileSync(path.join(here, '..', 'rollback', '20261214110000_account_file_purge.down.sql'), 'utf8');
+const tryDown = async () => {
+  try {
+    await db.exec(down);
+    return 'ok';
+  } catch (error) {
+    try { await db.exec('rollback'); } catch {}
+    return error.message;
+  }
+};
+await su(`update public.product_config set account_file_purge_enabled = true`);
+await su(`delete from private.account_file_purge_queue`);
+const refused = await tryDown();
+check('L-34 rollback refuses while the file purge flag is on', refused.includes('file_purge_flag_on'), refused);
+check('L-34 the queue table is still there after the refusal', (await su(`select to_regclass('private.account_file_purge_queue') as t`)).rows[0].t !== null);
+await su(`update public.product_config set account_file_purge_enabled = false`);
+await su(`delete from private.account_file_purge_queue`);
+const ok = await tryDown();
+check('L-34 rollback runs when the flags are off and the queue is empty', ok === 'ok', ok);
 
 done('V753 GUARDS OK');

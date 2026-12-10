@@ -6,6 +6,8 @@
 --   begin;
 --   set local wipe.rollback_force = 'on';
 --   -- then this file (its own begin only warns; its commit ends the transaction)
+-- L-34: it also refuses while account_purge_enabled or account_file_purge_enabled is on (turning the
+-- feature off first is a deliberate step; the same force overrides it).
 -- It deletes no file, bucket or account. Run it BEFORE 20261213120000_bin_job_together.down.sql and AFTER
 -- 20261214120000_cron_secret_invocations.down.sql (newest first). Not applied by the app.
 
@@ -17,6 +19,18 @@ begin
      and to_regclass('private.account_file_purge_queue') is not null
      and exists (select 1 from private.account_file_purge_queue where done_at is null) then
     raise exception 'file_purge_pending: purged accounts still have files to remove. Use set local wipe.rollback_force = on to roll back anyway.';
+  end if;
+end;
+$$;
+
+do $$
+begin
+  if coalesce(current_setting('wipe.rollback_force', true), '') <> 'on'
+     and exists (
+       select 1 from public.product_config
+       where account_purge_enabled is true or account_file_purge_enabled is true
+     ) then
+    raise exception 'file_purge_flag_on: account_purge_enabled or account_file_purge_enabled is on. Turn it off first, or use set local wipe.rollback_force = on.';
   end if;
 end;
 $$;
