@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { OverlayRoll } from '@/components/feed/OverlayRoll';
 import { VotePills } from '@/components/feed/VotePills';
+import { WowChip, WowDialog, type WowDialogState } from '@/components/feed/WowDialog';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { feedSep } from '@/constants/feed-sep';
 import { photoFrameStyle, VOTE_PILLS } from '@/constants/vote-pills';
@@ -37,6 +38,7 @@ import {
 import { feedCardAcceptsVote } from '@/lib/feed-visibility';
 import { openUndo, type UndoWindow } from '@/lib/undo-window';
 import { canCastVote, type VoteValue } from '@/lib/votes';
+import { createLongPress, effectiveLikes, giveWow, loadWowStatus, WowError } from '@/lib/wow';
 
 const upRoll = require('@/assets/brand/buttons/btn-up.webp');
 const downRoll = require('@/assets/brand/buttons/btn-down.webp');
@@ -75,8 +77,24 @@ export function PhotoCard({
     grace_until: ownerView ? photo.grace_until : null,
   });
   const remaining = deadline ? formatRemaining(deadline.at, nowMs) : null;
-  const progress = ownerView ? progressToNext(photo.stage, photo.likes_count) : null;
-  const missingLabel = ownerView ? missingToNextLabel(photo.stage, photo.likes_count) : null;
+  const wowAllowed = Boolean(
+    PRODUCT_CONFIG.wowEnabled && viewerId && viewerId !== 'preview' && !photo.demo,
+  );
+  const [wowCount, setWowCount] = useState(photo.wow_count ?? 0);
+  useEffect(() => {
+    setWowCount(photo.wow_count ?? 0);
+  }, [photo.wow_count]);
+  // Owner only: progress and "missing" use likes + capped wow points (spec 11.17). Others never see them.
+  const ownerLikes =
+    ownerView && wowAllowed
+      ? effectiveLikes(
+          photo.likes_count,
+          wowCount,
+          progressToNext(photo.stage, photo.likes_count).target ?? 0,
+        )
+      : photo.likes_count;
+  const progress = ownerView ? progressToNext(photo.stage, ownerLikes) : null;
+  const missingLabel = ownerView ? missingToNextLabel(photo.stage, ownerLikes) : null;
   const downAllowed = photo.stage !== 'gold' && photo.stage !== 'star';
   const voting = !ownerView && feedCardAcceptsVote(viewerId, photo.owner_id);
   const votingRef = useRef(voting);
@@ -91,6 +109,60 @@ export function PhotoCard({
   const widthRef = useRef(320);
   const originX = useRef<number | null>(null);
   const crossed = useRef({ light: false, commit: false });
+  const [wowDialog, setWowDialog] = useState<WowDialogState | null>(null);
+  const [wowBusy, setWowBusy] = useState(false);
+  const [wowNote, setWowNote] = useState<string | null>(null);
+  const wowOpenRef = useRef(false);
+  const openWowRef = useRef<() => void>(() => undefined);
+  openWowRef.current = () => {
+    if (!wowAllowed || wowOpenRef.current) return;
+    wowOpenRef.current = true;
+    dxRef.current = 0;
+    setDx(0);
+    buzz(false);
+    if (viewerId === photo.owner_id) {
+      setWowDialog({ mode: 'own' });
+      return;
+    }
+    setWowDialog({ mode: 'loading' });
+    void loadWowStatus()
+      .then((status) => {
+        if (!wowOpenRef.current) return;
+        if (!status.unlocked) setWowDialog({ mode: 'locked' });
+        else if (status.leftToday <= 0) setWowDialog({ mode: 'limit', limit: status.dailyLimit });
+        else setWowDialog({ mode: 'ready', left: status.leftToday });
+      })
+      .catch((error) => {
+        if (!wowOpenRef.current) return;
+        setWowDialog({ mode: 'error', message: error instanceof Error ? error.message : String(error) });
+      });
+  };
+  const longPress = useRef(createLongPress(() => openWowRef.current())).current;
+
+  function closeWow() {
+    wowOpenRef.current = false;
+    setWowDialog(null);
+  }
+
+  function sendWow() {
+    if (wowBusy) return;
+    setWowBusy(true);
+    void giveWow(photo.id)
+      .then((result) => {
+        setWowCount(result.wowCount);
+        closeWow();
+        setWowNote(t('wow.sent'));
+        setTimeout(() => setWowNote(null), 2500);
+      })
+      .catch((error) => {
+        const kind = error instanceof WowError ? error.kind : 'other';
+        if (kind === 'locked') setWowDialog({ mode: 'locked' });
+        else if (kind === 'limit') setWowDialog({ mode: 'limit', limit: PRODUCT_CONFIG.wowDailyLimit });
+        else if (kind === 'own') setWowDialog({ mode: 'own' });
+        else setWowDialog({ mode: 'error', message: error instanceof Error ? error.message : String(error) });
+      })
+      .finally(() => setWowBusy(false));
+  }
 
   useEffect(() => {
     votingRef.current = voting;
@@ -111,6 +183,7 @@ export function PhotoCard({
       },
       onMoveShouldSetPanResponder: (_, gesture) =>
         votingRef.current &&
+        !wowOpenRef.current &&
         Math.abs(gesture.dx) > 8 &&
         Math.abs(gesture.dx) > Math.abs(gesture.dy),
       onPanResponderGrant: () => {
@@ -310,6 +383,19 @@ export function PhotoCard({
           >
             <Text style={styles.reportReason}>{t('card.menu_report')}</Text>
           </Pressable>
+          {wowAllowed ? (
+            <Pressable
+              accessibilityRole="button"
+              testID={`card-wow-${photo.id}`}
+              onPress={() => {
+                setMenuOpen(false);
+                openWowRef.current();
+              }}
+              style={styles.menuHit}
+            >
+              <Text style={styles.reportReason}>{t('wow.menu')}</Text>
+            </Pressable>
+          ) : null}
           {PRODUCT_CONFIG.blockingEnabled ? (
           <Pressable
             accessibilityRole="button"
@@ -400,23 +486,43 @@ export function PhotoCard({
         </View>
       ) : null}
       {reportNote ? <Text style={styles.reportNote}>{reportNote}</Text> : null}
+      {wowNote ? (
+        <Text style={styles.reportNote} accessibilityLiveRegion="polite" testID="wow-sent">
+          {wowNote}
+        </Text>
+      ) : null}
       <View
         testID={floating ? 'photo-frame' : undefined}
         style={floating ? photoFrameStyle : styles.photoSlot}
         onTouchStart={
-          voting
+          voting || wowAllowed
             ? (event) => {
                 originX.current = event.nativeEvent.pageX;
+                if (wowAllowed) longPress.down(event.nativeEvent.pageX, event.nativeEvent.pageY);
               }
             : undefined
         }
         onPointerDown={
-          voting
+          voting || wowAllowed
             ? (event) => {
                 originX.current = event.nativeEvent.pageX;
+                if (wowAllowed) longPress.down(event.nativeEvent.pageX, event.nativeEvent.pageY);
               }
             : undefined
         }
+        onTouchMove={
+          wowAllowed
+            ? (event) => longPress.move(event.nativeEvent.pageX, event.nativeEvent.pageY)
+            : undefined
+        }
+        onPointerMove={
+          wowAllowed
+            ? (event) => longPress.move(event.nativeEvent.pageX, event.nativeEvent.pageY)
+            : undefined
+        }
+        onTouchEnd={wowAllowed ? () => longPress.up() : undefined}
+        onPointerUp={wowAllowed ? () => longPress.up() : undefined}
+        onPointerCancel={wowAllowed ? () => longPress.up() : undefined}
         {...(voting ? responder.panHandlers : {})}
       >
         <View style={floating ? styles.photoInner : styles.photoFill}>
@@ -455,6 +561,14 @@ export function PhotoCard({
           >
             {direction === 'like' ? t('common.wipe_up') : t('common.wipe_down')}
           </Text>
+        ) : null}
+        {wowAllowed && wowCount > 0 ? (
+          <View style={styles.wowChipSpot} pointerEvents="none">
+            <WowChip count={wowCount} label={t('wow.count_aria', { n: wowCount })} />
+          </View>
+        ) : null}
+        {wowDialog ? (
+          <WowDialog state={wowDialog} busy={wowBusy} onSend={sendWow} onClose={closeWow} />
         ) : null}
         {blockedLeft ? (
           <View pointerEvents="none" style={styles.lock}>
@@ -537,6 +651,11 @@ export function PhotoCard({
       {ownerView && progress ? (
         <View style={styles.progressBlock}>
           {missingLabel ? <Text style={styles.missing}>{missingLabel}</Text> : null}
+          {wowAllowed && wowCount > 0 ? (
+            <Text style={styles.ownerCounts} testID="wow-owner-note">
+              {t('wow.owner_note', { v: PRODUCT_CONFIG.wowValue })}
+            </Text>
+          ) : null}
           {progress.target !== null ? (
             <View style={styles.track}>
               <View
@@ -802,6 +921,11 @@ const styles = StyleSheet.create({
   badgePhysicalRight: {
     position: 'absolute',
     top: 10,
+    right: 10,
+  },
+  wowChipSpot: {
+    position: 'absolute',
+    bottom: 10,
     right: 10,
   },
   photoSlot: {

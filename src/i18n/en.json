@@ -240,7 +240,9 @@
     "hidden_pending": "Your photo \"{{t}}\" is hidden pending review. The timer is paused.",
     "day_wed": "Wed",
     "day_tue": "Tue",
-    "empty": "No new notifications. We'll tell you here when a photo moves up a stage."
+    "empty": "No new notifications. We'll tell you here when a photo moves up a stage.",
+    "wow_received": "<b>{{name}}</b> gave your photo \"{{t}}\" a wow",
+    "wow_unlocked": "You unlocked <b>Wow</b>! Give up to {{n}} a day with a long-press."
   },
   "push": {
     "gold_title": "Gold!",
@@ -650,5 +652,34 @@
   },
   "demo": {
     "badge": "Demo"
+  },
+  "face": {
+    "1": "Classic",
+    "2": "Happy",
+    "3": "Cool",
+    "4": "In love",
+    "5": "Laughing",
+    "6": "Calm",
+    "7": "Wow",
+    "8": "Star-struck"
+  },
+  "wow": {
+    "name": "Wow",
+    "count_aria": "{{n}} wows",
+    "pop_title": "Wow this photo?",
+    "send": "Send wow",
+    "left": "{{n}} left today",
+    "sent": "Wow sent!",
+    "locked_title": "Wow is still locked",
+    "locked_sub": "It unlocks when one of your photos reaches Silver.",
+    "limit_title": "No wows left today",
+    "limit_sub": "You gave {{n}} today. They come back at midnight.",
+    "err_own": "You can't wow your own photo",
+    "err_already": "You already gave this photo a wow",
+    "hint": "Long-press a photo = wow",
+    "menu": "Send wow",
+    "unlocked_title": "Wow unlocked!",
+    "unlocked_sub": "Long-press someone else's photo. Up to {{n}} a day.",
+    "owner_note": "Each wow counts as {{v}} likes toward the next stage. The like count others see stays real."
   }
 }

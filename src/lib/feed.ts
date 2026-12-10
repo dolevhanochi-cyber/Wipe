@@ -4,7 +4,7 @@ import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { feedPrivateIds, requirePrivateCounts, withFeedVisibility } from '@/lib/feed-visibility';
 import { removeUploadedObject } from '@/lib/photo-cleanup';
-import { mixFeed, PUBLIC_PHOTO_FIELDS, type PhotoStage } from '@/lib/photo-rules';
+import { feedPhotoFields, mixFeed, type PhotoStage } from '@/lib/photo-rules';
 import { preparePhotoJpeg, PhotoPrepareError } from '@/lib/prepare-photo';
 import { publishStrippedObject, stripStoredExif } from '@/lib/strip-stored';
 import { getSupabase } from '@/lib/supabase';
@@ -25,6 +25,8 @@ export type FeedPhoto = {
   username: string;
   avatar_url: string | null;
   my_vote: VoteValue | null;
+  /** Public wow count (decision 25). Present only when wowEnabled. */
+  wow_count?: number;
   /** Owner-only counts failed to load. Other cards in the feed stay up. */
   privateUnavailable?: boolean;
   /** Client-only sample card. Never stored or voted on the server. */
@@ -40,7 +42,7 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
 
   const { data, error } = await supabase
     .from('photos')
-    .select(PUBLIC_PHOTO_FIELDS.join(', '))
+    .select(feedPhotoFields().join(', '))
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
     .limit(40);
@@ -305,7 +307,7 @@ export async function loadOwnPhotos(userId: string): Promise<FeedPhoto[]> {
   if (!supabase) return [];
   const { data, error } = await supabase
     .from('photos')
-    .select(PUBLIC_PHOTO_FIELDS.join(', '))
+    .select(feedPhotoFields().join(', '))
     .eq('owner_id', userId)
     .is('deleted_at', null)
     .order('created_at', { ascending: false });

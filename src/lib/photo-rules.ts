@@ -1,5 +1,6 @@
 import { t } from '@/i18n';
 import { TABBAR } from '@/constants/tabbar';
+import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { STAGE_CONFIG } from '@/lib/stage-config';
 
 export type PhotoStage = 'new' | 'silver' | 'gold' | 'star';
@@ -29,6 +30,16 @@ export const PUBLIC_PHOTO_FIELDS = [
   'expires_at',
   'created_at',
 ] as const;
+
+/**
+ * Feed columns. Social counts join only when their flag is on, so the app keeps
+ * working against a database where those migrations are not applied yet.
+ */
+export function feedPhotoFields(): string[] {
+  const fields: string[] = [...PUBLIC_PHOTO_FIELDS];
+  if (PRODUCT_CONFIG.wowEnabled) fields.push('wow_count');
+  return fields;
+}
 
 /** Decision 16a: everyone sees likes. Only the owner sees downs, progress, and danger. */
 export function photoDetailVisibility(viewerId: string | null, ownerId: string) {
