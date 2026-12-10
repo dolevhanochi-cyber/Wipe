@@ -19,24 +19,6 @@ export function movableKey(key) {
   );
 }
 
-/** Constant-time comparison for the service key check. */
-export function sameSecret(given, expected) {
-  if (typeof given !== 'string' || typeof expected !== 'string' || expected.length === 0) return false;
-  const a = `${given}`;
-  const b = `${expected}`;
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
-    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  }
-  return diff === 0;
-}
-
-/** Only the service role key may call the function. The key itself is never logged or returned. */
-export function authorized(authorizationHeader, serviceKey) {
-  const match = /^Bearer\s+(.+)$/i.exec(authorizationHeader ?? '');
-  return Boolean(match) && sameSecret(match[1], serviceKey);
-}
-
 /**
  * client: { rpc(name, args), storage: { from(bucket): { move(from, to, { destinationBucket }), exists(key) } } }
  * Returns { moved, already, failed, skipped } and never throws for a single bad file.

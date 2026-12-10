@@ -100,6 +100,7 @@ if (at.some((i) => i < 0) || at.some((i, n) => n > 0 && i <= at[n - 1])) {
 // v7.5 / v7.5.1 / v7.5.2: the newest runs first (L-26 cron_secret_invocations, M-10 account_file_purge,
 // L-22 bin_job_together, M-9 quarantine, then the v7.5 four).
 const newer = [
+  '20261214120000_cron_secret_invocations.down.sql',
   '20261214110000_account_file_purge.down.sql',
   '20261213120000_bin_job_together.down.sql',
   '20261213110000_photo_quarantine.down.sql',

@@ -3,11 +3,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
-  authorized,
   movableKey,
   QUARANTINE_BUCKET,
   quarantineBatch,
-  sameSecret,
   SOURCE_BUCKET,
 } from '../../supabase/functions/quarantine-photos/quarantine-logic';
 
@@ -45,18 +43,6 @@ describe('quarantine-photos (M-9)', () => {
     expect(movableKey('abc.jpg')).toBe(false);
     expect(movableKey(`${UID}/abc.png`)).toBe(false);
     expect(movableKey(null)).toBe(false);
-  });
-
-  it('accepts only the exact service key', () => {
-    expect(sameSecret('abc', 'abc')).toBe(true);
-    expect(sameSecret('abd', 'abc')).toBe(false);
-    expect(sameSecret('ab', 'abc')).toBe(false);
-    expect(sameSecret('', '')).toBe(false);
-    expect(authorized('Bearer service-key', 'service-key')).toBe(true);
-    expect(authorized('Bearer other', 'service-key')).toBe(false);
-    expect(authorized('service-key', 'service-key')).toBe(false);
-    expect(authorized(null, 'service-key')).toBe(false);
-    expect(authorized('Bearer ', '')).toBe(false);
   });
 
   it('moves each file to the private bucket under the same key, then marks the row', async () => {
