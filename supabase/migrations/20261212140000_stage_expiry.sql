@@ -39,12 +39,19 @@ grant execute on function public.product_rules() to authenticated;
 
 alter table public.photo_private add column if not exists expired_at timestamptz;
 
+-- QA round 21 (b): after a forced rollback that kept notices of a newer kind, re-applying this
+-- migration must not fail. If a notice of a kind outside this list exists, the check is added
+-- NOT VALID (it still rejects new bad kinds; existing rows are kept, nothing is deleted).
 alter table public.owner_notices drop constraint if exists owner_notices_kind_known;
-alter table public.owner_notices add constraint owner_notices_kind_known check (kind in (
-  'photo_hidden', 'photo_restored', 'wow_received', 'wow_unlocked', 'reaction_digest',
-  'bin_entered', 'bin_6h', 'bin_returned', 'bin_returned_rescuer', 'danger_started',
-  'bin_deleted', 'photo_deleted'
-));
+do $$
+begin
+  if exists (select 1 from public.owner_notices where kind not in ('photo_hidden', 'photo_restored', 'wow_received', 'wow_unlocked', 'reaction_digest', 'bin_entered', 'bin_6h', 'bin_returned', 'bin_returned_rescuer', 'danger_started', 'bin_deleted', 'photo_deleted')) then
+    alter table public.owner_notices add constraint owner_notices_kind_known check (kind in ('photo_hidden', 'photo_restored', 'wow_received', 'wow_unlocked', 'reaction_digest', 'bin_entered', 'bin_6h', 'bin_returned', 'bin_returned_rescuer', 'danger_started', 'bin_deleted', 'photo_deleted')) not valid;
+  else
+    alter table public.owner_notices add constraint owner_notices_kind_known check (kind in ('photo_hidden', 'photo_restored', 'wow_received', 'wow_unlocked', 'reaction_digest', 'bin_entered', 'bin_6h', 'bin_returned', 'bin_returned_rescuer', 'danger_started', 'bin_deleted', 'photo_deleted'));
+  end if;
+end;
+$$;
 
 create or replace function private.run_stage_expiry(at timestamptz default now())
 returns jsonb

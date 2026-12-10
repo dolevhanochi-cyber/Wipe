@@ -70,11 +70,19 @@ alter table public.photo_private add constraint photo_private_stage_job_values c
 );
 create index if not exists photo_private_expire_due_idx on public.photo_private (expire_due_at) where expire_reason is not null;
 
+-- QA round 21 (b): after a forced rollback that kept notices of a newer kind, re-applying this
+-- migration must not fail. If a notice of a kind outside this list exists, the check is added
+-- NOT VALID (it still rejects new bad kinds; existing rows are kept, nothing is deleted).
 alter table public.owner_notices drop constraint if exists owner_notices_kind_known;
-alter table public.owner_notices add constraint owner_notices_kind_known check (kind in (
-  'photo_hidden', 'photo_restored', 'wow_received', 'wow_unlocked', 'reaction_digest',
-  'bin_entered', 'bin_6h', 'bin_returned', 'bin_returned_rescuer', 'danger_started'
-));
+do $$
+begin
+  if exists (select 1 from public.owner_notices where kind not in ('photo_hidden', 'photo_restored', 'wow_received', 'wow_unlocked', 'reaction_digest', 'bin_entered', 'bin_6h', 'bin_returned', 'bin_returned_rescuer', 'danger_started')) then
+    alter table public.owner_notices add constraint owner_notices_kind_known check (kind in ('photo_hidden', 'photo_restored', 'wow_received', 'wow_unlocked', 'reaction_digest', 'bin_entered', 'bin_6h', 'bin_returned', 'bin_returned_rescuer', 'danger_started')) not valid;
+  else
+    alter table public.owner_notices add constraint owner_notices_kind_known check (kind in ('photo_hidden', 'photo_restored', 'wow_received', 'wow_unlocked', 'reaction_digest', 'bin_entered', 'bin_6h', 'bin_returned', 'bin_returned_rescuer', 'danger_started'));
+  end if;
+end;
+$$;
 
 -- מגן I-3: the jobs run only in a service context, never under a user's or an admin's JWT.
 -- A service context has no user (no sub claim), no anon/authenticated role claim, and is not
