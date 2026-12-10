@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import {
   detectImageType,
   freshPublicPath,
+  IMAGE_CACHE_SECONDS,
   originAllowed,
   publishPathAllowed,
   resolveBucket,
@@ -376,5 +377,18 @@ describe('server metadata stripping', () => {
     expect(source).toContain('finally');
     expect(source).not.toContain('body.finalize');
     expect(source).not.toContain('avatarFinalizeAllowed');
+  });
+
+  // מגן L-27
+  test('the public upload sets a short explicit cache lifetime (shorter than the Storage default of 3600)', () => {
+    expect(IMAGE_CACHE_SECONDS).toBe(600);
+    expect(IMAGE_CACHE_SECONDS).toBeGreaterThan(0);
+    expect(IMAGE_CACHE_SECONDS).toBeLessThan(3600);
+    const source = readFileSync(
+      join(__dirname, '../../supabase/functions/strip-photo-exif/index.ts'),
+      'utf8',
+    );
+    expect(source).toContain('cacheControl: String(IMAGE_CACHE_SECONDS)');
+    expect(source).not.toContain('the platform cacheControl is left as it is');
   });
 });

@@ -312,3 +312,13 @@ export function originAllowed(origin: string | null, devOrigins = ''): boolean {
     .filter((item) => item.length > 0)
     .includes(origin);
 }
+
+/**
+ * מגן L-27: Cache-Control max-age (seconds) of the cleaned public image. The Storage default is 3600
+ * (one hour), so leaving it unset kept a deleted, hidden or quarantined photo readable from the CDN and
+ * browsers for up to an hour. 600 (ten minutes) bounds that window; together with the 5 minute mover
+ * (quarantine-photos) a soft-deleted photo is gone from the public URL within about 15 minutes. The path
+ * is unique per upload and never reused (upsert false), so a short lifetime costs only a revalidation
+ * (304) every ten minutes per viewer, never a stale replacement.
+ */
+export const IMAGE_CACHE_SECONDS = 600;

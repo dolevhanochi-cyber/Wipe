@@ -16,6 +16,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
 import {
   freshPublicPath,
+  IMAGE_CACHE_SECONDS,
   originAllowed,
   ownedStoragePath,
   resolveBucket,
@@ -111,9 +112,10 @@ Deno.serve(async (request) => {
     const extension =
       stripped.contentType === 'image/png' ? 'png' : stripped.contentType === 'image/webp' ? 'webp' : 'jpg';
     finalPath = freshPublicPath(user.id, extension, crypto.randomUUID());
-    // This path has never been served, so the platform cacheControl is left as it is.
+    // L-27: a short, explicit cache lifetime (the platform default is one hour).
     const uploaded = await admin.storage.from(bucket).upload(finalPath, stripped.bytes, {
       contentType: stripped.contentType,
+      cacheControl: String(IMAGE_CACHE_SECONDS),
       upsert: false,
     });
     if (uploaded.error) return reply(request, 'upload', 500);
