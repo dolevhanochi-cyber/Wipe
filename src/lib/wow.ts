@@ -1,5 +1,6 @@
 import { t } from '@/i18n';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
+import { isMissingSchemaError, markSocialSchemaMissing, socialSchemaMissing } from '@/lib/social-schema';
 import { getSupabase } from '@/lib/supabase';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 
@@ -76,6 +77,8 @@ function client() {
 }
 
 export async function loadWowStatus(): Promise<WowStatus> {
+  // M-8: no request once this session knows the wow schema is missing.
+  if (socialSchemaMissing()) throw new WowError('other', t('err.generic'));
   const { data, error } = await client().rpc('wow_status');
   if (error) throw new WowError(wowErrorKind(error), wowErrorMessage(wowErrorKind(error)));
   const row = (Array.isArray(data) ? data[0] : data) as
@@ -89,8 +92,10 @@ export async function loadWowStatus(): Promise<WowStatus> {
 }
 
 export async function giveWow(photoId: string): Promise<{ wowCount: number; leftToday: number }> {
+  if (socialSchemaMissing()) throw new WowError('other', t('err.generic'));
   const { data, error } = await client().rpc('give_wow', { target: photoId });
   if (error) {
+    if (isMissingSchemaError(error)) markSocialSchemaMissing();
     const kind = wowErrorKind(error);
     throw new WowError(kind, wowErrorMessage(kind));
   }

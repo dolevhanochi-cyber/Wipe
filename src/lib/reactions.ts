@@ -1,6 +1,7 @@
 import { t } from '@/i18n';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
+import { isMissingSchemaError, markSocialSchemaMissing, socialSchemaMissing } from '@/lib/social-schema';
 import { getSupabase } from '@/lib/supabase';
 
 /**
@@ -66,8 +67,13 @@ export async function setReaction(
 ): Promise<{ counts: Record<string, number>; myFace: number | null }> {
   const supabase = getSupabase();
   if (!supabase) throw new Error(configMessage(getSupabaseConfigStatus()));
+  // M-8: no write once this session knows the reactions schema is missing.
+  if (socialSchemaMissing()) throw new Error(t('err.generic'));
   const { data, error } = await supabase.rpc('set_reaction', { target: photoId, chosen: face });
-  if (error) throw new Error(reactionErrorMessage(error));
+  if (error) {
+    if (isMissingSchemaError(error)) markSocialSchemaMissing();
+    throw new Error(reactionErrorMessage(error));
+  }
   const row = (Array.isArray(data) ? data[0] : data) as
     | { reaction_counts: Record<string, number>; my_face: number | null }
     | undefined;
@@ -78,7 +84,7 @@ export async function setReaction(
 export async function loadMyReactions(photoIds: string[]): Promise<Map<string, number>> {
   const mine = new Map<string, number>();
   const supabase = getSupabase();
-  if (!supabase || photoIds.length === 0) return mine;
+  if (!supabase || photoIds.length === 0 || socialSchemaMissing()) return mine;
   const { data, error } = await supabase.from('reactions').select('photo_id, face').in('photo_id', photoIds);
   if (error) return mine;
   for (const row of (data ?? []) as { photo_id: string; face: number }[]) mine.set(row.photo_id, row.face);

@@ -32,6 +32,7 @@ import { reportErrorMessage } from '@/lib/report-errors';
 import { avatarSource } from '@/lib/avatar-url';
 import type { FeedPhoto } from '@/lib/feed';
 import { photoUrl } from '@/lib/feed';
+import { useSocialSchemaMissing } from '@/lib/social-schema';
 import {
   deletionDeadline,
   formatRemaining,
@@ -99,11 +100,12 @@ export function PhotoCard({
     grace_until: ownerView ? photo.grace_until : null,
   });
   const remaining = deadline ? formatRemaining(deadline.at, nowMs) : null;
+  const socialMissing = useSocialSchemaMissing();
   const wowAllowed = Boolean(
-    PRODUCT_CONFIG.wowEnabled && viewerId && viewerId !== 'preview' && !photo.demo,
+    PRODUCT_CONFIG.wowEnabled && !socialMissing && viewerId && viewerId !== 'preview' && !photo.demo,
   );
   const reactionsShown = Boolean(
-    PRODUCT_CONFIG.reactionsEnabled && viewerId && viewerId !== 'preview' && !photo.demo,
+    PRODUCT_CONFIG.reactionsEnabled && !socialMissing && viewerId && viewerId !== 'preview' && !photo.demo,
   );
   const canReact = reactionsShown && viewerId !== photo.owner_id;
   const [reactionCounts, setReactionCounts] = useState(photo.reaction_counts ?? {});

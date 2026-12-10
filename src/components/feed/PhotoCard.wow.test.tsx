@@ -18,6 +18,7 @@ import { act, create } from 'react-test-renderer';
 import { PhotoCard } from '@/components/feed/PhotoCard';
 import { i18n } from '@/i18n';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
+import { markSocialSchemaMissing, resetSocialSchemaForTests } from '@/lib/social-schema';
 
 const wow = jest.requireMock('@/lib/wow');
 
@@ -138,4 +139,11 @@ describe('wow on the feed card', () => {
     expect(has(tree, 'wow-dialog-limit')).toBe(true);
   });
 
+  test('M-8: once the session knows the wow schema is missing, the chip is hidden', () => {
+    resetSocialSchemaForTests();
+    expect(has(render(), 'wow-chip')).toBe(true);
+    act(() => markSocialSchemaMissing());
+    expect(has(render(), 'wow-chip')).toBe(false);
+    resetSocialSchemaForTests();
+  });
 });

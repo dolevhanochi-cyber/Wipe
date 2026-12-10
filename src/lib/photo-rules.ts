@@ -1,5 +1,6 @@
 import { t } from '@/i18n';
 import { TABBAR } from '@/constants/tabbar';
+import { socialSchemaMissing } from '@/lib/social-schema';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { STAGE_CONFIG } from '@/lib/stage-config';
 
@@ -35,10 +36,11 @@ export const PUBLIC_PHOTO_FIELDS = [
  * Feed columns. Social counts join only when their flag is on, so the app keeps
  * working against a database where those migrations are not applied yet.
  */
-export function feedPhotoFields(): string[] {
+export function feedPhotoFields(options?: { withoutSocial?: boolean }): string[] {
   const fields: string[] = [...PUBLIC_PHOTO_FIELDS];
-  if (PRODUCT_CONFIG.wowEnabled) fields.push('wow_count');
-  if (PRODUCT_CONFIG.reactionsEnabled) fields.push('reaction_counts');
+  const social = !options?.withoutSocial && !socialSchemaMissing();
+  if (social && PRODUCT_CONFIG.wowEnabled) fields.push('wow_count');
+  if (social && PRODUCT_CONFIG.reactionsEnabled) fields.push('reaction_counts');
   if (PRODUCT_CONFIG.recycleBinEnabled) fields.push('bin_entered_at', 'bin_ends_at');
   return fields;
 }

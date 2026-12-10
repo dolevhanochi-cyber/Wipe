@@ -14,6 +14,7 @@ import { act, create } from 'react-test-renderer';
 import { PhotoCard } from '@/components/feed/PhotoCard';
 import { i18n } from '@/i18n';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
+import { markSocialSchemaMissing, resetSocialSchemaForTests } from '@/lib/social-schema';
 
 const reactions = jest.requireMock('@/lib/reactions');
 
@@ -106,4 +107,12 @@ describe('reactions on the feed card', () => {
     expect(find(tree, 'reaction-strip')).toHaveLength(0);
   });
 
+  test('M-8: once the session knows the reactions schema is missing, button and counts are hidden', () => {
+    resetSocialSchemaForTests();
+    expect(find(render(), 'reaction-add').length).toBeGreaterThan(0);
+    act(() => markSocialSchemaMissing());
+    expect(find(render(), 'reaction-add')).toHaveLength(0);
+    expect(find(render(), 'reaction-counts')).toHaveLength(0);
+    resetSocialSchemaForTests();
+  });
 });

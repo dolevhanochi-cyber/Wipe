@@ -9,6 +9,7 @@ import { preparePhotoJpeg, PhotoPrepareError } from '@/lib/prepare-photo';
 import { publishStrippedObject, stripStoredExif } from '@/lib/strip-stored';
 import { getSupabase } from '@/lib/supabase';
 import { loadMyReactions } from '@/lib/reactions';
+import { selectPhotosWithSocialFallback, socialSchemaMissing } from '@/lib/social-schema';
 import { canCastVote, applyCounters, type VoteValue } from '@/lib/votes';
 
 export type FeedPhoto = {
@@ -48,13 +49,17 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
   const supabase = getSupabase();
   if (!supabase) return [];
 
-  let query = supabase
-    .from('photos')
-    .select(feedPhotoFields().join(', '))
-    .is('deleted_at', null);
-  // A photo in the bin is not in the public feed. It lives in the bin tab.
-  if (PRODUCT_CONFIG.recycleBinEnabled) query = query.is('bin_entered_at', null);
-  const { data, error } = await query.order('created_at', { ascending: false }).limit(40);
+  const selectFeed = (fields: string) => {
+    let q = supabase.from('photos').select(fields).is('deleted_at', null);
+    // A photo in the bin is not in the public feed. It lives in the bin tab.
+    if (PRODUCT_CONFIG.recycleBinEnabled) q = q.is('bin_entered_at', null);
+    return q;
+  };
+  // M-8: one retry without wow_count / reaction_counts if the database does not have them yet.
+  const { data, error } = await selectPhotosWithSocialFallback(
+    (fields) => selectFeed(fields).order('created_at', { ascending: false }).limit(40),
+    (withoutSocial) => feedPhotoFields({ withoutSocial }),
+  );
   if (error) throw error;
 
   const rows = (data ?? []) as unknown as PhotoRow[];
@@ -86,7 +91,8 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
     }
   }
 
-  const myFaces = PRODUCT_CONFIG.reactionsEnabled ? await loadMyReactions(ids) : new Map<string, number>();
+  const myFaces =
+    PRODUCT_CONFIG.reactionsEnabled && !socialSchemaMissing() ? await loadMyReactions(ids) : new Map<string, number>();
 
   const ownIds = feedPrivateIds(rows, userId);
   let ownPrivate = new Map<string, { downs_count: number; grace_until: string | null }>();
@@ -331,12 +337,11 @@ export function photoUrl(path: string): string | null {
 export async function loadOwnPhotos(userId: string): Promise<FeedPhoto[]> {
   const supabase = getSupabase();
   if (!supabase) return [];
-  const { data, error } = await supabase
-    .from('photos')
-    .select(feedPhotoFields().join(', '))
-    .eq('owner_id', userId)
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false });
+  const { data, error } = await selectPhotosWithSocialFallback(
+    (fields) =>
+      supabase.from('photos').select(fields).eq('owner_id', userId).is('deleted_at', null).order('created_at', { ascending: false }),
+    (withoutSocial) => feedPhotoFields({ withoutSocial }),
+  );
   if (error) throw error;
   const rows = (data ?? []) as unknown as PhotoRow[];
   const ids = rows.map((row) => row.id);
