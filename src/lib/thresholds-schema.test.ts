@@ -55,7 +55,6 @@ afterAll(() => Object.assign(PRODUCT_CONFIG, saved));
 
 const PH = { data: [photo], error: null };
 const ME = { data: [{ id: 'me', username: 'me', avatar_url: null }], error: null };
-const EMPTY = { data: [], error: null };
 
 describe('missing photo_private.thresholds (round 21 a)', () => {
   test('only explicit missing-schema codes that name thresholds count', () => {

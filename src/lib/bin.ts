@@ -7,6 +7,8 @@ import { parseThresholds, thresholdsOrMax } from '@/lib/thresholds';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { selectPhotosWithSocialFallback } from '@/lib/social-schema';
 import { getSupabase } from '@/lib/supabase';
+import { swipeDecision } from '@/lib/swipe';
+import { selectPrivateWithThresholdsFallback, thresholdsColumnMissing } from '@/lib/thresholds-schema';
 
 /**
  * Decision 23 (spec 3, 11.15). The bin is two public columns on photos (bin_entered_at,
@@ -16,8 +18,6 @@ import { getSupabase } from '@/lib/supabase';
 
 export type BinPhoto = FeedPhoto & { bin_entered_at: string; bin_ends_at: string };
 
-import { swipeDecision } from '@/lib/swipe';
-import { selectPrivateWithThresholdsFallback, thresholdsColumnMissing } from '@/lib/thresholds-schema';
 
 /** Right past 35% of the width rescues (a like). Left past it only skips. Never a wipe down. */
 export function binSwipeAction(dx: number, cardWidth: number): 'rescue' | 'skip' | null {
