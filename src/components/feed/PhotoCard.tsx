@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { OverlayRoll } from '@/components/feed/OverlayRoll';
 import { VotePills } from '@/components/feed/VotePills';
+import { ReactionCounts, ReactionPicker } from '@/components/feed/ReactionBar';
 import { WowChip, WowDialog, type WowDialogState } from '@/components/feed/WowDialog';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { feedSep } from '@/constants/feed-sep';
@@ -38,6 +39,7 @@ import {
 import { feedCardAcceptsVote } from '@/lib/feed-visibility';
 import { openUndo, type UndoWindow } from '@/lib/undo-window';
 import { canCastVote, type VoteValue } from '@/lib/votes';
+import { applyReaction, nextReaction, setReaction } from '@/lib/reactions';
 import { createLongPress, effectiveLikes, giveWow, loadWowStatus, WowError } from '@/lib/wow';
 
 const upRoll = require('@/assets/brand/buttons/btn-up.webp');
@@ -80,6 +82,19 @@ export function PhotoCard({
   const wowAllowed = Boolean(
     PRODUCT_CONFIG.wowEnabled && viewerId && viewerId !== 'preview' && !photo.demo,
   );
+  const reactionsShown = Boolean(
+    PRODUCT_CONFIG.reactionsEnabled && viewerId && viewerId !== 'preview' && !photo.demo,
+  );
+  const canReact = reactionsShown && viewerId !== photo.owner_id;
+  const [reactionCounts, setReactionCounts] = useState(photo.reaction_counts ?? {});
+  const [myFace, setMyFace] = useState<number | null>(photo.my_reaction ?? null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [reactBusy, setReactBusy] = useState(false);
+  const reactionTouchRef = useRef(false);
+  useEffect(() => {
+    setReactionCounts(photo.reaction_counts ?? {});
+    setMyFace(photo.my_reaction ?? null);
+  }, [photo.reaction_counts, photo.my_reaction]);
   const [wowCount, setWowCount] = useState(photo.wow_count ?? 0);
   useEffect(() => {
     setWowCount(photo.wow_count ?? 0);
@@ -139,6 +154,34 @@ export function PhotoCard({
   };
   const longPress = useRef(createLongPress(() => openWowRef.current())).current;
 
+  function chooseReaction(face: number) {
+    if (reactBusy) return;
+    const previous = myFace;
+    const next = nextReaction(previous, face);
+    const before = reactionCounts;
+    setMyFace(next);
+    setReactionCounts(applyReaction(before, previous, next));
+    setPickerOpen(false);
+    setReactBusy(true);
+    void setReaction(photo.id, next)
+      .then((result) => {
+        setReactionCounts(result.counts);
+        setMyFace(result.myFace);
+      })
+      .catch((error) => {
+        setMyFace(previous);
+        setReactionCounts(before);
+        setWowNote(error instanceof Error ? error.message : String(error));
+        setTimeout(() => setWowNote(null), 2500);
+      })
+      .finally(() => setReactBusy(false));
+  }
+
+  function releasePress() {
+    longPress.up();
+    reactionTouchRef.current = false;
+  }
+
   function closeWow() {
     wowOpenRef.current = false;
     setWowDialog(null);
@@ -184,6 +227,7 @@ export function PhotoCard({
       onMoveShouldSetPanResponder: (_, gesture) =>
         votingRef.current &&
         !wowOpenRef.current &&
+        !reactionTouchRef.current &&
         Math.abs(gesture.dx) > 8 &&
         Math.abs(gesture.dx) > Math.abs(gesture.dy),
       onPanResponderGrant: () => {
@@ -498,7 +542,9 @@ export function PhotoCard({
           voting || wowAllowed
             ? (event) => {
                 originX.current = event.nativeEvent.pageX;
-                if (wowAllowed) longPress.down(event.nativeEvent.pageX, event.nativeEvent.pageY);
+                if (wowAllowed && !reactionTouchRef.current) {
+                  longPress.down(event.nativeEvent.pageX, event.nativeEvent.pageY);
+                }
               }
             : undefined
         }
@@ -506,7 +552,9 @@ export function PhotoCard({
           voting || wowAllowed
             ? (event) => {
                 originX.current = event.nativeEvent.pageX;
-                if (wowAllowed) longPress.down(event.nativeEvent.pageX, event.nativeEvent.pageY);
+                if (wowAllowed && !reactionTouchRef.current) {
+                  longPress.down(event.nativeEvent.pageX, event.nativeEvent.pageY);
+                }
               }
             : undefined
         }
@@ -520,9 +568,9 @@ export function PhotoCard({
             ? (event) => longPress.move(event.nativeEvent.pageX, event.nativeEvent.pageY)
             : undefined
         }
-        onTouchEnd={wowAllowed ? () => longPress.up() : undefined}
-        onPointerUp={wowAllowed ? () => longPress.up() : undefined}
-        onPointerCancel={wowAllowed ? () => longPress.up() : undefined}
+        onTouchEnd={wowAllowed || canReact ? () => releasePress() : undefined}
+        onPointerUp={wowAllowed || canReact ? () => releasePress() : undefined}
+        onPointerCancel={wowAllowed || canReact ? () => releasePress() : undefined}
         {...(voting ? responder.panHandlers : {})}
       >
         <View style={floating ? styles.photoInner : styles.photoFill}>
@@ -567,6 +615,19 @@ export function PhotoCard({
             <WowChip count={wowCount} label={t('wow.count_aria', { n: wowCount })} />
           </View>
         ) : null}
+        {canReact ? (
+          <ReactionPicker
+            open={pickerOpen}
+            myFace={myFace}
+            busy={reactBusy}
+            onToggle={() => setPickerOpen((open) => !open)}
+            onChoose={chooseReaction}
+            onTouchFirst={() => {
+              reactionTouchRef.current = true;
+              longPress.up();
+            }}
+          />
+        ) : null}
         {wowDialog ? (
           <WowDialog state={wowDialog} busy={wowBusy} onSend={sendWow} onClose={closeWow} />
         ) : null}
@@ -579,6 +640,7 @@ export function PhotoCard({
         ) : null}
         </View>
       </View>
+      {reactionsShown ? <ReactionCounts counts={reactionCounts} myFace={myFace} /> : null}
       {remaining && !floating ? (
         <Text style={[styles.timer, ownerView && deadline?.danger && styles.danger]}>
           {ownerView && deadline?.danger ? t('time.danger', { t: remaining }) : remaining}

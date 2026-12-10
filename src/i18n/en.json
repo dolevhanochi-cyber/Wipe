@@ -327,7 +327,16 @@
   },
   "reaction": {
     "notif": "{{n}} people reacted to your photo \"{{t}}\"",
-    "digest_title": "Today's reactions"
+    "digest_title": "Today's reactions",
+    "add": "React",
+    "remove": "Remove reaction",
+    "aria_add": "Add a reaction",
+    "aria_choose": "Reaction: {{name}}",
+    "aria_selected": "Your reaction: {{name}}",
+    "aria_count": "{{name}}: {{n}}",
+    "err_own": "You can't react to your own photo",
+    "hint": "Tap a face to react",
+    "notif_one": "Someone reacted to your photo \"{{t}}\""
   },
   "age": {
     "title": "Before we start",

@@ -8,6 +8,7 @@ import { feedPhotoFields, mixFeed, type PhotoStage } from '@/lib/photo-rules';
 import { preparePhotoJpeg, PhotoPrepareError } from '@/lib/prepare-photo';
 import { publishStrippedObject, stripStoredExif } from '@/lib/strip-stored';
 import { getSupabase } from '@/lib/supabase';
+import { loadMyReactions } from '@/lib/reactions';
 import { canCastVote, applyCounters, type VoteValue } from '@/lib/votes';
 
 export type FeedPhoto = {
@@ -27,6 +28,10 @@ export type FeedPhoto = {
   my_vote: VoteValue | null;
   /** Public wow count (decision 25). Present only when wowEnabled. */
   wow_count?: number;
+  /** Public face counts (decision 27). Present only when reactionsEnabled. */
+  reaction_counts?: Record<string, number>;
+  /** The viewer's own face, read from their own reactions rows. */
+  my_reaction?: number | null;
   /** Owner-only counts failed to load. Other cards in the feed stay up. */
   privateUnavailable?: boolean;
   /** Client-only sample card. Never stored or voted on the server. */
@@ -77,6 +82,8 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
     }
   }
 
+  const myFaces = PRODUCT_CONFIG.reactionsEnabled ? await loadMyReactions(ids) : new Map<string, number>();
+
   const ownIds = feedPrivateIds(rows, userId);
   let ownPrivate = new Map<string, { downs_count: number; grace_until: string | null }>();
   let privateFailed = false;
@@ -108,6 +115,7 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
       username: profiles.get(row.owner_id)?.username ?? t('err.user_fallback'),
       avatar_url: profiles.get(row.owner_id)?.avatar_url ?? null,
       my_vote: mine.get(row.id) ?? null,
+      my_reaction: myFaces.get(row.id) ?? null,
     };
   });
 }

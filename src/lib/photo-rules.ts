@@ -38,6 +38,7 @@ export const PUBLIC_PHOTO_FIELDS = [
 export function feedPhotoFields(): string[] {
   const fields: string[] = [...PUBLIC_PHOTO_FIELDS];
   if (PRODUCT_CONFIG.wowEnabled) fields.push('wow_count');
+  if (PRODUCT_CONFIG.reactionsEnabled) fields.push('reaction_counts');
   return fields;
 }
 
