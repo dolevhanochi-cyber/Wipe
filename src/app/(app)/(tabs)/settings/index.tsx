@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.elevated,
   },
   iconDanger: {
-    backgroundColor: '#3A2230',
+    backgroundColor: colors.dangerTile,
   },
   copy: {
     flex: 1,

@@ -65,12 +65,12 @@ export function drawCurl(
   const b = linePoint(g, startU - 4 * fall);
   const total = 4 * fall - startU;
   const shadow = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
-  shadow.addColorStop(0, 'rgba(0,0,0,0.55)');
-  shadow.addColorStop(Math.min(1, -startU / total), 'rgba(0,0,0,0.55)');
+  shadow.addColorStop(0, 'rgba(8,14,30,0.55)');
+  shadow.addColorStop(Math.min(1, -startU / total), 'rgba(8,14,30,0.55)');
   for (const k of [1, 2, 3]) {
-    shadow.addColorStop(Math.min(1, (-startU + k * fall) / total), `rgba(0,0,0,${(0.55 * Math.exp(-k)).toFixed(3)})`);
+    shadow.addColorStop(Math.min(1, (-startU + k * fall) / total), `rgba(8,14,30,${(0.55 * Math.exp(-k)).toFixed(3)})`);
   }
-  shadow.addColorStop(1, 'rgba(0,0,0,0)');
+  shadow.addColorStop(1, 'rgba(8,14,30,0)');
   ctx.save();
   path(ctx, clipToLifted(page, g));
   ctx.fillStyle = shadow;
@@ -94,11 +94,11 @@ export function drawCurl(
       ctx.save();
       ctx.translate(g.normal.x * 4, 5);
       path(ctx, g.flap);
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillStyle = 'rgba(8,14,30,0.35)';
       ctx.fill();
       ctx.restore();
     } else {
-      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowColor = 'rgba(8,14,30,0.5)';
       ctx.shadowBlur = 21;
       ctx.shadowOffsetX = g.normal.x * 3.8;
       ctx.shadowOffsetY = 5.4;

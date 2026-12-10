@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { feedSep } from '@/constants/feed-sep';
-import { font } from '@/constants/theme';
+import { colors, font } from '@/constants/theme';
 
 export function SectionLabel({
   title,
@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   text: {
     fontFamily: font.heading,
     fontSize: feedSep.sectionHeader.titleSize,
-    color: '#F7F2E8',
+    color: colors.text,
   },
   english: {
     fontFamily: font.englishBold,
