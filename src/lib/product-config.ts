@@ -57,6 +57,9 @@ export const PRODUCT_CONFIG = {
   binOn24hMiss: false,
   // Off until 20261211140000_recycle_bin.sql is applied. The stage job that fills the bin
   // (12-hour check, return at R, delete at 48h) is not built, so the tab shows an empty bin until it is.
+  // מגן L-22: turn this on only together with the stage job. The database copy of this flag is
+  // product_config.recycle_bin_client_live (20261213120000_bin_job_together.sql); a CHECK keeps it equal
+  // to stage_job_enabled. Ship the build with this true, then set both server flags in ONE statement.
   recycleBinEnabled: false as boolean,
   // Off until 20261212120000_adjustable_thresholds.sql is applied. Then the client reads the
   // thresholds locked on each photo (photo_private.thresholds) and upload_thresholds().

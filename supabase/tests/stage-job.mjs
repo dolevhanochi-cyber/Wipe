@@ -26,7 +26,7 @@ const before = (await su(`select count(*)::int as n from public.photos`)).rows[0
 
 const off = await run();
 check('off by default (stage_job_enabled = false)', off?.skipped === 'disabled', JSON.stringify(off));
-await su(`update public.product_config set stage_job_enabled = true`);
+await su(`update public.product_config set stage_job_enabled = true, recycle_bin_client_live = true`); // L-22: only together
 
 const client = await as(owners[0], `select private.run_stage_job(now())`);
 check('clients cannot run the job', (client.error || '').includes('permission denied'), client.error || '');

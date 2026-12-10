@@ -68,3 +68,16 @@ Each has a rollback that refuses to lose state unless the force is set in the sa
   - **TODO, needs Dolev's approval, not built:** removing quarantined files for good (a retention period, then a Storage API remove). Until then they are kept, private. `scripts/cleanup-orphan-photos.mjs --bucket quarantine` lists (dry run by default) the files whose photo row is gone.
   - **Account deletion (decision 41, `purge_expired_accounts`, off and not scheduled).** Checked: the purge deletes `auth.users`, which cascades to `photos` and `photo_private`, **including soft-deleted and quarantined rows** (tested). What it does **not** do: remove any file, in either bucket, so after a purge the files of that account become orphans (in `photos` as before, in `quarantine` as `orphan_quarantine_objects()`). SQL cannot remove files, and removing them needs the approval above, so this is documented, not fixed: **before `account_purge_enabled` is turned on**, run the orphan sweep for both buckets (`--bucket photos`, `--bucket quarantine`) once deletion is approved. Also a photo of an account that is waiting for its purge stays in whichever bucket it was in; a live photo is public by design.
   - **Rollback.** Refuses while the expiry is on, a photo is quarantined, or a soft-deleted photo is still in the public bucket; with the force on it restores the v7.5 `run_stage_expiry`. It never deletes the bucket or a file.
+
+- `20261213120000_bin_job_together.sql` (מגן L-22). `product_config.recycle_bin_client_live` is the database's record that the client build with `recycleBinEnabled = true` is live, and `CHECK (recycle_bin_client_live = stage_job_enabled)` keeps it equal to the stage job flag. Neither can be on without the other; set both in ONE `update`. Tested in `tests/bin-job-together.mjs`. The client side of the same rule: `recycleBinEnabled` stays false until that build ships (`src/lib/product-config.ts`), and the bin screen hides itself for the session if the bin columns are missing (L-21, `src/lib/bin-schema.ts`).
+
+### Flag order (v7.5.1)
+
+Turn on, in this order; turn off in the reverse order. Each step is a separate `update public.product_config set …` and the database refuses the steps it enforces (quarantine before expiry, job and client bin together).
+
+1. Apply the migrations in order (they are all unapplied). Deploy and schedule `quarantine-photos` (needs Dolev's approval, see above). Then `photo_quarantine_enabled = true` (only with a private `quarantine` bucket).
+2. Ship the client build with `recycleBinEnabled = true`, then in ONE statement `stage_job_enabled = true, recycle_bin_client_live = true` (L-22).
+3. Last: `stage_expiry_enabled = true`. The database enforces step 1 for it (CHECK `product_config_expiry_needs_quarantine`). Step 2 is not enforced here and does not need to be: the job is what queues photos, so with no job the expiry has nothing to do.
+4. `account_purge_enabled` is separate and stays off until file removal is approved (see the account deletion note above).
+
+Off: `stage_expiry_enabled`, then both of `stage_job_enabled` and `recycle_bin_client_live` together, and `photo_quarantine_enabled` last (it cannot go off while the expiry is on).
