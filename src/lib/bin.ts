@@ -2,6 +2,7 @@ import { t } from '@/i18n';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import type { FeedPhoto } from '@/lib/feed';
 import { feedPhotoFields } from '@/lib/photo-rules';
+import { parseThresholds, thresholdsOrMax } from '@/lib/thresholds';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { getSupabase } from '@/lib/supabase';
 
@@ -141,6 +142,12 @@ export async function loadBinFeed(userId: string): Promise<BinPhoto[]> {
   return binDeck(photos, userId);
 }
 
+/** R for the owner's display: bin_return_goal, else the locked R, else the legacy maximum. */
+export function binReturnGoal(binReturnGoalValue: number | null, thresholds: unknown): number {
+  if (binReturnGoalValue !== null && binReturnGoalValue > 0) return binReturnGoalValue;
+  return thresholdsOrMax(parseThresholds(thresholds)).r;
+}
+
 /** The owner's own bin photos with their private numbers. RLS returns photo_private only to the owner. */
 export async function loadOwnBin(userId: string): Promise<OwnBinPhoto[]> {
   if (!PRODUCT_CONFIG.recycleBinEnabled) return [];
@@ -159,20 +166,31 @@ export async function loadOwnBin(userId: string): Promise<OwnBinPhoto[]> {
   const names = await ownersOf(rows);
   const { data: hidden, error: hiddenError } = await supabase
     .from('photo_private')
-    .select('photo_id, downs_count, likes_at_bin_entry, bin_return_goal, bin_wows')
+    .select(
+      PRODUCT_CONFIG.adjustableThresholdsEnabled
+        ? 'photo_id, downs_count, likes_at_bin_entry, bin_return_goal, bin_wows, thresholds'
+        : 'photo_id, downs_count, likes_at_bin_entry, bin_return_goal, bin_wows',
+    )
     .in('photo_id', rows.map((row) => row.id));
   if (hiddenError) throw new Error(t('err.private_counts'));
   const secret = new Map<
     string,
-    { downs_count: number; likes_at_bin_entry: number | null; bin_return_goal: number | null; bin_wows: number }
+    {
+      downs_count: number;
+      likes_at_bin_entry: number | null;
+      bin_return_goal: number | null;
+      bin_wows: number;
+      thresholds?: unknown;
+    }
   >();
   for (const row of hidden ?? []) {
-    const item = row as {
+    const item = row as unknown as {
       photo_id: string;
       downs_count: number;
       likes_at_bin_entry: number | null;
       bin_return_goal: number | null;
       bin_wows: number;
+      thresholds?: unknown;
     };
     secret.set(item.photo_id, item);
   }
@@ -193,7 +211,8 @@ export async function loadOwnBin(userId: string): Promise<OwnBinPhoto[]> {
         likes: row.likes_count,
         likesAtEntry: own?.likes_at_bin_entry ?? row.likes_count,
         binWows: own?.bin_wows ?? 0,
-        goal: own?.bin_return_goal ?? PRODUCT_CONFIG.binReturnMin,
+        // R set at bin entry, else the R locked at upload (decision 23), else the maximum.
+        goal: binReturnGoal(own?.bin_return_goal ?? null, own?.thresholds),
       }),
     };
   });

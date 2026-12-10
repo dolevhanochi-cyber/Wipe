@@ -3,6 +3,7 @@ import { TABBAR } from '@/constants/tabbar';
 import { socialSchemaMissing } from '@/lib/social-schema';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { STAGE_CONFIG } from '@/lib/stage-config';
+import { thresholdsOrMax, type Thresholds } from '@/lib/thresholds';
 
 export type PhotoStage = 'new' | 'silver' | 'gold' | 'star';
 
@@ -76,24 +77,37 @@ export function resizeToMaxEdge(
   };
 }
 
-export function likesUntilGoal(stage: PhotoStage, likes: number): number | null {
-  if (stage === 'new') return likes - STAGE_RULES.newLikeGoal;
-  if (stage === 'silver') return likes - STAGE_RULES.silverLikeGoal;
-  if (stage === 'gold') return likes - STAGE_RULES.starLikeGoal;
+/**
+ * The like goal for the next stage. Decision 23: the thresholds locked on the photo at upload.
+ * Without them (flag off, or a photo from before the migration) the maxima 100 / 300 / 1000 apply,
+ * which are the fixed numbers those photos were uploaded under.
+ */
+export function nextGoal(stage: PhotoStage, thresholds?: Thresholds | null): number | null {
+  const locked = thresholdsOrMax(thresholds);
+  if (stage === 'new') return locked.s;
+  if (stage === 'silver') return locked.gold;
+  if (stage === 'gold') return locked.star;
   return null;
 }
 
+export function likesUntilGoal(
+  stage: PhotoStage,
+  likes: number,
+  thresholds?: Thresholds | null,
+): number | null {
+  const goal = nextGoal(stage, thresholds);
+  return goal === null ? null : likes - goal;
+}
+
 /** Likes still needed. Star, and a goal already met, return null. */
-export function missingToNextLabel(stage: PhotoStage, likes: number): string | null {
-  if (stage === 'star') return null;
-  const safeLikes = Math.max(0, likes);
-  const target =
-    stage === 'new'
-      ? STAGE_RULES.newLikeGoal
-      : stage === 'silver'
-        ? STAGE_RULES.silverLikeGoal
-        : STAGE_RULES.starLikeGoal;
-  const missing = target - safeLikes;
+export function missingToNextLabel(
+  stage: PhotoStage,
+  likes: number,
+  thresholds?: Thresholds | null,
+): string | null {
+  const target = nextGoal(stage, thresholds);
+  if (target === null) return null;
+  const missing = target - Math.max(0, likes);
   if (missing <= 0) return null;
   const key =
     stage === 'new'
@@ -102,6 +116,12 @@ export function missingToNextLabel(stage: PhotoStage, likes: number): string | n
         ? 'card.owner_missing_gold'
         : 'card.owner_missing_star';
   return t(key, { n: `\u2066${missing}\u2069` });
+}
+
+/** Owner only, new photos: the 12-hour bar B (decision 23). */
+export function ownerBarLabel(stage: PhotoStage, thresholds?: Thresholds | null): string | null {
+  if (stage !== 'new') return null;
+  return t('card.owner_bar_12h', { n: `\u2066${thresholdsOrMax(thresholds).b}\u2069` });
 }
 
 export const FEED_TOP_BAR = 56;
@@ -122,22 +142,24 @@ export function feedCardHeight(
 export function progressToNext(
   stage: PhotoStage,
   likes: number,
+  thresholds?: Thresholds | null,
 ): { likes: number; target: number | null; ratio: number } {
   const safeLikes = Math.max(0, likes);
-  if (stage === 'star') return { likes: safeLikes, target: null, ratio: 1 };
-  const target =
-    stage === 'new'
-      ? STAGE_RULES.newLikeGoal
-      : stage === 'silver'
-        ? STAGE_RULES.silverLikeGoal
-        : STAGE_RULES.starLikeGoal;
+  const target = nextGoal(stage, thresholds);
+  if (target === null) return { likes: safeLikes, target: null, ratio: 1 };
   return { likes: safeLikes, target, ratio: Math.min(1, safeLikes / target) };
 }
 
-/** Later job: downs beating likes, with at least 20 downs, opens a 2h grace. Not gold or star. */
-export function wipeDownShouldStartGrace(stage: PhotoStage, likes: number, downs: number): boolean {
+/** The server runs this rule. Downs beating likes, with at least M downs (locked), opens a 2h window. */
+export function wipeDownShouldStartGrace(
+  stage: PhotoStage,
+  likes: number,
+  downs: number,
+  thresholds?: Thresholds | null,
+): boolean {
   if (stage === 'gold' || stage === 'star') return false;
-  return downs > likes && downs >= STAGE_RULES.graceMinDowns;
+  const m = thresholds ? thresholds.m : STAGE_RULES.graceMinDowns;
+  return downs > likes && downs >= m;
 }
 
 export function deletionDeadline(photo: {

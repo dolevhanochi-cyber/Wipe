@@ -42,7 +42,10 @@
     "silver_goal": "300 in 24h",
     "gold_goal": "Kept forever",
     "star_goal": "1,000 likes",
-    "short_new": "New"
+    "short_new": "New",
+    "new_goal_n": "{{s}} in 24h",
+    "silver_goal_n": "{{g}} in 24h",
+    "star_goal_n": "{{star}} likes"
   },
   "nav": {
     "home": "Home",
@@ -98,7 +101,8 @@
     "aria_block": "Block user",
     "time_left": "{{t}} left",
     "aria_rescue": "Rescue, wipe up",
-    "aria_skip": "Skip"
+    "aria_skip": "Skip",
+    "owner_bar_12h": "12-hour bar: {{n}} likes"
   },
   "stars": {
     "title": "Stars of the Week",
@@ -697,7 +701,8 @@
     "leaders_body": "Two tabs: people by silver, gold, and star badges, and this week's photos by likes. Rank, badge, and like count. No wipe downs. The ranking is calculated on the server.",
     "favorites": "Favorites",
     "favorites_body": "Star photos, the ones that reached 1,000 likes, newest first.",
-    "search_body": "Search for people by username arrives in a later step, with a profile photo, silver and gold, and a follow button. Before you type, leading people will show up."
+    "search_body": "Search for people by username arrives in a later step, with a profile photo, silver and gold, and a follow button. Before you type, leading people will show up.",
+    "upload_bar": "In the first {{hours}} hours it needs at least {{b}} likes, or it moves to the Recycle Bin."
   },
   "demo": {
     "badge": "Demo"

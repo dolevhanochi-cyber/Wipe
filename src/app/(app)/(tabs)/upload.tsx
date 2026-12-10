@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPaddingStyle } from '@/constants/
 import { colors, font, rtlText } from '@/constants/theme';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { STAGE_CONFIG } from '@/lib/stage-config';
+import { defaultUploadThresholds, loadUploadThresholds, type UploadThresholds } from '@/lib/thresholds';
 import { uploadPhoto } from '@/lib/feed';
 import { notifyPhotosChanged } from '@/lib/photo-refresh';
 
@@ -25,6 +26,20 @@ export default function UploadScreen() {
   const [uploading, setUploading] = useState(false);
   const configured = getSupabaseConfigStatus() === 'ready';
   const insets = useSafeAreaInsets();
+  // Decision 23: S and B a photo uploaded now would lock. Not a fixed 100.
+  const [goals, setGoals] = useState<UploadThresholds>(defaultUploadThresholds);
+
+  useEffect(() => {
+    let active = true;
+    loadUploadThresholds()
+      .then((next) => {
+        if (active) setGoals(next);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function pick(source: 'library' | 'camera') {
     setError(null);
@@ -81,10 +96,13 @@ export default function UploadScreen() {
       </Text>
       <Text style={styles.note}>
         {t('screen.upload_note', {
-          hours: STAGE_CONFIG.newWindowHours,
-          likes: STAGE_CONFIG.newLikeGoal,
+          hours: goals.newHours,
+          likes: goals.s,
           edge: STAGE_CONFIG.photoMaxEdge,
         })}
+      </Text>
+      <Text testID="upload-bar" style={styles.note}>
+        {t('screen.upload_bar', { hours: goals.barHours, b: goals.b })}
       </Text>
       {!configured ? (
         <Text style={styles.error}>{configMessage(getSupabaseConfigStatus())}</Text>
@@ -122,8 +140,8 @@ export default function UploadScreen() {
       {success ? (
         <Text style={styles.success}>
           {t('screen.upload_done', {
-            hours: STAGE_CONFIG.newWindowHours,
-            likes: STAGE_CONFIG.newLikeGoal,
+            hours: goals.newHours,
+            likes: goals.s,
           })}
         </Text>
       ) : null}

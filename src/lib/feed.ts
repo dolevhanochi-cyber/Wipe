@@ -2,7 +2,13 @@ import { t } from '@/i18n';
 import { emailIsVerified } from '@/lib/account-gate';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
-import { feedPrivateIds, requirePrivateCounts, withFeedVisibility } from '@/lib/feed-visibility';
+import {
+  feedPrivateIds,
+  privateColumns,
+  requirePrivateCounts,
+  withFeedVisibility,
+  type PrivateCounts,
+} from '@/lib/feed-visibility';
 import { removeUploadedObject } from '@/lib/photo-cleanup';
 import { feedPhotoFields, mixFeed, type PhotoStage } from '@/lib/photo-rules';
 import { preparePhotoJpeg, PhotoPrepareError } from '@/lib/prepare-photo';
@@ -10,6 +16,7 @@ import { publishStrippedObject, stripStoredExif } from '@/lib/strip-stored';
 import { getSupabase } from '@/lib/supabase';
 import { loadMyReactions } from '@/lib/reactions';
 import { selectPhotosWithSocialFallback, socialSchemaMissing } from '@/lib/social-schema';
+import type { Thresholds } from '@/lib/thresholds';
 import { canCastVote, applyCounters, type VoteValue } from '@/lib/votes';
 
 export type FeedPhoto = {
@@ -36,6 +43,8 @@ export type FeedPhoto = {
   /** Public bin timer (decision 23). Null outside the bin. Present only when recycleBinEnabled. */
   bin_entered_at?: string | null;
   bin_ends_at?: string | null;
+  /** Owner only (decision 23): thresholds locked at upload. Null: the maxima apply. */
+  thresholds?: Thresholds | null;
   /** Owner-only counts failed to load. Other cards in the feed stay up. */
   privateUnavailable?: boolean;
   /** Client-only sample card. Never stored or voted on the server. */
@@ -95,17 +104,17 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
     PRODUCT_CONFIG.reactionsEnabled && !socialSchemaMissing() ? await loadMyReactions(ids) : new Map<string, number>();
 
   const ownIds = feedPrivateIds(rows, userId);
-  let ownPrivate = new Map<string, { downs_count: number; grace_until: string | null }>();
+  let ownPrivate = new Map<string, PrivateCounts>();
   let privateFailed = false;
   if (ownIds.length > 0) {
     const { data: owned, error: privateError } = await supabase
       .from('photo_private')
-      .select('photo_id, downs_count, grace_until')
+      .select(privateColumns())
       .in('photo_id', ownIds);
     try {
       ownPrivate = requirePrivateCounts(
         privateError,
-        (owned ?? []) as { photo_id: string; downs_count: number; grace_until: string | null }[],
+        (owned ?? []) as unknown as { photo_id: string; downs_count: number; grace_until: string | null; thresholds?: unknown }[],
       );
     } catch {
       privateFailed = true;
@@ -345,15 +354,15 @@ export async function loadOwnPhotos(userId: string): Promise<FeedPhoto[]> {
   if (error) throw error;
   const rows = (data ?? []) as unknown as PhotoRow[];
   const ids = rows.map((row) => row.id);
-  let ownPrivate = new Map<string, { downs_count: number; grace_until: string | null }>();
+  let ownPrivate = new Map<string, PrivateCounts>();
   if (ids.length > 0) {
     const { data: owned, error: privateError } = await supabase
       .from('photo_private')
-      .select('photo_id, downs_count, grace_until')
+      .select(privateColumns())
       .in('photo_id', ids);
     ownPrivate = requirePrivateCounts(
       privateError,
-      (owned ?? []) as { photo_id: string; downs_count: number; grace_until: string | null }[],
+      (owned ?? []) as unknown as { photo_id: string; downs_count: number; grace_until: string | null; thresholds?: unknown }[],
     );
   }
   return rows.map((row) => {
@@ -363,6 +372,7 @@ export async function loadOwnPhotos(userId: string): Promise<FeedPhoto[]> {
       likes_count: row.likes_count ?? 0,
       downs_count: hidden?.downs_count ?? 0,
       grace_until: hidden?.grace_until ?? null,
+      thresholds: hidden?.thresholds ?? null,
       username: '',
       avatar_url: null,
       my_vote: null,

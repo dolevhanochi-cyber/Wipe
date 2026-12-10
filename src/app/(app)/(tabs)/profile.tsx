@@ -352,8 +352,8 @@ function LiveRow({
 }) {
   const deadline = deletionDeadline(photo);
   const remaining = deadline ? formatRemaining(deadline.at, nowMs) : null;
-  const progress = progressToNext(photo.stage, photo.likes_count);
-  const missing = missingToNextLabel(photo.stage, photo.likes_count);
+  const progress = progressToNext(photo.stage, photo.likes_count, photo.thresholds);
+  const missing = missingToNextLabel(photo.stage, photo.likes_count, photo.thresholds);
   const uri = photo.localImage ? null : photoUrl(photo.storage_path);
   return (
     <FloatingSurface>

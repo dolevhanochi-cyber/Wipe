@@ -37,6 +37,8 @@ import {
   deletionDeadline,
   formatRemaining,
   missingToNextLabel,
+  nextGoal,
+  ownerBarLabel,
   progressToNext,
   stageBadge,
   type PhotoStage,
@@ -129,14 +131,12 @@ export function PhotoCard({
   // Owner only: progress and "missing" use likes + capped wow points (spec 11.17). Others never see them.
   const ownerLikes =
     ownerView && wowAllowed
-      ? effectiveLikes(
-          photo.likes_count,
-          wowCount,
-          progressToNext(photo.stage, photo.likes_count).target ?? 0,
-        )
+      ? effectiveLikes(photo.likes_count, wowCount, nextGoal(photo.stage, photo.thresholds) ?? 0)
       : photo.likes_count;
-  const progress = ownerView ? progressToNext(photo.stage, ownerLikes) : null;
-  const missingLabel = ownerView ? missingToNextLabel(photo.stage, ownerLikes) : null;
+  // Decision 23: the goals are the thresholds locked on this photo at upload.
+  const progress = ownerView ? progressToNext(photo.stage, ownerLikes, photo.thresholds) : null;
+  const missingLabel = ownerView ? missingToNextLabel(photo.stage, ownerLikes, photo.thresholds) : null;
+  const barLabel = ownerView ? ownerBarLabel(photo.stage, photo.thresholds) : null;
   const downAllowed = photo.stage !== 'gold' && photo.stage !== 'star';
   const voting = !ownerView && feedCardAcceptsVote(viewerId, photo.owner_id);
   const votingRef = useRef(voting);
@@ -794,6 +794,11 @@ export function PhotoCard({
       {ownerView && progress ? (
         <View style={styles.progressBlock}>
           {missingLabel ? <Text style={styles.missing}>{missingLabel}</Text> : null}
+          {barLabel ? (
+            <Text testID="owner-bar-12h" style={styles.missing}>
+              {barLabel}
+            </Text>
+          ) : null}
           {wowAllowed && wowCount > 0 ? (
             <Text style={styles.ownerCounts} testID="wow-owner-note">
               {t('wow.owner_note', { v: PRODUCT_CONFIG.wowValue })}

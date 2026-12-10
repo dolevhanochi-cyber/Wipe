@@ -58,6 +58,9 @@ export const PRODUCT_CONFIG = {
   // Off until 20261211140000_recycle_bin.sql is applied. The stage job that fills the bin
   // (12-hour check, return at R, delete at 48h) is not built, so the tab shows an empty bin until it is.
   recycleBinEnabled: false as boolean,
+  // Off until 20261212120000_adjustable_thresholds.sql is applied. Then the client reads the
+  // thresholds locked on each photo (photo_private.thresholds) and upload_thresholds().
+  adjustableThresholdsEnabled: false as boolean,
   minAge: 16,
   storeBirthDate: false,
   passwordMinLength: 10,
@@ -99,9 +102,9 @@ export const PRODUCT_CONFIG = {
   pushNotificationsEnabled: false,
 } as const;
 
-/** 20% of the silver goal, floored, then clamped. Locked onto a photo at upload. */
+/** M = 20% of S, 0.5 rounds up, then clamp 5..20 (decisions 23, 37, 50). Locked onto a photo at upload. */
 export function dangerMinDowns(silverLikeGoal: number): number {
-  const raw = Math.floor(silverLikeGoal * PRODUCT_CONFIG.dangerMinFactor);
+  const raw = Math.floor(silverLikeGoal * PRODUCT_CONFIG.dangerMinFactor + 0.5);
   return Math.min(PRODUCT_CONFIG.dangerMinCap, Math.max(PRODUCT_CONFIG.dangerMinFloor, raw));
 }
 

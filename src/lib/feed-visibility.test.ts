@@ -22,16 +22,19 @@ describe('feed visibility with the owner’s own photos included', () => {
       likes_count: 4,
       downs_count: 3,
       grace_until: '2026-12-05T00:00:00Z',
+      thresholds: null,
     });
     expect(withFeedVisibility('me', rows[1], hidden)).toEqual({
       likes_count: 9,
       downs_count: null,
       grace_until: null,
+      thresholds: null,
     });
     expect(withFeedVisibility('me', rows[0], undefined)).toEqual({
       likes_count: 4,
       downs_count: 0,
       grace_until: null,
+      thresholds: null,
     });
   });
 
@@ -48,6 +51,6 @@ describe('feed visibility with the owner’s own photos included', () => {
     const counts = requirePrivateCounts(null, [
       { photo_id: 'mine', downs_count: 2, grace_until: null },
     ]);
-    expect(counts.get('mine')).toEqual({ downs_count: 2, grace_until: null });
+    expect(counts.get('mine')).toEqual({ downs_count: 2, grace_until: null, thresholds: null });
   });
 });

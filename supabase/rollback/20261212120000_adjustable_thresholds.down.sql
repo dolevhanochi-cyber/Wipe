@@ -1,0 +1,129 @@
+-- Rolls back 20261212120000_adjustable_thresholds.sql.
+-- Unschedules the A refresh, restores photo_private_create and photo_should_open_grace, then drops
+-- the locked thresholds (their values are lost), A, the voter-day log and the config columns.
+-- Aborts while a live photo still has locked thresholds, because dropping them would switch that
+-- photo to the fixed 100/300/1000 mid-life. To roll back anyway, run in the same session first:
+--   set wipe.rollback_force = 'on';
+-- Not applied by the app.
+
+begin;
+
+do $$
+begin
+  if coalesce(current_setting('wipe.rollback_force', true), '') <> 'on'
+     and exists (
+       select 1 from public.photos as photo
+       join public.photo_private as hidden on hidden.photo_id = photo.id
+       where photo.deleted_at is null and hidden.thresholds is not null
+     ) then
+    raise exception 'locked_thresholds_remain: live photos have locked thresholds. Set wipe.rollback_force = on to roll back anyway.';
+  end if;
+end;
+$$;
+
+do $cron$
+begin
+  -- Nested so cron.job is only planned where pg_cron exists.
+  if to_regnamespace('cron') is not null then
+    if exists (select 1 from cron.job where jobname = 'wipe-active-voters') then
+      perform cron.unschedule('wipe-active-voters');
+    end if;
+  end if;
+end;
+$cron$;
+
+create or replace function public.photo_private_create()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.photo_private (photo_id)
+  values (new.id)
+  on conflict (photo_id) do nothing;
+  return new;
+end;
+$$;
+revoke all on function public.photo_private_create() from public, anon, authenticated;
+
+create or replace function public.photo_should_open_grace(photo uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.photos as item
+    join public.photo_private as hidden on hidden.photo_id = item.id
+    where item.id = photo
+      and item.stage in ('new', 'silver')
+      and hidden.downs_count > item.likes_count
+      and hidden.downs_count >= coalesce(
+        item.danger_min_downs,
+        (select grace_min_downs from public.stage_rules())
+      )
+  );
+$$;
+revoke all on function public.photo_should_open_grace(uuid) from public, anon, authenticated;
+
+drop function if exists public.upload_thresholds();
+drop function if exists private.photo_thresholds(uuid);
+drop function if exists private.legacy_thresholds(integer);
+drop function if exists private.thresholds_for(numeric);
+drop function if exists private.current_active_voters();
+drop function if exists private.refresh_active_voters(boolean, timestamptz);
+drop function if exists private.measure_active_voters(timestamptz);
+drop function if exists private.round_clamp(numeric, integer, integer);
+drop trigger if exists votes_mark_voter_day on public.votes;
+drop function if exists private.votes_mark_voter_day();
+
+alter table public.photo_private drop constraint if exists photo_private_thresholds_shape;
+alter table public.photo_private drop column if exists thresholds;
+
+drop table if exists private.threshold_log;
+drop table if exists private.active_voters;
+drop table if exists private.voter_days;
+
+alter table public.product_config drop constraint if exists product_config_thresholds_sane;
+alter table public.product_config
+  drop column if exists launch_mode,
+  drop column if exists active_voters_window_days,
+  drop column if exists active_voters_recompute_hour,
+  drop column if exists active_voters_timezone,
+  drop column if exists silver_factor,
+  drop column if exists silver_min,
+  drop column if exists silver_max,
+  drop column if exists bar_hours,
+  drop column if exists bar_factor,
+  drop column if exists bar_min,
+  drop column if exists bar_max,
+  drop column if exists gold_multiplier,
+  drop column if exists gold_min,
+  drop column if exists gold_max,
+  drop column if exists star_multiplier,
+  drop column if exists star_min,
+  drop column if exists star_max,
+  drop column if exists danger_window_hours,
+  drop column if exists threshold_rounding,
+  drop column if exists silver_factor_tune,
+  drop column if exists tune_low_rate,
+  drop column if exists tune_high_rate,
+  drop column if exists silver_factor_low,
+  drop column if exists silver_factor_high;
+
+create or replace function public.product_rules()
+returns public.product_config
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select * from public.product_config where id;
+$$;
+revoke all on function public.product_rules() from public, anon;
+grant execute on function public.product_rules() to authenticated;
+
+commit;

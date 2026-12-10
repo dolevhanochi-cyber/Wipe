@@ -117,7 +117,12 @@ await su(`delete from public.owner_notices`);
 const migrations = fs.readdirSync(path.join(root, 'rollback')).filter((n) => n.endsWith('.sql')).sort().reverse();
 for (const file of migrations) {
   if (file < '20261212') break;
+  // v7.5 and later rollbacks guard their own data (tested in their suites); force them here so
+  // this suite reaches the v7.3 rollbacks it checks.
+  const later = file > '20261212110000';
+  if (later) await db.exec(`set wipe.rollback_force = 'on'`);
   const err = await run(file);
+  if (later) await db.exec(`reset wipe.rollback_force`);
   check(`(rollback ${file})`, err === null, err || '');
 }
 await su(`update public.photos set bin_entered_at = null, bin_ends_at = null`);

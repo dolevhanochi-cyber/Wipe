@@ -57,8 +57,8 @@ export function HomeHeader({
   const mine =
     photos.find((photo) => viewerId && photo.owner_id === viewerId && !photo.demo) ?? null;
   const next = mine ? nextStage(mine.stage) : null;
-  const missing = mine ? missingToNextLabel(mine.stage, mine.likes_count) : null;
-  const progress = mine ? progressToNext(mine.stage, mine.likes_count) : null;
+  const missing = mine ? missingToNextLabel(mine.stage, mine.likes_count, mine.thresholds) : null;
+  const progress = mine ? progressToNext(mine.stage, mine.likes_count, mine.thresholds) : null;
   const deadline = mine
     ? deletionDeadline({
         stage: mine.stage,

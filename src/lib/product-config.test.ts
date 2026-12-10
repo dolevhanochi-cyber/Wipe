@@ -12,7 +12,7 @@ describe('product config', () => {
   test('locks the danger minimum from the silver goal', () => {
     expect(dangerMinDowns(STAGE_CONFIG.silverLikeGoal)).toBe(20);
     expect(dangerMinDowns(40)).toBe(8);
-    expect(dangerMinDowns(99)).toBe(19);
+    expect(dangerMinDowns(99)).toBe(20); // round(19.8), as the server's M (decision 37)
     expect(dangerMinDowns(10)).toBe(PRODUCT_CONFIG.dangerMinFloor);
     expect(dangerMinDowns(1000)).toBe(PRODUCT_CONFIG.dangerMinCap);
     expect(PRODUCT_CONFIG.dangerMinLocksAtUpload).toBe(true);
