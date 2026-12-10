@@ -91,14 +91,19 @@ export function PhotoCard({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [reactBusy, setReactBusy] = useState(false);
   const reactionTouchRef = useRef(false);
-  useEffect(() => {
+  // A fresh feed row replaces what this card shows (adjusting state while rendering, not in an effect).
+  const [seenReactions, setSeenReactions] = useState([photo.reaction_counts, photo.my_reaction]);
+  if (seenReactions[0] !== photo.reaction_counts || seenReactions[1] !== photo.my_reaction) {
+    setSeenReactions([photo.reaction_counts, photo.my_reaction]);
     setReactionCounts(photo.reaction_counts ?? {});
     setMyFace(photo.my_reaction ?? null);
-  }, [photo.reaction_counts, photo.my_reaction]);
+  }
   const [wowCount, setWowCount] = useState(photo.wow_count ?? 0);
-  useEffect(() => {
+  const [seenWow, setSeenWow] = useState(photo.wow_count);
+  if (seenWow !== photo.wow_count) {
+    setSeenWow(photo.wow_count);
     setWowCount(photo.wow_count ?? 0);
-  }, [photo.wow_count]);
+  }
   // Owner only: progress and "missing" use likes + capped wow points (spec 11.17). Others never see them.
   const ownerLikes =
     ownerView && wowAllowed

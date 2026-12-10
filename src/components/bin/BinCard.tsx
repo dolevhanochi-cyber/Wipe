@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -34,11 +34,15 @@ export function BinCard({ photo, nowMs, busy, onRescue, onSkip }: Props) {
   const widthRef = useRef(320);
   const originX = useRef<number | null>(null);
   const handlers = useRef({ onRescue, onSkip, busy });
-  handlers.current = { onRescue, onSkip, busy };
+  useEffect(() => {
+    handlers.current = { onRescue, onSkip, busy };
+  }, [onRescue, onSkip, busy]);
   const uri = photoUrl(photo.storage_path);
   const remaining = formatRemaining(photo.bin_ends_at, nowMs);
 
-  const responder = useRef(
+  // The handlers only touch the refs when a gesture fires, never while rendering.
+  // eslint-disable-next-line react-hooks/refs
+  const [responder] = useState(() =>
     PanResponder.create({
       onStartShouldSetPanResponderCapture: (event) => {
         originX.current = event.nativeEvent.pageX;
@@ -62,7 +66,7 @@ export function BinCard({ photo, nowMs, busy, onRescue, onSkip }: Props) {
       },
       onPanResponderTerminate: () => setDx(0),
     }),
-  ).current;
+  );
 
   const intensity = swipeIntensity(dx, width);
   const rescuing = intensity > 0 && dx > 0;

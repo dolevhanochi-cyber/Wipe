@@ -89,20 +89,22 @@ export default function HomeScreen() {
     }, [userId]),
   );
 
-  const refreshBin = useCallback(async () => {
-    if (!userId || userId === 'preview' || !PRODUCT_CONFIG.recycleBinEnabled) return;
-    try {
-      const [deck, own] = await Promise.all([loadBinFeed(userId), loadOwnBin(userId)]);
-      setBinPhotos(deck);
-      setOwnBin(own);
-    } catch {
-      setError(t('home.feed_error'));
-    }
-  }, [userId, t]);
-
   useEffect(() => {
-    void refreshBin();
-  }, [refreshBin, homeTab]);
+    if (!userId || userId === 'preview' || !PRODUCT_CONFIG.recycleBinEnabled) return undefined;
+    let active = true;
+    Promise.all([loadBinFeed(userId), loadOwnBin(userId)])
+      .then(([deck, own]) => {
+        if (!active) return;
+        setBinPhotos(deck);
+        setOwnBin(own);
+      })
+      .catch(() => {
+        if (active) setError(t('home.feed_error'));
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId, homeTab, t]);
 
   useEffect(() => {
     if (!binToast) return undefined;
