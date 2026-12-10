@@ -127,27 +127,29 @@ describe('M-10 purge account files', () => {
     expect(storage.listCalls.map((c) => c.offset)).toEqual([0, 100]);
   });
 
-  test('all three buckets are purged; other buckets and other users are not touched', async () => {
+  test('all four buckets are purged; other buckets and other users are not touched', async () => {
     const objects = {
       photos: fileSet(`${UID}/a.jpg`, `${OTHER}/a.jpg`),
       avatars: fileSet(`${UID}/avatar.jpg`, `${OTHER}/avatar.jpg`),
       quarantine: fileSet(`${UID}/q.jpg`, `${OTHER}/q.jpg`),
-      'upload-staging': fileSet(`${UID}/staged.jpg`),
+      'upload-staging': fileSet(`${UID}/staged.jpg`, `${UID}/sub/staged2.png`, `${OTHER}/staged.jpg`),
+      other: fileSet(`${UID}/x.jpg`),
     };
     const { client, calls, storage } = mockClient({ objects });
     const result = await purgeAccountFiles(client);
-    expect(PURGE_BUCKETS).toEqual(['photos', 'avatars', 'quarantine']);
+    expect(PURGE_BUCKETS).toEqual(['photos', 'avatars', 'quarantine', 'upload-staging']);
     expect(result).toMatchObject({ accounts: 1, done: 1, failed: 0 });
-    expect(result.counts.removed).toBe(3);
+    expect(result.counts.removed).toBe(5);
     expect([...objects.photos]).toEqual([`${OTHER}/a.jpg`]);
     expect([...objects.avatars]).toEqual([`${OTHER}/avatar.jpg`]);
     expect([...objects.quarantine]).toEqual([`${OTHER}/q.jpg`]);
-    expect([...objects['upload-staging']]).toEqual([`${UID}/staged.jpg`]);
-    expect([...new Set(storage.listCalls.map((c) => c.bucket))].sort()).toEqual(['avatars', 'photos', 'quarantine']);
+    expect([...objects['upload-staging']]).toEqual([`${OTHER}/staged.jpg`]);
+    expect([...objects.other]).toEqual([`${UID}/x.jpg`]);
+    expect([...new Set(storage.listCalls.map((c) => c.bucket))].sort()).toEqual(['avatars', 'photos', 'quarantine', 'upload-staging']);
     expect(storage.removeCalls.every((c) => c.keys.every((key) => key.startsWith(`${UID}/`)))).toBe(true);
     expect(calls.done).toHaveLength(1);
     expect(calls.done[0].target).toBe(UID);
-    expect(Object.keys(calls.done[0].removed_counts).sort()).toEqual(['avatars', 'photos', 'quarantine']);
+    expect(Object.keys(calls.done[0].removed_counts).sort()).toEqual(['avatars', 'photos', 'quarantine', 'upload-staging']);
   });
 
   test('flag off: no claim, no list, no remove', async () => {
@@ -185,6 +187,34 @@ describe('M-10 purge account files', () => {
     expect(objects.photos.has('abcd/sub/4.jpg')).toBe(true);
     // a prefix without the slash is refused outright
     await expect(listUnderPrefix(storage, 'photos', 'abc')).rejects.toThrow('prefix');
+  });
+
+  test('prefix boundary in upload-staging: uid "abc" never matches "abcd/" (even if the listing is wrong)', async () => {
+    for (const naive of [false, true]) {
+      const objects = {
+        'upload-staging': fileSet('abc/1.jpg', 'abc/sub/2.jpg', 'abcd/3.jpg', 'abcd/sub/4.jpg', 'ab/5.jpg', 'abc.jpg'),
+      };
+      const storage = mockStorage(objects, { naive });
+      await purgePrefix(storage, 'upload-staging', 'abc/');
+      for (const call of storage.removeCalls) {
+        expect(call.keys.every((key) => key.startsWith('abc/'))).toBe(true);
+        expect(call.keys.some((key) => key.startsWith('abcd/'))).toBe(false);
+      }
+      expect(objects['upload-staging'].has('abcd/3.jpg')).toBe(true);
+      expect(objects['upload-staging'].has('abcd/sub/4.jpg')).toBe(true);
+      if (!naive) {
+        expect([...objects['upload-staging']].sort()).toEqual(['ab/5.jpg', 'abc.jpg', 'abcd/3.jpg', 'abcd/sub/4.jpg']);
+      }
+    }
+  });
+
+  test('flag off: upload-staging is not listed or removed either', async () => {
+    const objects = { photos: fileSet(), avatars: fileSet(), quarantine: fileSet(), 'upload-staging': fileSet(`${UID}/s.jpg`) };
+    const { client, storage } = mockClient({ enabled: false, objects });
+    expect(await purgeAccountFiles(client)).toEqual({ skipped: 'disabled' });
+    expect(storage.listCalls).toHaveLength(0);
+    expect(storage.removeCalls).toHaveLength(0);
+    expect(objects['upload-staging'].size).toBe(1);
   });
 
   test('idempotent: a second run lists nothing, removes nothing, and still finishes', async () => {
@@ -265,11 +295,10 @@ describe('M-10 purge account files', () => {
     expect(text).not.toContain(UID);
   });
 
-  test('source: only the three buckets, no service key header, retention is config only', () => {
+  test('source: only the four buckets, no service key header, retention is config only', () => {
     const root = join(__dirname, '../..');
     const logic = readFileSync(join(root, 'supabase/functions/purge-account-files/purge-logic.ts'), 'utf8');
-    expect(logic).toContain("export const PURGE_BUCKETS = ['photos', 'avatars', 'quarantine'];");
-    expect(logic).not.toMatch(/upload-staging/);
+    expect(logic).toContain("export const PURGE_BUCKETS = ['photos', 'avatars', 'quarantine', 'upload-staging'];");
     const index = readFileSync(join(root, 'supabase/functions/purge-account-files/index.ts'), 'utf8');
     expect(index).toContain('cronAuthStatus');
     expect(index).not.toMatch(/Authorization/);

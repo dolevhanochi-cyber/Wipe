@@ -1,6 +1,6 @@
 // @ts-nocheck
 // מגן M-10. Edge Function: after purge_expired_accounts() deleted an account, removes every Storage object
-// under <uid>/ in the buckets photos, avatars and quarantine (list, paginate, remove; idempotent; logs counts).
+// under <uid>/ in the buckets photos, avatars, quarantine and upload-staging (list, paginate, remove; idempotent; logs counts).
 //
 // NOT DEPLOYED by this change. It does nothing unless the database says product_config.account_purge_enabled
 // AND account_file_purge_enabled are both true (both are false, and no account is purged, until Dolev

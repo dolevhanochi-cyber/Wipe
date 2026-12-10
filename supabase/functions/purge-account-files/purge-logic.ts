@@ -6,7 +6,7 @@
 // Rules, each one tested:
 //  - it does nothing unless the database says both flags are on (account_purge_enabled and
 //    account_file_purge_enabled): account_file_purge_enabled() must return exactly true;
-//  - it only ever touches the prefix `<uid>/` of an id the database queued, and only in the three buckets;
+//  - it only ever touches the prefix `<uid>/` of an id the database queued, and only in the four buckets photos, avatars, quarantine and upload-staging;
 //  - it never trusts the Storage listing: every listed name must be a plain name (no slash, no ..), and
 //    every key is built as `<uid>/...` and checked with startsWith(`<uid>/`) (the slash is part of the
 //    prefix, so uid "abc" can never match "abcd/") before it is passed to remove();
@@ -14,7 +14,8 @@
 //    an error; a failed batch leaves the account queued for the next run;
 //  - it logs counts only (never a file name, never a whole user id).
 
-export const PURGE_BUCKETS = ['photos', 'avatars', 'quarantine'];
+// v7.5.2 follow-up (Wipe, question 3): upload-staging too; the same flags and the same <uid>/ prefix.
+export const PURGE_BUCKETS = ['photos', 'avatars', 'quarantine', 'upload-staging'];
 export const PAGE_SIZE = 100;
 export const REMOVE_BATCH = 100;
 export const MAX_OBJECTS_PER_BUCKET = 5000;
