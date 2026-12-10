@@ -16,6 +16,10 @@ import {
   WEB_TABBAR_BOTTOM,
   TAB_ORDER,
   TAB_SCROLL_INDICATOR_INSETS,
+  TAB_LABEL_MAX_EM,
+  TAB_LABEL_MIN_SIZE,
+  tabItemWidth,
+  tabLabelSize,
 } from './tabbar';
 
 describe('floating tab bar', () => {
@@ -151,5 +155,52 @@ describe('floating tab bar', () => {
   test('the bell badge still waits for real notifications', () => {
     const bar = readFileSync(join(__dirname, '../components/shell/WipeTabBar.tsx'), 'utf8');
     expect(bar).toContain('const unreadCount = 0;');
+  });
+});
+
+describe('tab labels fit on narrow screens (QA v7.3 note, 320px)', () => {
+  const he = JSON.parse(readFileSync(join(__dirname, '../i18n/he.json'), 'utf8')).nav;
+  const en = JSON.parse(readFileSync(join(__dirname, '../i18n/en.json'), 'utf8')).nav;
+  const keys = ['home', 'discover', 'stars', 'notifications', 'profile'];
+
+  test('the measured widest labels are still the ones in the strings files', () => {
+    // If these change, re-measure TAB_LABEL_MAX_EM from the bundled fonts.
+    const longest = (nav) => keys.map((k) => nav[k]).sort((a, b) => b.length - a.length)[0];
+    expect(longest(he)).toBe('כוכבי השבוע');
+    expect(longest(en)).toBe('Discover');
+    expect(TAB_LABEL_MAX_EM.he).toBeGreaterThanOrEqual(5.516);
+    expect(TAB_LABEL_MAX_EM.en).toBeGreaterThanOrEqual(4.298);
+  });
+
+  test('tab width is 69.2 at 390 and shares the inner width below it', () => {
+    expect(tabItemWidth(390)).toBeCloseTo(69.2);
+    expect(tabItemWidth(430)).toBeCloseTo(69.2);
+    expect(tabItemWidth(375)).toBeCloseTo(66.2);
+    expect(tabItemWidth(320)).toBeCloseTo(55.2);
+  });
+
+  test('11px from 375 up, scaled down at 320 in Hebrew, never below the floor', () => {
+    expect(tabLabelSize(390, 'he')).toBe(11);
+    expect(tabLabelSize(375, 'he')).toBe(11);
+    expect(tabLabelSize(430, 'he')).toBe(11);
+    expect(tabLabelSize(320, 'he')).toBe(9);
+    expect(tabLabelSize(320, 'en')).toBe(11);
+    expect(tabLabelSize(200, 'he')).toBe(TAB_LABEL_MIN_SIZE);
+  });
+
+  test.each([320, 340, 360, 375, 390, 414, 430])('every label fits on one line at %ipx', (w) => {
+    for (const locale of ['he', 'en']) {
+      const size = tabLabelSize(w, locale);
+      // Content box = tab width minus its 1px border each side.
+      expect(size * TAB_LABEL_MAX_EM[locale]).toBeLessThanOrEqual(tabItemWidth(w) - 2);
+    }
+  });
+
+  test('the tab bar uses the computed size and keeps one line', () => {
+    const src = readFileSync(join(__dirname, '../components/shell/WipeTabBar.tsx'), 'utf8');
+    expect(src).toContain('useWindowDimensions');
+    expect(src).toContain('tabLabelSize(screenWidth');
+    expect(src).toContain('fontSize: labelSize');
+    expect(src).toContain('numberOfLines={1}');
   });
 });

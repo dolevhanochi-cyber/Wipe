@@ -140,3 +140,28 @@ export function tabBadgeLabel(count: number): string | null {
   if (count > 9) return '9+';
   return String(count);
 }
+
+/**
+ * Widest tab label per locale, in em, measured from the bundled fonts at the active weight
+ * (Heebo 700 "כוכבי השבוע" 5.516em, Plus Jakarta Sans 700 "Discover" 4.298em). Rounded up.
+ */
+export const TAB_LABEL_MAX_EM = { he: 5.52, en: 4.3 } as const;
+/** Smallest label size we scale down to on narrow screens (QA v7.3 note: 320px). */
+export const TAB_LABEL_MIN_SIZE = 9;
+
+/** Width of one tab at a given screen width: the bar minus its 6px inset, split by five, capped at 69.2. */
+export function tabItemWidth(screenWidth: number): number {
+  const bar = Math.min(TABBAR.width, screenWidth - TABBAR.sideInset * 2);
+  const inner = bar - TABBAR.padding * 2;
+  return Math.min(TABBAR.pillWidth, inner / 5);
+}
+
+/**
+ * Label size that keeps the widest label on one line. 11 from 375 up; steps down by 0.5
+ * on narrower screens (9 at 320 in Hebrew). Leaves room for the tab's 1px border and 1px slack each side.
+ */
+export function tabLabelSize(screenWidth: number, locale: 'he' | 'en'): number {
+  const room = tabItemWidth(screenWidth) - 2 - 2;
+  const fit = Math.floor((room / TAB_LABEL_MAX_EM[locale]) * 2) / 2;
+  return Math.max(TAB_LABEL_MIN_SIZE, Math.min(TABBAR.labelSize, fit));
+}

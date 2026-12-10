@@ -1,7 +1,15 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { TabBarIcon } from '@/components/shell/TabBarIcon';
@@ -12,6 +20,7 @@ import {
   tabBarBottomStyle,
   tabBarChrome,
   tabBarFlow,
+  tabLabelSize,
   webBackdropBlurSupported,
 } from '@/constants/tabbar';
 import { font } from '@/constants/theme';
@@ -37,6 +46,9 @@ function reducedTransparencyNow(): boolean {
 export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const { t } = useTranslation();
   const { locale } = useLocale();
+  const { width: screenWidth } = useWindowDimensions();
+  // QA v7.3 note: at 320 "כוכבי השבוע" did not fit at 11px. Scale down a little, stay on one line.
+  const labelSize = tabLabelSize(screenWidth, locale === 'en' ? 'en' : 'he');
   const reducedTransparency = reducedTransparencyNow();
   const [reducedMotion, setReducedMotion] = useState(false);
   const activeKey = state.routes[state.index]?.key;
@@ -130,10 +142,11 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
                 ) : null}
               </View>
               <Text
+                testID={`tab-label-${route.name}`}
                 numberOfLines={1}
                 style={[
                   styles.label,
-                  { fontFamily: family },
+                  { fontFamily: family, fontSize: labelSize },
                   focused && [styles.labelActive, { fontFamily: activeFamily }],
                 ]}
               >
