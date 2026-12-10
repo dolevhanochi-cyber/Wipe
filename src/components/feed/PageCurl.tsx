@@ -362,10 +362,13 @@ export const PageCurl = forwardRef<PageCurlHandle, Props>(function PageCurl(prop
           </View>
         ) : null}
         {label && !full ? (
-          <View style={[styles.reducedLabel, label === 'like' ? styles.reducedLabelRight : styles.reducedLabelLeft]} testID={`curl-reduced-label-${label}`}>
-            <Text style={[styles.reducedLabelText, { color: label === 'like' ? feedSep.card.upColor : feedSep.card.downColor }]}>
-              {label === 'like' ? t('common.wipe_up') : t('common.wipe_down')}
-            </Text>
+          // Board (board-reduced-motion.jpg): the label is centred near the top of the photo, not on the header (QA O-1).
+          <View pointerEvents="none" style={[styles.reducedLabelSlot, reducedLabelSlot(photoRect)]} testID={`curl-reduced-label-slot-${label}`}>
+            <View style={styles.reducedLabel} testID={`curl-reduced-label-${label}`}>
+              <Text style={[styles.reducedLabelText, { color: label === 'like' ? feedSep.card.upColor : feedSep.card.downColor }]}>
+                {label === 'like' ? t('common.wipe_up') : t('common.wipe_down')}
+              </Text>
+            </View>
           </View>
         ) : null}
       </View>
@@ -552,6 +555,18 @@ function cancelFrame(id: number) {
   else clearTimeout(id as unknown as ReturnType<typeof setTimeout>);
 }
 
+/**
+ * Demo geometry (design-v6/page-curl/src/render.py): label top = photo top + 30 demo px, S = 1080/410,
+ * so about 11 css px below the top of the photo, centred on the photo's horizontal centre.
+ */
+export const REDUCED_LABEL_TOP_INSET = 11;
+export const REDUCED_LABEL_FALLBACK_TOP = 72;
+
+export function reducedLabelSlot(photoRect: PhotoRect | null): ViewStyle {
+  if (!photoRect) return { top: REDUCED_LABEL_FALLBACK_TOP, left: 0, right: 0 };
+  return { top: photoRect.y + REDUCED_LABEL_TOP_INSET, left: photoRect.x, width: photoRect.width };
+}
+
 const styles = StyleSheet.create({
   outer: {
     position: 'relative',
@@ -577,19 +592,16 @@ const styles = StyleSheet.create({
     fontSize: feedSep.card.displayNameSize,
     color: '#F7F2E8',
   },
-  reducedLabel: {
+  /** Full-width row that centres the label over the photo (QA O-1). */
+  reducedLabelSlot: {
     position: 'absolute',
-    top: 18,
+    alignItems: 'center',
+  },
+  reducedLabel: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
     backgroundColor: 'rgba(11,20,36,0.85)',
-  },
-  reducedLabelRight: {
-    right: 16,
-  },
-  reducedLabelLeft: {
-    left: 16,
   },
   reducedLabelText: {
     fontFamily: font.bold,

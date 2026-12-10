@@ -19,7 +19,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import '@/i18n';
 import { curlGeometry } from '@/lib/page-curl';
-import { detectCurlMode, drawCurl, PageCurl, resetCurlProbeForTests, type PageCurlHandle } from './PageCurl';
+import { detectCurlMode, drawCurl, PageCurl, REDUCED_LABEL_TOP_INSET, resetCurlProbeForTests, type PageCurlHandle } from './PageCurl';
 import type { CurlMode } from '@/lib/page-curl';
 
 const W = 300;
@@ -353,3 +353,27 @@ describe('PageCurl web probe (QA B-2)', () => {
   });
 });
 
+describe('PageCurl reduced motion observations (QA O-1, O-2)', () => {
+  const photo = { x: 8, y: 60, width: 284, height: 284 };
+  const styleOf = (tree: ReactTestRenderer, id: string) =>
+    StyleSheet.flatten(
+      tree.root.findAll((n) => n.props.testID === id && typeof n.type === 'string')[0].props.style,
+    ) as Record<string, unknown>;
+
+  test('O-1: the 10–35% label sits on the photo, centred, just below the photo top', () => {
+    for (const [dx, side] of [
+      [W * 0.2, 'like'],
+      [-W * 0.2, 'down'],
+    ] as const) {
+      const view = mount('reduced', dx, { photoRect: photo });
+      expect(view.has(`curl-reduced-label-${side}`)).toBe(true);
+      const slot = styleOf(view.tree, `curl-reduced-label-slot-${side}`);
+      expect(slot.top).toBe(photo.y + REDUCED_LABEL_TOP_INSET);
+      expect(slot.top as number).toBeGreaterThanOrEqual(photo.y);
+      expect(slot.left).toBe(photo.x);
+      expect(slot.width).toBe(photo.width);
+      expect(slot.alignItems).toBe('center');
+      expect(slot.right).toBeUndefined();
+    }
+  });
+});
