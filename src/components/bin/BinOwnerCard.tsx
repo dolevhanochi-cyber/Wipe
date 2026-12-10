@@ -6,7 +6,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, font, rtlText } from '@/constants/theme';
 import { helpShareMessage, hoursInBin, type OwnBinPhoto } from '@/lib/bin';
 import { photoUrl } from '@/lib/feed';
-import { formatRemaining } from '@/lib/photo-rules';
+import { binTimeLeft } from '@/lib/photo-rules';
 
 const binIcon = require('@/assets/brand/bin/bin-tab-on.png');
 
@@ -56,8 +56,7 @@ export function BinOwnerCard({ item, nowMs }: { item: OwnBinPhoto; nowMs: number
   const [note, setNote] = useState<string | null>(null);
   const { photo, progress, frozenDowns } = item;
   const uri = photoUrl(photo.storage_path);
-  const remaining = formatRemaining(photo.bin_ends_at, nowMs);
-  const hours = Math.max(0, Math.floor((new Date(photo.bin_ends_at).getTime() - nowMs) / 3600000));
+  const remaining = binTimeLeft(photo.bin_ends_at, nowMs);
 
   return (
     <View style={styles.card} testID="bin-owner-card">
@@ -73,7 +72,7 @@ export function BinOwnerCard({ item, nowMs }: { item: OwnBinPhoto; nowMs: number
       <View style={styles.panel}>
         <Text style={styles.title}>{t('bin.owner_title')}</Text>
         <Text style={styles.sub} testID="bin-owner-time">
-          {hours >= 1 ? t('bin.owner_time_left', { t: remaining }) : (remaining ?? '')}
+          {remaining ?? ''}
         </Text>
         <Text style={styles.sub}>{t('bin.entered_ago', { n: hoursInBin(photo.bin_entered_at, nowMs) })}</Text>
         <View style={styles.stats}>

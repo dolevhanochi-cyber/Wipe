@@ -169,6 +169,22 @@ export function formatRemaining(deadlineIso: string, nowMs: number): string | nu
   return days === 1 ? t('time.day_left') : t('time.days_left', { count: days });
 }
 
+/**
+ * Owner bin card timer (B-1). One complete sentence per unit, so the unit words
+ * are never added twice: "נשארו 36 שעות בסל" / "36 hours left in the bin".
+ * Whole hours (floored) from one hour up; under an hour, minutes (rounded up).
+ */
+export function binTimeLeft(endsIso: string, nowMs: number): string | null {
+  const ms = new Date(endsIso).getTime() - nowMs;
+  if (!Number.isFinite(ms)) return null;
+  if (ms <= 0) return t('time.up');
+  const hours = Math.floor(ms / 3600000);
+  if (hours >= 2) return t('bin.owner_time_hours', { count: hours });
+  if (hours === 1) return t('bin.owner_time_hour');
+  const minutes = Math.ceil(ms / 60000);
+  return minutes <= 1 ? t('bin.owner_time_minute') : t('bin.owner_time_minutes', { count: minutes });
+}
+
 export function mixFeed<T extends { id: string; created_at: string }>(
   photos: T[],
   limit = 20,
