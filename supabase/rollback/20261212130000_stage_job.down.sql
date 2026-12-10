@@ -3,8 +3,10 @@
 -- columns (bar check, silver time, bin warning, the expiry queue) and stage_job_enabled, and puts
 -- back the owner_notices kinds from 20261211130000_reactions.sql.
 -- Aborts while photos are queued for expiry or stage-job notices exist, because that state would be
--- lost. To roll back anyway, run in the same session first:
---   set wipe.rollback_force = 'on';
+-- lost. To roll back anyway, run in the same transaction (L-24, never at session level):
+--   begin;
+--   set local wipe.rollback_force = 'on';
+--   -- then this file (its own begin only warns; its commit ends the transaction)
 -- With the override, existing stage-job notices are kept and the kinds check is added NOT VALID.
 -- Deletes no row. Not applied by the app.
 
@@ -14,13 +16,13 @@ do $$
 begin
   if coalesce(current_setting('wipe.rollback_force', true), '') <> 'on' then
     if exists (select 1 from public.photo_private where expire_reason is not null) then
-      raise exception 'stage_queue_remain: photos are queued for expiry. Set wipe.rollback_force = on to roll back anyway.';
+      raise exception 'stage_queue_remain: photos are queued for expiry. Use set local wipe.rollback_force = on to roll back anyway.';
     end if;
     if exists (
       select 1 from public.owner_notices
       where kind in ('bin_entered', 'bin_6h', 'bin_returned', 'bin_returned_rescuer', 'danger_started')
     ) then
-      raise exception 'stage_notices_remain: stage-job notices exist. Set wipe.rollback_force = on to roll back anyway.';
+      raise exception 'stage_notices_remain: stage-job notices exist. Use set local wipe.rollback_force = on to roll back anyway.';
     end if;
   end if;
 end;
@@ -110,5 +112,8 @@ as $$
 $$;
 revoke all on function public.product_rules() from public, anon;
 grant execute on function public.product_rules() to authenticated;
+
+-- L-24: never leave the force on in the session, even if it was set without LOCAL.
+select set_config('wipe.rollback_force', 'off', false);
 
 commit;

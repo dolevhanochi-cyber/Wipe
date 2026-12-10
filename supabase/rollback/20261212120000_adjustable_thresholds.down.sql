@@ -2,8 +2,10 @@
 -- Unschedules the A refresh, restores photo_private_create and photo_should_open_grace, then drops
 -- the locked thresholds (their values are lost), A, the voter-day log and the config columns.
 -- Aborts while a live photo still has locked thresholds, because dropping them would switch that
--- photo to the fixed 100/300/1000 mid-life. To roll back anyway, run in the same session first:
---   set wipe.rollback_force = 'on';
+-- photo to the fixed 100/300/1000 mid-life. To roll back anyway, run in the same transaction (L-24, never at session level):
+--   begin;
+--   set local wipe.rollback_force = 'on';
+--   -- then this file (its own begin only warns; its commit ends the transaction)
 -- Not applied by the app.
 
 begin;
@@ -16,7 +18,7 @@ begin
        join public.photo_private as hidden on hidden.photo_id = photo.id
        where photo.deleted_at is null and hidden.thresholds is not null
      ) then
-    raise exception 'locked_thresholds_remain: live photos have locked thresholds. Set wipe.rollback_force = on to roll back anyway.';
+    raise exception 'locked_thresholds_remain: live photos have locked thresholds. Use set local wipe.rollback_force = on to roll back anyway.';
   end if;
 end;
 $$;
@@ -125,5 +127,8 @@ as $$
 $$;
 revoke all on function public.product_rules() from public, anon;
 grant execute on function public.product_rules() to authenticated;
+
+-- L-24: never leave the force on in the session, even if it was set without LOCAL.
+select set_config('wipe.rollback_force', 'off', false);
 
 commit;

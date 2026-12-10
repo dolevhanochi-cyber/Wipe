@@ -1,8 +1,10 @@
 -- Rolls back 20261212150000_weekly_stars.sql.
 -- Unschedules wipe-weekly-stars, drops the weekly stars functions, the archive tables, the
 -- votes index and the two config columns. No vote or photo is touched.
--- Aborts while closed weeks are archived (their crowns would be lost), unless in the same session:
---   set wipe.rollback_force = 'on';
+-- Aborts while closed weeks are archived (their crowns would be lost), unless in the same transaction (L-24, never at session level):
+--   begin;
+--   set local wipe.rollback_force = 'on';
+--   -- then this file (its own begin only warns; its commit ends the transaction)
 -- Not applied by the app.
 
 begin;
@@ -12,7 +14,7 @@ begin
   if coalesce(current_setting('wipe.rollback_force', true), '') <> 'on'
      and to_regclass('private.weekly_closed') is not null then
     if exists (select 1 from private.weekly_closed) then
-      raise exception 'weekly_results_remain: archived weeks exist. Set wipe.rollback_force = on to roll back anyway.';
+      raise exception 'weekly_results_remain: archived weeks exist. Use set local wipe.rollback_force = on to roll back anyway.';
     end if;
   end if;
 end;
@@ -58,5 +60,8 @@ as $$
 $$;
 revoke all on function public.product_rules() from public, anon;
 grant execute on function public.product_rules() to authenticated;
+
+-- L-24: never leave the force on in the session, even if it was set without LOCAL.
+select set_config('wipe.rollback_force', 'off', false);
 
 commit;

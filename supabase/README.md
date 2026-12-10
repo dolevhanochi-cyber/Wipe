@@ -47,7 +47,19 @@ Rollbacks always run newest first, the reverse of the apply order. For v7.3 + v7
 3. `rollback/20261211130000_reactions.down.sql`
 4. `rollback/20261211120000_wow.down.sql`
 
-Anything newer (v7.5: `20261212150000_weekly_stars`, `20261212140000_stage_expiry`, `20261212130000_stage_job`, `20261212120000_adjustable_thresholds`) is rolled back before step 1, in that order. `tests/rollback-chain.mjs` checks this order and fails otherwise.
+Anything newer is rolled back before step 1, newest first: v7.5.1 `20261213120000_bin_job_together`, `20261213110000_photo_quarantine`, then v7.5 `20261212150000_weekly_stars`, `20261212140000_stage_expiry`, `20261212130000_stage_job`, `20261212120000_adjustable_thresholds`. `tests/rollback-chain.mjs` checks this order and fails otherwise.
+
+### Rollback force (מגן L-24)
+
+A rollback that would lose state aborts, unless the force is set **in the same transaction**:
+
+```sql
+begin;
+set local wipe.rollback_force = 'on';
+-- then the contents of the rollback file (its own `begin` only warns; its `commit` ends the transaction)
+```
+
+Never set `wipe.rollback_force` at session level (a plain `SET` without `LOCAL`): it would stay on for every later rollback in that session. As a second line of defense every rollback that reads it ends with `select set_config('wipe.rollback_force', 'off', false)` before its `commit`. `src/lib/rollback-chain.test.ts` fails on any session-level set and on a rollback without the reset, and `tests/security-v73.mjs` checks that no force is left after a forced rollback.
 
 ### v7.5 (not applied)
 

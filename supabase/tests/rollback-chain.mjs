@@ -97,6 +97,20 @@ if (at.some((i) => i < 0) || at.some((i, n) => n > 0 && i <= at[n - 1])) {
   console.error('ROLLBACK ORDER FAIL: expected', required.join(' → '), 'got positions', at.join(','));
   process.exit(1);
 }
+// v7.5 / v7.5.1: the newest runs first (L-22 bin_job_together, M-9 quarantine, then the v7.5 four).
+const newer = [
+  '20261213120000_bin_job_together.down.sql',
+  '20261213110000_photo_quarantine.down.sql',
+  '20261212150000_weekly_stars.down.sql',
+  '20261212140000_stage_expiry.down.sql',
+  '20261212130000_stage_job.down.sql',
+  '20261212120000_adjustable_thresholds.down.sql',
+];
+if (JSON.stringify(rollbacks.slice(0, newer.length)) !== JSON.stringify(newer) || rollbacks.indexOf(required[0]) !== newer.length) {
+  console.error('ROLLBACK ORDER FAIL: expected', newer.join(' → '), 'then v73_security_fixes first');
+  process.exit(1);
+}
+console.log('ROLLBACK ORDER OK (v7.5.1)', newer.map((name) => name.slice(15, -9)).join(' → '));
 const laterFirst = rollbacks.filter((name) => name > '20261212110000_v73_security_fixes.down.sql');
 if (laterFirst.some((name) => rollbacks.indexOf(name) > at[0])) {
   console.error('ROLLBACK ORDER FAIL: a later rollback runs after v73_security_fixes.down');
@@ -111,6 +125,13 @@ for (const name of rollbacks) {
     console.error('ROLLBACK FAIL', name, error instanceof Error ? error.message : error);
     process.exit(1);
   }
+}
+
+// L-24: no rollback leaves the force on in the session (a plain session-level set is cleared too).
+const forceLeft = await db.query(`select coalesce(current_setting('wipe.rollback_force', true), '') as v`);
+if (!['', 'off'].includes(forceLeft.rows[0].v)) {
+  console.error('ROLLBACK FAIL wipe.rollback_force leaked into the session:', forceLeft.rows[0].v);
+  process.exit(1);
 }
 
 const gone = await db.query(

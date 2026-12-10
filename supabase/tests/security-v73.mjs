@@ -104,9 +104,9 @@ const spent = await as(giver, `select * from private.wow_spent`);
 check('L-18: private.wow_spent is not readable by clients', (spent.error || '').includes('permission denied'), spent.error || '');
 
 // I-1: the v7.3 rollbacks stop while wows / reactions rows exist.
-const run = async (file) => {
+const run = async (file, prefix = '') => {
   try {
-    await db.exec(fs.readFileSync(path.join(root, 'rollback', file), 'utf8'));
+    await db.exec(prefix + fs.readFileSync(path.join(root, 'rollback', file), 'utf8'));
     return null;
   } catch (error) {
     await db.exec('rollback');
@@ -120,10 +120,13 @@ for (const file of migrations) {
   // v7.5 and later rollbacks guard their own data (tested in their suites); force them here so
   // this suite reaches the v7.3 rollbacks it checks.
   const later = file > '20261212110000';
-  if (later) await db.exec(`set wipe.rollback_force = 'on'`);
-  const err = await run(file);
-  if (later) await db.exec(`reset wipe.rollback_force`);
+  // L-24: the force is transaction-local (set local), never session-level.
+  const err = await run(file, later ? `begin; set local wipe.rollback_force = 'on';\n` : '');
   check(`(rollback ${file})`, err === null, err || '');
+  if (later) {
+    const leaked = (await su(`select coalesce(current_setting('wipe.rollback_force', true), '') as v`)).rows[0].v;
+    check(`L-24: ${file} leaves no rollback force in the session`, leaked === '' || leaked === 'off', leaked);
+  }
 }
 await su(`update public.photos set bin_entered_at = null, bin_ends_at = null`);
 check('(bin rollback)', (await run('20261211140000_recycle_bin.down.sql')) === null);

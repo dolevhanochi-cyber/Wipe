@@ -2,8 +2,10 @@
 -- Unschedules wipe-stage-expiry, drops run_stage_expiry, the expired_at column and the flag, and
 -- puts back the owner_notices kinds from 20261212130000_stage_job.sql.
 -- Photos it already soft-deleted stay deleted (rows are kept; nothing is restored or removed).
--- Aborts while bin_deleted / photo_deleted notices exist, unless in the same session:
---   set wipe.rollback_force = 'on';
+-- Aborts while bin_deleted / photo_deleted notices exist, unless in the same transaction (L-24, never at session level):
+--   begin;
+--   set local wipe.rollback_force = 'on';
+--   -- then this file (its own begin only warns; its commit ends the transaction)
 -- (then the kinds check is added NOT VALID and the notices are kept). Not applied by the app.
 
 begin;
@@ -12,7 +14,7 @@ do $$
 begin
   if coalesce(current_setting('wipe.rollback_force', true), '') <> 'on'
      and exists (select 1 from public.owner_notices where kind in ('bin_deleted', 'photo_deleted')) then
-    raise exception 'expiry_notices_remain: expiry notices exist. Set wipe.rollback_force = on to roll back anyway.';
+    raise exception 'expiry_notices_remain: expiry notices exist. Use set local wipe.rollback_force = on to roll back anyway.';
   end if;
 end;
 $$;
@@ -59,5 +61,8 @@ as $$
 $$;
 revoke all on function public.product_rules() from public, anon;
 grant execute on function public.product_rules() to authenticated;
+
+-- L-24: never leave the force on in the session, even if it was set without LOCAL.
+select set_config('wipe.rollback_force', 'off', false);
 
 commit;

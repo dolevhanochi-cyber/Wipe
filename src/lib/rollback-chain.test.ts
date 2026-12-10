@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 describe('migration rollbacks', () => {
@@ -20,6 +20,9 @@ describe('migration rollbacks', () => {
     expect(order.indexOf('20261212110000_v73_security_fixes.down.sql')).toBeLessThan(order.indexOf('20261211140000_recycle_bin.down.sql'));
     expect(order.indexOf('20261211140000_recycle_bin.down.sql')).toBeLessThan(order.indexOf('20261211130000_reactions.down.sql'));
     expect(order.indexOf('20261211130000_reactions.down.sql')).toBeLessThan(order.indexOf('20261211120000_wow.down.sql'));
+    expect(output).toContain('ROLLBACK ORDER OK (v7.5.1) bin_job_together → photo_quarantine → weekly_stars → stage_expiry → stage_job → adjustable_thresholds');
+    expect(order.indexOf('20261213120000_bin_job_together.down.sql')).toBeLessThan(order.indexOf('20261213110000_photo_quarantine.down.sql'));
+    expect(order.indexOf('20261213110000_photo_quarantine.down.sql')).toBeLessThan(order.indexOf('20261212110000_v73_security_fixes.down.sql'));
     expect(output).not.toContain('FAIL');
     const accountDown = readFileSync(
       join(root, 'supabase/rollback/20261205110000_open_beta_account.down.sql'),
@@ -27,4 +30,26 @@ describe('migration rollbacks', () => {
     );
     expect(accountDown).toContain('Trim only. Do not lowercase: the profile shows the typed case.');
   }, 120000);
+
+  // מגן L-24: the force is transaction-local. No file or test sets it at session level.
+  test('wipe.rollback_force is only ever set local, and every rollback that reads it clears it', () => {
+    const root = join(__dirname, '../..');
+    const files = [
+      ...readdirSync(join(root, 'supabase/rollback')).map((name) => join(root, 'supabase/rollback', name)),
+      ...readdirSync(join(root, 'supabase/tests')).map((name) => join(root, 'supabase/tests', name)),
+      join(root, 'supabase/README.md'),
+    ];
+    for (const file of files) {
+      if (file.endsWith('.test.ts')) continue;
+      const text = readFileSync(file, 'utf8');
+      const code = file.endsWith('.sql') ? text.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n') : text;
+      // Any "set wipe.rollback_force" (without local) is a session-level set.
+      expect(code).not.toMatch(/\bset\s+(session\s+)?wipe\.rollback_force/i);
+      if (file.endsWith('.down.sql') && text.includes("current_setting('wipe.rollback_force'")) {
+        expect(text).toContain('set local wipe.rollback_force');
+        expect(text).toContain("select set_config('wipe.rollback_force', 'off', false);");
+        expect(text.trimEnd().endsWith('commit;')).toBe(true);
+      }
+    }
+  });
 });
