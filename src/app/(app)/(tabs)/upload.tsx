@@ -11,6 +11,7 @@ import { TextField } from '@/components/ui/TextField';
 import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPaddingStyle } from '@/constants/tabbar';
 import { colors, font, rtlText } from '@/constants/theme';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
+import { binBarCopyVisible } from '@/lib/photo-rules';
 import { STAGE_CONFIG } from '@/lib/stage-config';
 import { defaultUploadThresholds, loadUploadThresholds, type UploadThresholds } from '@/lib/thresholds';
 import { uploadPhoto } from '@/lib/feed';
@@ -101,9 +102,11 @@ export default function UploadScreen() {
           edge: STAGE_CONFIG.photoMaxEdge,
         })}
       </Text>
-      <Text testID="upload-bar" style={styles.note}>
-        {t('screen.upload_bar', { hours: goals.barHours, b: goals.b })}
-      </Text>
+      {binBarCopyVisible() ? (
+        <Text testID="upload-bar" style={styles.note}>
+          {t('screen.upload_bar', { hours: goals.barHours, b: goals.b })}
+        </Text>
+      ) : null}
       {!configured ? (
         <Text style={styles.error}>{configMessage(getSupabaseConfigStatus())}</Text>
       ) : null}

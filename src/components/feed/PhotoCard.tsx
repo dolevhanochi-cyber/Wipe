@@ -136,7 +136,9 @@ export function PhotoCard({
   // Decision 23: the goals are the thresholds locked on this photo at upload.
   const progress = ownerView ? progressToNext(photo.stage, ownerLikes, photo.thresholds) : null;
   const missingLabel = ownerView ? missingToNextLabel(photo.stage, ownerLikes, photo.thresholds) : null;
-  const barLabel = ownerView ? ownerBarLabel(photo.stage, photo.thresholds) : null;
+  const barLabel = ownerView
+    ? ownerBarLabel(photo.stage, photo.thresholds, { createdAt: photo.created_at, nowMs })
+    : null;
   const downAllowed = photo.stage !== 'gold' && photo.stage !== 'star';
   const voting = !ownerView && feedCardAcceptsVote(viewerId, photo.owner_id);
   const votingRef = useRef(voting);

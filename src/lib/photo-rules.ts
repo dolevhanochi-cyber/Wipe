@@ -119,9 +119,31 @@ export function missingToNextLabel(
   return t(key, { n: `\u2066${missing}\u2069` });
 }
 
-/** Owner only, new photos: the 12-hour bar B (decision 23). */
-export function ownerBarLabel(stage: PhotoStage, thresholds?: Thresholds | null): string | null {
-  if (stage !== 'new') return null;
+/**
+ * QA F-1: the 12-hour bar and the Recycle Bin copy only exist once the bin / stage job is live.
+ * The client has no separate stage-job flag: by L-22 the client bin flag and the stage job are on
+ * only together, so binUiEnabled() (the bin flag, false for the session if the schema is missing) is it.
+ */
+export function binBarCopyVisible(): boolean {
+  return binUiEnabled();
+}
+
+export const BIN_BAR_HOURS = 12;
+
+/**
+ * Owner only, new photos: the 12-hour bar B (decision 23). Hidden when the bin / stage job is off
+ * (F-1) and once the photo is 12 hours old (the bar is checked at 12 hours). Unknown age: hidden.
+ */
+export function ownerBarLabel(
+  stage: PhotoStage,
+  thresholds?: Thresholds | null,
+  age?: { createdAt: string | null | undefined; nowMs: number },
+): string | null {
+  if (stage !== 'new' || !binBarCopyVisible()) return null;
+  if (age) {
+    const created = age.createdAt ? new Date(age.createdAt).getTime() : NaN;
+    if (!Number.isFinite(created) || age.nowMs - created >= BIN_BAR_HOURS * 3600000) return null;
+  }
   return t('card.owner_bar_12h', { n: `\u2066${thresholdsOrMax(thresholds).b}\u2069` });
 }
 

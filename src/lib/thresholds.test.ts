@@ -83,7 +83,11 @@ describe('adjustable thresholds (decision 23)', () => {
     expect(progressToNext('new', 25, locked)).toEqual({ likes: 25, target: 50, ratio: 0.5 });
     expect(missingToNextLabel('new', 40, locked)).toContain('10');
     expect(missingToNextLabel('new', 50, locked)).toBeNull();
+    // F-1: the 12-hour bar label is shown only when the bin / stage job is on.
+    expect(ownerBarLabel('new', locked)).toBeNull();
+    Object.assign(PRODUCT_CONFIG, { recycleBinEnabled: true });
     expect(ownerBarLabel('new', locked)).toContain('15');
+    Object.assign(PRODUCT_CONFIG, { recycleBinEnabled: false });
     expect(ownerBarLabel('silver', locked)).toBeNull();
     expect(wipeDownShouldStartGrace('new', 0, 10, locked)).toBe(true);
     expect(wipeDownShouldStartGrace('new', 0, 9, locked)).toBe(false);
