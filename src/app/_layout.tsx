@@ -19,7 +19,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { DeletionChoice } from '@/components/account/DeletionChoice';
 import { LocaleProvider, useLocale } from '@/components/i18n/LocaleProvider';
-import { PAGE_GRADIENT } from '@/constants/colors';
+import { gradientBg, PAGE_GRADIENT } from '@/constants/colors';
 import { colors } from '@/constants/theme';
 import { peekDeleteReturn } from '@/lib/account-deletion';
 import { authGate } from '@/lib/auth-gate';
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     alignSelf: 'center',
     backgroundColor: colors.background,
-    experimental_backgroundImage: PAGE_GRADIENT,
+    ...gradientBg(PAGE_GRADIENT),
   },
   boot: {
     flex: 1,
