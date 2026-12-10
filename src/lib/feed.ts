@@ -17,6 +17,7 @@ import { getSupabase } from '@/lib/supabase';
 import { loadMyReactions } from '@/lib/reactions';
 import { binUiEnabled, hideBinOnMissingSchema } from '@/lib/bin-schema';
 import { selectPhotosWithSocialFallback, socialSchemaMissing } from '@/lib/social-schema';
+import { selectPrivateWithThresholdsFallback } from '@/lib/thresholds-schema';
 import type { Thresholds } from '@/lib/thresholds';
 import { canCastVote, applyCounters, type VoteValue } from '@/lib/votes';
 
@@ -113,10 +114,14 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
   let ownPrivate = new Map<string, PrivateCounts>();
   let privateFailed = false;
   if (ownIds.length > 0) {
-    const { data: owned, error: privateError } = await supabase
-      .from('photo_private')
-      .select(privateColumns())
-      .in('photo_id', ownIds);
+    const { data: owned, error: privateError } = await selectPrivateWithThresholdsFallback(
+      (withoutThresholds) =>
+        supabase
+          .from('photo_private')
+          .select(privateColumns({ withoutThresholds }))
+          .in('photo_id', ownIds),
+      PRODUCT_CONFIG.adjustableThresholdsEnabled,
+    );
     try {
       ownPrivate = requirePrivateCounts(
         privateError,
@@ -362,10 +367,14 @@ export async function loadOwnPhotos(userId: string): Promise<FeedPhoto[]> {
   const ids = rows.map((row) => row.id);
   let ownPrivate = new Map<string, PrivateCounts>();
   if (ids.length > 0) {
-    const { data: owned, error: privateError } = await supabase
-      .from('photo_private')
-      .select(privateColumns())
-      .in('photo_id', ids);
+    const { data: owned, error: privateError } = await selectPrivateWithThresholdsFallback(
+      (withoutThresholds) =>
+        supabase
+          .from('photo_private')
+          .select(privateColumns({ withoutThresholds }))
+          .in('photo_id', ids),
+      PRODUCT_CONFIG.adjustableThresholdsEnabled,
+    );
     ownPrivate = requirePrivateCounts(
       privateError,
       (owned ?? []) as unknown as { photo_id: string; downs_count: number; grace_until: string | null; thresholds?: unknown }[],

@@ -17,6 +17,7 @@ import { getSupabase } from '@/lib/supabase';
 export type BinPhoto = FeedPhoto & { bin_entered_at: string; bin_ends_at: string };
 
 import { swipeDecision } from '@/lib/swipe';
+import { selectPrivateWithThresholdsFallback, thresholdsColumnMissing } from '@/lib/thresholds-schema';
 
 /** Right past 35% of the width rescues (a like). Left past it only skips. Never a wipe down. */
 export function binSwipeAction(dx: number, cardWidth: number): 'rescue' | 'skip' | null {
@@ -178,14 +179,18 @@ export async function loadOwnBin(userId: string): Promise<OwnBinPhoto[]> {
   const rows = (data ?? []) as unknown as PhotoRow[];
   if (rows.length === 0) return [];
   const names = await ownersOf(rows);
-  const { data: hidden, error: hiddenError } = await supabase
-    .from('photo_private')
-    .select(
-      PRODUCT_CONFIG.adjustableThresholdsEnabled
-        ? 'photo_id, downs_count, likes_at_bin_entry, bin_return_goal, bin_wows, thresholds'
-        : 'photo_id, downs_count, likes_at_bin_entry, bin_return_goal, bin_wows',
-    )
-    .in('photo_id', rows.map((row) => row.id));
+  const { data: hidden, error: hiddenError } = await selectPrivateWithThresholdsFallback(
+    (withoutThresholds) =>
+      supabase
+        .from('photo_private')
+        .select(
+          !withoutThresholds && !thresholdsColumnMissing() && PRODUCT_CONFIG.adjustableThresholdsEnabled
+            ? 'photo_id, downs_count, likes_at_bin_entry, bin_return_goal, bin_wows, thresholds'
+            : 'photo_id, downs_count, likes_at_bin_entry, bin_return_goal, bin_wows',
+        )
+        .in('photo_id', rows.map((row) => row.id)),
+    PRODUCT_CONFIG.adjustableThresholdsEnabled,
+  );
   // L-21: the private bin columns (likes_at_bin_entry, bin_return_goal, bin_wows) are missing too.
   if (hiddenError && hideBinOnMissingSchema(hiddenError)) return [];
   if (hiddenError) throw new Error(t('err.private_counts'));

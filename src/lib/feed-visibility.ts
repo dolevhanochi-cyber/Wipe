@@ -1,4 +1,5 @@
 import { t } from '@/i18n';
+import { thresholdsColumnMissing } from '@/lib/thresholds-schema';
 import { photoDetailVisibility } from '@/lib/photo-rules';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { parseThresholds, type Thresholds } from '@/lib/thresholds';
@@ -45,8 +46,8 @@ export function withFeedVisibility(
 }
 
 /** Owner-only photo_private columns. thresholds joins only once its migration is applied. */
-export function privateColumns(): string {
-  return PRODUCT_CONFIG.adjustableThresholdsEnabled
+export function privateColumns(options?: { withoutThresholds?: boolean }): string {
+  return !options?.withoutThresholds && !thresholdsColumnMissing() && PRODUCT_CONFIG.adjustableThresholdsEnabled
     ? 'photo_id, downs_count, grace_until, thresholds'
     : 'photo_id, downs_count, grace_until';
 }
