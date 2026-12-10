@@ -14,12 +14,12 @@ jest.mock('expo-image', () => {
 });
 
 import { createRef } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import '@/i18n';
 import { curlGeometry } from '@/lib/page-curl';
-import { detectCurlMode, drawCurl, PageCurl, type PageCurlHandle } from './PageCurl';
+import { detectCurlMode, drawCurl, PageCurl, resetCurlProbeForTests, type PageCurlHandle } from './PageCurl';
 import type { CurlMode } from '@/lib/page-curl';
 
 const W = 300;
@@ -275,3 +275,81 @@ describe('drawCurl (canvas 2D)', () => {
     expect(ctx.calls).toHaveLength(0);
   });
 });
+
+describe('PageCurl web probe (QA B-2)', () => {
+  // Browsers give a canvas one context type: asking for WebGL on a canvas that already has a 2d context returns null.
+  function browserLikeDocument() {
+    const created: { kinds: Set<string> }[] = [];
+    const doc = {
+      createElement: (tag: string) => {
+        const state = { kinds: new Set<string>() };
+        created.push(state);
+        return {
+          tag,
+          getContext(kind: string) {
+            const want = /^webgl$|experimental-webgl/.test(kind) ? 'webgl' : kind;
+            if (state.kinds.size > 0 && !state.kinds.has(want)) return null;
+            state.kinds.add(want);
+            return { kind };
+          },
+        };
+      },
+    };
+    return { doc, created };
+  }
+
+  const realOS = Platform.OS;
+  const realDocument = (globalThis as { document?: unknown }).document;
+
+  beforeEach(() => {
+    resetCurlProbeForTests();
+    Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+  });
+  afterEach(() => {
+    Object.defineProperty(Platform, 'OS', { value: realOS, configurable: true });
+    Object.defineProperty(globalThis, 'document', { value: realDocument, configurable: true });
+    resetCurlProbeForTests();
+  });
+
+  function useDocument(doc: unknown) {
+    Object.defineProperty(globalThis, 'document', { value: doc, configurable: true });
+  }
+
+  test('a capable browser gets the curl, not the flat fold', () => {
+    const { doc, created } = browserLikeDocument();
+    useDocument(doc);
+    expect(detectCurlMode(false)).toBe('curl');
+    expect(created.length).toBe(2);
+  });
+
+  test('the probe result is cached: later calls create no new canvases', () => {
+    const { doc, created } = browserLikeDocument();
+    useDocument(doc);
+    expect(detectCurlMode(false)).toBe('curl');
+    expect(detectCurlMode(true)).toBe('reduced');
+    expect(detectCurlMode(false)).toBe('curl');
+    expect(created.length).toBe(2);
+  });
+
+  test('low-end heuristic is kept: no WebGL, under 4 cores or under 2GB is flat', () => {
+    const noGl = {
+      createElement: () => ({ getContext: (kind: string) => (kind === '2d' ? {} : null) }),
+    };
+    useDocument(noGl);
+    expect(detectCurlMode(false)).toBe('flat');
+
+    resetCurlProbeForTests();
+    useDocument(browserLikeDocument().doc);
+    const nav = navigator as unknown as { hardwareConcurrency?: number; deviceMemory?: number };
+    const cores = Object.getOwnPropertyDescriptor(nav, 'hardwareConcurrency');
+    Object.defineProperty(nav, 'hardwareConcurrency', { value: 2, configurable: true });
+    expect(detectCurlMode(false)).toBe('flat');
+    Object.defineProperty(nav, 'hardwareConcurrency', { value: 8, configurable: true });
+    Object.defineProperty(nav, 'deviceMemory', { value: 1, configurable: true });
+    expect(detectCurlMode(false)).toBe('flat');
+    Object.defineProperty(nav, 'deviceMemory', { value: 4, configurable: true });
+    expect(detectCurlMode(false)).toBe('curl');
+    if (cores) Object.defineProperty(nav, 'hardwareConcurrency', cores);
+  });
+});
+

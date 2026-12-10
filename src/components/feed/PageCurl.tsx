@@ -70,21 +70,47 @@ type Anim =
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-/** Device check for the renderer. Reduced motion wins over the low-end fallback. */
-export function detectCurlMode(reducedMotion: boolean): CurlMode {
-  if (Platform.OS !== 'web') return curlMode({ reducedMotion, canvas: false, webgl: false, platform: 'native' });
+type ProbeResult = { canvas: boolean; webgl: boolean };
+
+let probed: ProbeResult | null = null;
+
+/**
+ * Canvas and WebGL support, probed once per page load.
+ * A canvas keeps the context type it was first given: getContext('webgl') on a canvas that already
+ * has a 2d context always returns null. So each check uses its own fresh canvas (QA B-2, v7.4).
+ */
+function probeCanvasSupport(): ProbeResult {
+  if (probed) return probed;
   let canvas = false;
   let webgl = false;
   try {
     if (typeof document !== 'undefined') {
-      const probe = document.createElement('canvas');
-      canvas = typeof probe.getContext === 'function' && Boolean(probe.getContext('2d'));
-      const gl = probe.getContext('webgl') ?? probe.getContext('experimental-webgl');
+      const canvas2d = document.createElement('canvas');
+      canvas = typeof canvas2d.getContext === 'function' && Boolean(canvas2d.getContext('2d'));
+      const glCanvas = document.createElement('canvas');
+      const gl =
+        typeof glCanvas.getContext === 'function'
+          ? glCanvas.getContext('webgl') ?? glCanvas.getContext('experimental-webgl')
+          : null;
       webgl = Boolean(gl);
     }
   } catch {
     canvas = false;
+    webgl = false;
   }
+  probed = { canvas, webgl };
+  return probed;
+}
+
+/** Test hook: forget the cached probe. */
+export function resetCurlProbeForTests() {
+  probed = null;
+}
+
+/** Device check for the renderer. Reduced motion wins over the low-end fallback. */
+export function detectCurlMode(reducedMotion: boolean): CurlMode {
+  if (Platform.OS !== 'web') return curlMode({ reducedMotion, canvas: false, webgl: false, platform: 'native' });
+  const { canvas, webgl } = probeCanvasSupport();
   const nav = (typeof navigator !== 'undefined' ? navigator : {}) as {
     hardwareConcurrency?: number;
     deviceMemory?: number;
