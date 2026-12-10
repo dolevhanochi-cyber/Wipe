@@ -76,9 +76,17 @@ const find = (tree, id) => tree.root.findAll((node) => node.props.testID === id 
 const textOf = (tree) => JSON.stringify(tree.toJSON());
 
 const saved = { ...PRODUCT_CONFIG };
+// v7.5.2: on a cold cache the first test timed out at the 5000 ms default (the first render of the upload
+// screen loads its module graph lazily). Warm the upload screen and the photo card in beforeAll, which gets
+// a generous per-file limit (this file only; no global change).
+jest.setTimeout(20000);
 beforeAll(async () => {
   await i18n.changeLanguage('he');
-});
+  const upload = await renderUpload();
+  act(() => upload.unmount());
+  const card = renderCard('owner', Date.parse(CREATED) + H);
+  act(() => card.unmount());
+}, 60000);
 beforeEach(() => {
   resetBinSchemaForTests();
   Object.assign(PRODUCT_CONFIG, { recycleBinEnabled: false });
