@@ -167,3 +167,13 @@ Branch `cursor/wipe-v7.5.2-account-purge`, new commits on top of the pushed v7.5
 **Alerts are rows, not messages.** Nothing sends an email or a notification. Someone has to read `select * from public.ops_alerts_open();` (service context) or a dashboard built on it.
 
 **Cache:** `wipe-shell-v65d`.
+
+### v7.5.4 (not applied; L-35, I-11, I-10, I-8, B-1)
+
+Branch `cursor/wipe-v7.5.2-account-purge`, new commits on top of v7.5.3 (`e748f62`, tree `925235b1`). Code only. Every flag stays off. Nothing is applied, deployed or scheduled, and no secret is in the repo.
+
+| Item | What |
+|---|---|
+| **L-35** | `20261214110000_account_file_purge.down.sql`: the check "a flag is on" **no longer has any override**, not even the L-24 force. The force still covers the "files are still pending" check, nothing else. Reason: the force exists so that a rollback can run in an emergency; turning the flags off first is one `update` and is always possible, and a rollback that runs while a flag is on would drop the queue and the claim functions under a live purge. A second force variable would be one more thing to leave set. So the safer option is: always refuse while a flag is on. |
+| **I-11** | `20261216110000_guard_counters_definer.sql`: `public.photos_guard_counters()` is `SECURITY DEFINER` with `set search_path = ''`; execute is revoked from public, anon and authenticated. **Side finding:** inside a definer function `current_user` is the owner, so the `current_user` test of `private.job_context()` was always true and a request with no claims (role `anon`, no `sub`) would have passed. The same migration makes `job_context()` also refuse when the `role` setting is `anon` or `authenticated` (PostgREST sets it with `SET LOCAL ROLE`, and it survives a definer call). That hardens every service-only RPC that calls `require_job_context()`. Rollback restores both functions. Test: `tests/guard-counters.mjs`. |
+| **I-8** | `20261216120000_queue_retention_default.sql`: `account_file_purge_queue_retention_days` defaults to **30** (was NULL) and the existing config row is set to 30 if it was NULL. **Nothing is deleted by this**: the cleanup `public.account_file_purge_queue_cleanup()` is manual, service-only, not scheduled, and only deletes finished (DONE) rows older than the retention; open or stuck rows are never deleted. Set the value to NULL to keep everything forever. Rollback: default and a value of exactly 30 go back to NULL (the side that keeps more); a custom value stays. |

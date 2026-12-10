@@ -75,18 +75,38 @@ check('a user cannot read private.ops_alerts', Boolean(userAlerts.error) || (use
 
 // ---------- I-8 ----------
 const ret = (await su(`select account_file_purge_queue_retention_days as d from public.product_config`)).rows[0];
-check('I-8 retention is NULL by default', ret.d === null, JSON.stringify(ret));
+check('I-8 (v7.5.4) the retention is 30 days by default', ret.d === 30, JSON.stringify(ret));
+const dflt = (await su(`select column_default as d from information_schema.columns where table_schema='public' and table_name='product_config' and column_name='account_file_purge_queue_retention_days'`)).rows[0];
+check('I-8 (v7.5.4) the column default is 30', String(dflt?.d) === '30', JSON.stringify(dflt));
 const zero = await su(`update public.product_config set account_file_purge_queue_retention_days = 0`);
 check('I-8 retention 0 is refused', (zero.error || '').includes('product_config_queue_retention_sane'), zero.error || 'updated');
 // ids[0] is done; make it old. ids[1] open and old.
 await su(`update private.account_file_purge_queue set done_at = now() - interval '100 days' where user_id = $1`, [ids[0]]);
 await su(`update private.account_file_purge_queue set queued_at = now() - interval '100 days' where user_id = $1`, [ids[1]]);
+await su(`update public.product_config set account_file_purge_queue_retention_days = null`);
 const none = await asService(`select public.account_file_purge_queue_cleanup() as n`);
 check('I-8 retention NULL: cleanup deletes nothing', none.rows?.[0]?.n === 0, JSON.stringify(none));
 await su(`update public.product_config set account_file_purge_queue_retention_days = 30`);
 const some = await asService(`select public.account_file_purge_queue_cleanup() as n`);
 const left = (await su(`select user_id, done_at from private.account_file_purge_queue`)).rows;
 check('I-8 retention 30: only the old DONE row is deleted, the old open row stays', some.rows?.[0]?.n === 1 && left.length === 2 && !left.some((r) => r.user_id === ids[0]), JSON.stringify({ some, left }));
+// I-8 rollback: back to NULL (keep forever), then forward again.
+{
+  const here8 = path.dirname(new URL(import.meta.url).pathname);
+  const up8 = fs.readFileSync(path.join(here8, '..', 'migrations', '20261216120000_queue_retention_default.sql'), 'utf8');
+  const down8 = fs.readFileSync(path.join(here8, '..', 'rollback', '20261216120000_queue_retention_default.down.sql'), 'utf8');
+  await su(`update public.product_config set account_file_purge_queue_retention_days = 30`);
+  await db.exec(down8);
+  const r1 = (await su(`select account_file_purge_queue_retention_days as d from public.product_config`)).rows[0];
+  const d1 = (await su(`select column_default as d from information_schema.columns where table_schema='public' and table_name='product_config' and column_name='account_file_purge_queue_retention_days'`)).rows[0];
+  check('I-8 rollback: the value and the default are NULL again (keeps more, deletes nothing)', r1.d === null && d1.d === null, JSON.stringify({ r1, d1 }));
+  await su(`update public.product_config set account_file_purge_queue_retention_days = 45`);
+  await db.exec(down8);
+  const r2 = (await su(`select account_file_purge_queue_retention_days as d from public.product_config`)).rows[0];
+  check('I-8 rollback leaves a custom value alone', r2.d === 45, JSON.stringify(r2));
+  await db.exec(up8);
+  await su(`update public.product_config set account_file_purge_queue_retention_days = 30`);
+}
 const asUser = await as(await user('cleanup_probe'), `select public.account_file_purge_queue_cleanup()`);
 check('I-8 a user cannot call the cleanup', Boolean(asUser.error), asUser.error || 'ran');
 await su(`update public.product_config set account_file_purge_queue_retention_days = null`);
