@@ -51,8 +51,8 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
         testID={testID}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={[styles.input, latin ? styles.latin : styles.rtl, focused && styles.focused]}
-        placeholderTextColor={colors.faint}
+        style={[styles.input, latin ? styles.latin : styles.rtl, error ? styles.inputError : null, focused && styles.focused]}
+        placeholderTextColor={colors.textPlaceholder}
       />
       {error ? (
         <Text style={styles.error} testID={testID ? `${testID}-error` : undefined}>
@@ -83,13 +83,16 @@ const styles = StyleSheet.create({
   input: {
     minHeight: 52,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.inputBorder,
     borderRadius: 14,
     paddingHorizontal: 14,
     fontFamily: font.regular,
     fontSize: 16,
     color: colors.text,
-    backgroundColor: colors.card,
+    backgroundColor: colors.sunken,
+  },
+  inputError: {
+    borderColor: colors.downText,
   },
   rtl: {
     ...rtlText,
