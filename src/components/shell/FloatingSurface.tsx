@@ -1,17 +1,20 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { feedSep } from '@/constants/feed-sep';
 
 export function FloatingSurface({
   children,
   testID,
+  style,
 }: {
   children: ReactNode;
   testID?: string;
+  /** Layout only (for example flex in a row of cards). The surface look stays the same. */
+  style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={styles.card} testID={testID}>
+    <View style={[styles.card, style]} testID={testID}>
       {children}
     </View>
   );

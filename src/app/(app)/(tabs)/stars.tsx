@@ -1,5 +1,7 @@
+import { Image } from 'expo-image';
 import type { Href } from 'expo-router';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,11 +12,30 @@ import { SectionLabel } from '@/components/shell/SectionLabel';
 import { feedSep } from '@/constants/feed-sep';
 import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPaddingStyle } from '@/constants/tabbar';
 import { colors, font } from '@/constants/theme';
+import { avatarSource } from '@/lib/avatar-url';
+import { photoUrl } from '@/lib/feed';
+import {
+  compactLikes,
+  daysUntilReset,
+  emptyWeeklyStars,
+  fullLikes,
+  loadWeeklyStars,
+  starSections,
+  type StarCreator,
+  type WeeklyStars,
+} from '@/lib/weekly-stars';
 
-function daysUntilTuesday(now: Date): number {
-  const day = now.getDay();
-  const diff = (2 - day + 7) % 7;
-  return diff === 0 ? 7 : diff;
+const iso = (value: string) => `\u2066${value}\u2069`;
+
+function Face({ person, size }: { person: Pick<StarCreator, 'avatarUrl' | 'username'>; size: number }) {
+  const uri = avatarSource(person.avatarUrl);
+  const frame = { width: size, height: size, borderRadius: size / 2 };
+  if (uri) return <Image alt="" accessibilityLabel="" source={{ uri }} style={[styles.face, frame]} />;
+  return (
+    <View style={[styles.face, frame]}>
+      <Text style={[styles.faceLetter, { fontFamily: font.bold }]}>{person.username.slice(0, 1)}</Text>
+    </View>
+  );
 }
 
 export default function StarsScreen() {
@@ -22,8 +43,30 @@ export default function StarsScreen() {
   const { locale } = useLocale();
   const family = locale === 'en' ? font.english : font.regular;
   const strong = locale === 'en' ? font.englishBold : font.bold;
-  const days = daysUntilTuesday(new Date());
   const insets = useSafeAreaInsets();
+  const [stars, setStars] = useState<WeeklyStars>(emptyWeeklyStars);
+
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      loadWeeklyStars()
+        .then((next) => {
+          if (live) setStars(next);
+        })
+        .catch(() => {
+          // The board could not be read: the screen stays on the empty week.
+          if (live) setStars(emptyWeeklyStars());
+        });
+      return () => {
+        live = false;
+      };
+    }, []),
+  );
+
+  const days = daysUntilReset(new Date(), stars.me?.resetsAt);
+  const { hero, topPhotos, topCreators } = starSections(stars);
+  const heroUri = hero ? photoUrl(hero.storagePath) : null;
+  const me = stars.me;
 
   return (
     <View style={styles.screen} testID="stars-screen">
@@ -40,10 +83,28 @@ export default function StarsScreen() {
         </View>
         <FloatingSurface testID="stars-photo-week">
           <View style={styles.hero}>
+            {heroUri ? <Image alt="" accessibilityLabel="" source={{ uri: heroUri }} style={styles.heroImage} contentFit="cover" /> : null}
             <View style={styles.crown}>
               <Text style={[styles.crownText, { fontFamily: strong }]}>{t('stars.photo_of_week')}</Text>
             </View>
-            <Text style={[styles.empty, { fontFamily: family }]}>{t('stars.empty')}</Text>
+            {hero ? (
+              <View style={styles.heroFoot} testID="stars-hero">
+                <Face person={hero} size={36} />
+                <View style={styles.heroWho}>
+                  <Text style={[styles.heroName, { fontFamily: strong }]} numberOfLines={1}>
+                    {hero.displayName ?? hero.username}
+                  </Text>
+                  <Text style={[styles.heroHandle, { fontFamily: font.english }]} numberOfLines={1}>
+                    {iso(`@${hero.username}`)}
+                  </Text>
+                </View>
+                <Text style={[styles.heroLikes, { fontFamily: strong }]} accessibilityLabel={t('stars.likes_n', { n: hero.likes })}>
+                  {iso(fullLikes(hero.likes))}
+                </Text>
+              </View>
+            ) : (
+              <Text style={[styles.empty, { fontFamily: family }]}>{t('stars.empty')}</Text>
+            )}
           </View>
         </FloatingSurface>
         <View>
@@ -55,9 +116,27 @@ export default function StarsScreen() {
               </Pressable>
             }
           />
-          <FloatingSurface>
-            <Text style={[styles.empty, { fontFamily: family }]}>{t('stars.creators_sub')}</Text>
-          </FloatingSurface>
+          {topCreators.length > 0 ? (
+            <View style={styles.cards} testID="stars-creators">
+              {topCreators.map((person) => (
+                <FloatingSurface key={person.ownerId} style={styles.cardSlot}>
+                  <View style={styles.creator}>
+                    <Face person={person} size={56} />
+                    <Text style={[styles.creatorName, { fontFamily: font.englishBold }]} numberOfLines={1}>
+                      {person.username}
+                    </Text>
+                    <Text style={[styles.creatorLikes, { fontFamily: strong }]}>
+                      {t('stars.likes_n', { n: iso(compactLikes(person.likes)) })}
+                    </Text>
+                  </View>
+                </FloatingSurface>
+              ))}
+            </View>
+          ) : (
+            <FloatingSurface>
+              <Text style={[styles.empty, { fontFamily: family }]}>{t('stars.creators_sub')}</Text>
+            </FloatingSurface>
+          )}
         </View>
         <View>
           <SectionLabel
@@ -68,9 +147,27 @@ export default function StarsScreen() {
               </Pressable>
             }
           />
-          <FloatingSurface>
-            <Text style={[styles.empty, { fontFamily: family }]}>{t('stars.empty')}</Text>
-          </FloatingSurface>
+          {topPhotos.length > 0 ? (
+            <View style={styles.cards} testID="stars-photos">
+              {topPhotos.map((item) => {
+                const uri = photoUrl(item.storagePath);
+                return (
+                  <FloatingSurface key={item.photoId} style={styles.cardSlot}>
+                    <View style={styles.tile}>
+                      {uri ? <Image alt="" accessibilityLabel="" source={{ uri }} style={styles.tileImage} contentFit="cover" /> : null}
+                      <Text style={[styles.tileLikes, { fontFamily: strong }]} accessibilityLabel={t('stars.likes_n', { n: item.likes })}>
+                        {iso(fullLikes(item.likes))}
+                      </Text>
+                    </View>
+                  </FloatingSurface>
+                );
+              })}
+            </View>
+          ) : (
+            <FloatingSurface>
+              <Text style={[styles.empty, { fontFamily: family }]}>{t('stars.empty')}</Text>
+            </FloatingSurface>
+          )}
         </View>
       </ScrollView>
       <FloatingSurface testID="stars-my-rank">
@@ -78,11 +175,17 @@ export default function StarsScreen() {
           <View style={styles.rankCopy}>
             <Text style={[styles.rankTitle, { fontFamily: strong }]}>{t('stars.my_rank_title')}</Text>
             <Text style={[styles.rankSub, { fontFamily: family }]}>
-              {t('stars.my_rank_photos_sub', { n: '\u20660\u2069' })}
+              {me?.photoRank != null && me.photoRank <= me.topN
+                ? t('stars.my_rank_creators_sub')
+                : t('stars.my_rank_photos_sub', { n: iso(String(me?.photoToTop ?? 0)) })}
             </Text>
           </View>
-          <Text style={[styles.rankLikes, { fontFamily: strong }]}>{t('stars.likes_n', { n: '\u20660\u2069' })}</Text>
-          <Text style={[styles.rankMark, { fontFamily: strong }]}>{'\u2066—\u2069'}</Text>
+          <Text style={[styles.rankLikes, { fontFamily: strong }]}>
+            {t('stars.likes_n', { n: iso(fullLikes(me?.photoLikes ?? 0)) })}
+          </Text>
+          <Text style={[styles.rankMark, { fontFamily: strong }]} testID="stars-my-rank-mark">
+            {iso(me?.photoRank != null ? `#${me.photoRank}` : '—')}
+          </Text>
         </View>
       </FloatingSurface>
     </View>
@@ -126,6 +229,77 @@ const styles = StyleSheet.create({
     padding: 14,
     justifyContent: 'flex-end',
     gap: 10,
+    overflow: 'hidden',
+  },
+  heroImage: {
+    ...StyleSheet.absoluteFill,
+  },
+  heroFoot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  heroWho: {
+    flex: 1,
+    gap: 2,
+  },
+  heroName: {
+    color: colors.text,
+    fontSize: 15,
+  },
+  heroHandle: {
+    color: colors.muted,
+    fontSize: 12,
+  },
+  heroLikes: {
+    color: colors.text,
+    fontSize: 18,
+  },
+  face: {
+    backgroundColor: colors.elevated,
+    borderWidth: 1.5,
+    borderColor: colors.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  faceLetter: {
+    color: colors.text,
+  },
+  cards: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: feedSep.grouped.marginX,
+  },
+  cardSlot: {
+    flex: 1,
+    marginHorizontal: 0,
+  },
+  creator: {
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+  },
+  creatorName: {
+    color: colors.text,
+    fontSize: 14,
+  },
+  creatorLikes: {
+    color: colors.gold,
+    fontSize: 12,
+  },
+  tile: {
+    aspectRatio: 1,
+    justifyContent: 'flex-end',
+    overflow: 'hidden',
+  },
+  tileImage: {
+    ...StyleSheet.absoluteFill,
+  },
+  tileLikes: {
+    color: colors.text,
+    fontSize: 13,
+    padding: 8,
   },
   crown: {
     alignSelf: 'flex-start',

@@ -61,6 +61,12 @@ export const PRODUCT_CONFIG = {
   // Off until 20261212120000_adjustable_thresholds.sql is applied. Then the client reads the
   // thresholds locked on each photo (photo_private.thresholds) and upload_thresholds().
   adjustableThresholdsEnabled: false as boolean,
+  // Off until 20261212150000_weekly_stars.sql is applied. Then the stars screen reads the
+  // server-ranked weekly boards (likes only) and the profile shows the ×N crown.
+  weeklyStarsEnabled: false as boolean,
+  // Reset day of the weekly boards when the server copy cannot be read (0 = Sunday, 2 = Tuesday).
+  weeklyResetDow: 2,
+  weeklyTopN: 30,
   minAge: 16,
   storeBirthDate: false,
   passwordMinLength: 10,

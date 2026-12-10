@@ -20,6 +20,7 @@ import { loadOwnPhotos, photoUrl, type FeedPhoto } from '@/lib/feed';
 import { photoDetailVisibility, deletionDeadline, formatRemaining, missingToNextLabel, progressToNext } from '@/lib/photo-rules';
 import { subscribePhotoRefresh } from '@/lib/photo-refresh';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
+import { loadStarWeeks } from '@/lib/weekly-stars';
 
 type ProfileTab = 'gallery' | 'ontheway' | 'favorites';
 
@@ -35,6 +36,7 @@ export default function ProfileScreen() {
   const [galleryLoaded, setGalleryLoaded] = useState(false);
   const [nowMs] = useState(() => Date.now());
   const [tab, setTab] = useState<ProfileTab>('gallery');
+  const [starWeeks, setStarWeeks] = useState(0);
   const insets = useSafeAreaInsets();
   const family = locale === 'en' ? font.english : font.regular;
   const strong = locale === 'en' ? font.englishBold : font.bold;
@@ -66,6 +68,18 @@ export default function ProfileScreen() {
   }, [userId, t]);
 
   useFocusEffect(reloadGallery);
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return undefined;
+      let active = true;
+      void loadStarWeeks(userId).then((n) => {
+        if (active) setStarWeeks(n);
+      });
+      return () => {
+        active = false;
+      };
+    }, [userId]),
+  );
   useEffect(() => subscribePhotoRefresh(() => void reloadGallery()), [reloadGallery]);
 
   return (
@@ -100,6 +114,11 @@ export default function ProfileScreen() {
         {badge ? (
           <Text style={[styles.badge, { fontFamily: family }]} testID="admin-badge">
             {badge}
+          </Text>
+        ) : null}
+        {starWeeks > 0 ? (
+          <Text style={[styles.crownLine, { fontFamily: strong }]} testID="profile-star-weeks">
+            {t('stars.crown_x', { n: `\u2066${starWeeks}\u2069` })}
           </Text>
         ) : null}
         <View style={styles.actions}>
@@ -443,6 +462,13 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 18,
     paddingHorizontal: 14,
+  },
+  crownLine: {
+    alignSelf: 'flex-start',
+    marginHorizontal: 14,
+    marginTop: 6,
+    color: colors.gold,
+    fontSize: 13,
   },
   badge: {
     alignSelf: 'flex-start',
