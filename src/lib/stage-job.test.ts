@@ -24,6 +24,10 @@ describe('stage job (feature 4)', () => {
     expect(code).not.toMatch(/deleted_at\s*=/i);
     expect(code).not.toMatch(/storage\.objects/i);
     expect(job).toContain('stage_job_enabled boolean not null default false');
+    // מגן I-3: every job entry point refuses a user, admin or anon JWT.
+    expect(job.match(/perform private\.require_job_context\(\);/g)).toHaveLength(2);
+    expect(read('supabase/migrations/20261212140000_stage_expiry.sql')).toContain('perform private.require_job_context();');
+    expect(read('supabase/migrations/20261212150000_weekly_stars.sql')).toContain('perform private.require_job_context();');
     const expiry = read('supabase/migrations/20261212140000_stage_expiry.sql');
     expect(expiry).toContain('stage_expiry_enabled boolean not null default false');
     expect(expiry.replace(/--.*$/gm, '')).not.toMatch(/\bdelete\s+from\b/i);

@@ -35,3 +35,27 @@ It is **not part of the ship order above**, is not applied, and nothing schedule
 ## Recycle bin (decision 23, code only)
 
 `20261211140000_recycle_bin.sql` adds the public timer `photos.bin_entered_at` / `bin_ends_at` and, in owner-only `photo_private`, `likes_at_bin_entry`, `bin_return_goal` (R), `bin_wows` and `bin_trips`. The stage enum is not touched (an enum value cannot be dropped, so it would have no clean rollback). It also rewrites `apply_vote` (no new wipe down in the bin: `vote_down_bin`), `vote_counters` (wipe downs stay frozen in the bin), `weekly_photo_board` (bin photos are out), `give_wow` (a wow in the bin is stored `in_bin` and adds to `bin_wows`) and `set_reaction` (`reaction_in_bin`). A client cannot upload straight into the bin. **Not built:** the stage job that moves a photo into the bin at 12 hours, returns it at R, sends the 6-hour notice and deletes it at 48 hours. Until it exists no photo enters the bin, so the tab is empty. The rollback refuses to run while a photo is in the bin. Not applied. The client flag `recycleBinEnabled` stays false until it is.
+
+`20261212110000_v73_security_fixes.sql` (v7.3, reviewed) adds the I-1 counters guard and the L-17 / L-18 fixes.
+
+### Rollback order (מגן I-2)
+
+Rollbacks always run newest first, the reverse of the apply order. For v7.3 + v7.4 that is 4, 3, 2, 1:
+
+1. `rollback/20261212110000_v73_security_fixes.down.sql` **first**. Its guard trigger depends on the bin columns, and the earlier downs put back a `give_wow` without the writer flag, which the guard would then block.
+2. `rollback/20261211140000_recycle_bin.down.sql`
+3. `rollback/20261211130000_reactions.down.sql`
+4. `rollback/20261211120000_wow.down.sql`
+
+Anything newer (v7.5: `20261212150000_weekly_stars`, `20261212140000_stage_expiry`, `20261212130000_stage_job`, `20261212120000_adjustable_thresholds`) is rolled back before step 1, in that order. `tests/rollback-chain.mjs` checks this order and fails otherwise.
+
+### v7.5 (not applied)
+
+Apply in this order, each in its own transaction: `20261212120000_adjustable_thresholds`, `20261212130000_stage_job`, `20261212140000_stage_expiry`, `20261212150000_weekly_stars`.
+
+- `20261212120000_adjustable_thresholds.sql`: S, B, R, gold, star and M from the active voters (decisions 23, 37, 50), locked on each photo at upload in `photo_private.thresholds`; wow caps and the bin R use the locked values. Client flag `adjustableThresholdsEnabled`.
+- `20261212130000_stage_job.sql`: `private.run_stage_job()` every 5 minutes (pg_cron), off behind `stage_job_enabled`. It only promotes, opens danger, moves to and from the bin, and queues failures; it deletes nothing. It runs only in a service context (`private.require_job_context()`: no user or anon JWT, מגן I-3), and the I-1 guard's no-flag pass now needs that same context.
+- `20261212140000_stage_expiry.sql`: `private.run_stage_expiry()`, off behind `stage_expiry_enabled`. Soft-deletes queued photos (`deleted_at`) only; no file is removed and no row is deleted.
+- `20261212150000_weekly_stars.sql`: weekly boards by this week's likes only, reset 00:00 Israel time on `weekly_reset_dow`, hourly archive and crowns. Client flag `weeklyStarsEnabled`.
+
+Each has a rollback that refuses to lose state unless `set wipe.rollback_force = 'on'`.

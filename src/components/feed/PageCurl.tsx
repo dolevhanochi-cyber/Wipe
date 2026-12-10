@@ -133,16 +133,39 @@ export function useCurlMode(reducedMotion: boolean): CurlMode {
   return cachedMode.mode;
 }
 
+/** Images kept for the curl (מגן L-20): the most recently used ones only. */
+export const CURL_IMAGE_CACHE_LIMIT = 20;
+
+/**
+ * Least-recently-used lookup: a hit moves to the newest place, a miss is made and added, and the
+ * oldest entries are dropped past the limit, so a long PWA session does not keep every image.
+ */
+export function rememberImage<T>(cache: Map<string, T>, key: string, make: () => T, limit = CURL_IMAGE_CACHE_LIMIT): T {
+  const hit = cache.get(key);
+  if (hit !== undefined) {
+    cache.delete(key);
+    cache.set(key, hit);
+    return hit;
+  }
+  const made = make();
+  cache.set(key, made);
+  while (cache.size > Math.max(limit, 1)) {
+    const oldest = cache.keys().next().value;
+    if (oldest === undefined) break;
+    cache.delete(oldest);
+  }
+  return made;
+}
+
 const imageCache = new Map<string, HTMLImageElement>();
 function webImage(uri: string | null): HTMLImageElement | null {
   if (!uri || Platform.OS !== 'web' || typeof window === 'undefined' || typeof window.Image !== 'function') return null;
-  const hit = imageCache.get(uri);
-  if (hit) return hit;
-  const img = new window.Image();
-  img.decoding = 'async';
-  img.src = uri;
-  imageCache.set(uri, img);
-  return img;
+  return rememberImage(imageCache, uri, () => {
+    const img = new window.Image();
+    img.decoding = 'async';
+    img.src = uri;
+    return img;
+  });
 }
 
 type Props = {

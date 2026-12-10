@@ -166,6 +166,7 @@ declare
   last_start timestamptz := private.week_start(private.week_start(at) - interval '12 hours');
   written integer := 0;
 begin
+  perform private.require_job_context();
   if exists (select 1 from private.weekly_closed where week_start = last_start) then
     return 0;
   end if;

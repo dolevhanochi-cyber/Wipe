@@ -1,4 +1,4 @@
--- Rolls back 20261212130000_stage_job.sql.
+-- Rolls back 20261212130000_stage_job.sql (including the I-3 guard change: the v7.3 guard is restored).
 -- Unschedules wipe-stage-job and wipe-silver-tune, drops the job functions, the photo_private job
 -- columns (bar check, silver time, bin warning, the expiry queue) and stage_job_enabled, and puts
 -- back the owner_notices kinds from 20261211130000_reactions.sql.
@@ -42,6 +42,35 @@ $cron$;
 drop function if exists private.tune_silver_factor(timestamptz);
 drop function if exists private.run_stage_job(timestamptz);
 drop function if exists private.stage_queue_expiry(uuid, text, timestamptz);
+
+-- I-3: put back the I-1 guard exactly as in 20261212110000_v73_security_fixes.sql, then drop
+-- the job-context helpers.
+create or replace function public.photos_guard_counters()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if coalesce(current_setting('wipe.counters_writer', true), '') = 'on' then
+    return new;
+  end if;
+  -- No JWT: migrations and the stage job running as the database owner.
+  if (select auth.uid()) is null and current_user not in ('anon', 'authenticated') then
+    return new;
+  end if;
+  if new.wow_count is distinct from old.wow_count
+     or new.reaction_counts is distinct from old.reaction_counts
+     or new.bin_entered_at is distinct from old.bin_entered_at
+     or new.bin_ends_at is distinct from old.bin_ends_at then
+    raise exception 'photo_counters_protected';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.photos_guard_counters() from public, anon, authenticated;
+drop function if exists private.require_job_context();
+drop function if exists private.job_context();
 
 alter table public.owner_notices drop constraint if exists owner_notices_kind_known;
 do $$

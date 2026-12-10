@@ -60,6 +60,7 @@ declare
   n_expired integer := 0;
   n_dropped integer := 0;
 begin
+  perform private.require_job_context();
   select * into rules from public.product_config where id;
   if not rules.stage_expiry_enabled then
     return jsonb_build_object('skipped', 'disabled');

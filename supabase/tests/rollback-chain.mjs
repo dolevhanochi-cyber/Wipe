@@ -81,7 +81,28 @@ for (const name of files('migrations')) {
   }
 }
 
+// Rollbacks run strictly newest first (the reverse of the apply order). מגן I-2: for v7.3 + v7.4
+// that is 4, 3, 2, 1: 20261212110000_v73_security_fixes.down first (its guard and give_wow wrap
+// depend on the bin columns), then recycle_bin, reactions, wow. Any later rollback (v7.5:
+// weekly_stars, stage_expiry, stage_job, adjustable_thresholds) runs before those four.
 const rollbacks = files('rollback').reverse();
+const required = [
+  '20261212110000_v73_security_fixes.down.sql',
+  '20261211140000_recycle_bin.down.sql',
+  '20261211130000_reactions.down.sql',
+  '20261211120000_wow.down.sql',
+];
+const at = required.map((name) => rollbacks.indexOf(name));
+if (at.some((i) => i < 0) || at.some((i, n) => n > 0 && i <= at[n - 1])) {
+  console.error('ROLLBACK ORDER FAIL: expected', required.join(' → '), 'got positions', at.join(','));
+  process.exit(1);
+}
+const laterFirst = rollbacks.filter((name) => name > '20261212110000_v73_security_fixes.down.sql');
+if (laterFirst.some((name) => rollbacks.indexOf(name) > at[0])) {
+  console.error('ROLLBACK ORDER FAIL: a later rollback runs after v73_security_fixes.down');
+  process.exit(1);
+}
+console.log('ROLLBACK ORDER OK', required.map((name) => name.slice(15, -9)).join(' → '));
 for (const name of rollbacks) {
   try {
     await db.exec(fs.readFileSync(path.join(root, 'rollback', name), 'utf8'));

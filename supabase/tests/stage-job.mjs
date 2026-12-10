@@ -40,16 +40,51 @@ await setLikes(pCap, 6);
 await su(`update public.photos set wow_count = 2 where id = $1`, [pCap]); // 2 × 5 = 10 → capped at 5 → 11
 await setLikes(pCapLow, 4);
 await su(`update public.photos set wow_count = 2 where id = $1`, [pCapLow]); // 4 + 5 = 9
-// Run the job the way a service call would: postgres role, but a JWT present (L-17 and I-1 paths).
-await db.exec(`reset role; select set_config('request.jwt.claim.sub', '${owners[7]}', false)`);
+// מגן I-3: the job never runs under a user's or an admin's JWT, nor an anon JWT.
+const claims = (sub, role) =>
+  db.exec(
+    `reset role; select set_config('request.jwt.claim.sub', '${sub ?? ''}', false),
+       set_config('request.jwt.claim.role', '', false),
+       set_config('request.jwt.claims', '${JSON.stringify({ ...(sub ? { sub } : {}), ...(role ? { role } : {}) })}', false)`,
+  );
+const clearClaims = () =>
+  db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claim.role', '', false), set_config('request.jwt.claims', '', false)`);
+const tryRun = async (sql) => {
+  try {
+    return { rows: (await db.query(sql)).rows };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+};
+const adminMade = await su(`update public.profiles set is_admin = true where id = $1`, [owners[6]]);
+await claims(owners[7], 'authenticated');
+const userJwt = await tryRun(`select private.run_stage_job(now()) as r`);
+check('I-3: a user JWT cannot run the job (even as the owner role)', (userJwt.error || '').includes('job_requires_service_context'), userJwt.error || 'ran');
+await claims(owners[6], 'authenticated');
+const adminJwt = await tryRun(`select private.run_stage_job(now()) as r`);
+check(`I-3: an admin JWT cannot run the job${adminMade.error ? ' (admin flag locked; same user JWT path)' : ''}`, (adminJwt.error || '').includes('job_requires_service_context'), adminJwt.error || 'ran');
+await db.exec(`reset role; select set_config('request.jwt.claims', '', false), set_config('request.jwt.claim.sub', '${owners[7]}', false)`);
+const oldStyle = await tryRun(`select private.run_stage_job(now()) as r`);
+check('I-3: an older-style sub claim alone is refused too', (oldStyle.error || '').includes('job_requires_service_context'), oldStyle.error || 'ran');
+await claims(null, 'anon');
+const anonJwt = await tryRun(`select private.run_stage_job(now()) as r`);
+check('I-3: an anon JWT (no sub) cannot run the job', (anonJwt.error || '').includes('job_requires_service_context'), anonJwt.error || 'ran');
+const anonTune = await tryRun(`select private.tune_silver_factor(now()) as r`);
+check('I-3: nor the silver tune', (anonTune.error || '').includes('job_requires_service_context'), anonTune.error || 'ran');
+const anonGuard = await tryRun(`update public.photos set wow_count = wow_count + 1 where id = '${pCapLow}'`);
+check('I-3: the counters guard no longer passes an anon JWT inside the owner role', (anonGuard.error || '').includes('photo_counters_protected'), anonGuard.error || 'updated');
+await clearClaims();
+
+// The job as pg_cron / service_role runs it: no user, a service_role JWT (L-17 and I-1 paths).
+await claims(null, 'service_role');
 const r1 = (await db.query(`select private.run_stage_job(now()) as r`)).rows[0].r;
-await db.exec(`select set_config('request.jwt.claim.sub', '', false)`);
-check('the job runs with a JWT present (I-1 writer flag)', typeof r1 === 'object' && r1.silver >= 2, JSON.stringify(r1));
+await clearClaims();
+check('a service_role context runs the job (I-1 writer flag)', typeof r1 === 'object' && r1.silver >= 2, JSON.stringify(r1));
 check('S reached → silver with a fresh window', (await row(pSilver)).stage === 'silver');
 check('wow points count, capped at half of S (6 + 5 = 11)', (await row(pCap)).stage === 'silver');
 check('below S with the cap (4 + 5 = 9) stays new', (await row(pCapLow)).stage === 'new');
 const unlocked = await su(`select wow_unlocked_at from public.profiles where id = $1`, [owners[0]]);
-check('L-17: reaching silver unlocks wow for the owner, even under a JWT', unlocked.rows[0].wow_unlocked_at !== null);
+check('L-17: reaching silver unlocks wow for the owner from the job', unlocked.rows[0].wow_unlocked_at !== null);
 check('L-17: one wow_unlocked notice', (await su(`select count(*)::int as n from public.owner_notices where owner_id = $1 and kind = 'wow_unlocked'`, [owners[0]])).rows[0].n === 1);
 
 await setLikes(pSilver, 30);
@@ -162,5 +197,12 @@ const rows = (await su(`select count(*)::int as n from public.photos`)).rows[0].
 check('no row was removed (soft delete only)', rows === before + 10, String(rows));
 const objs = (await su(`select count(*)::int as n from storage.objects`)).rows[0].n;
 check('(no storage call from SQL)', objs >= 0);
+
+await claims(owners[7], 'authenticated');
+const exJwt = await tryRun(`select private.run_stage_expiry(now()) as r`);
+await clearClaims();
+check('I-3: a user JWT cannot run the expiry either', (exJwt.error || '').includes('job_requires_service_context'), exJwt.error || 'ran');
+const plain = await tryRun(`update public.photos set wow_count = wow_count where id = '${pCapLow}'`);
+check('I-3: no JWT at all (migrations) still passes the guard', !plain.error, plain.error || '');
 
 done('STAGE JOB OK');

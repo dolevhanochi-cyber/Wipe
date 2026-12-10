@@ -86,6 +86,15 @@ const direct = await as(eli, `select * from private.weekly_results`);
 check('clients cannot read the archive directly', Boolean(direct.error), direct.error || 'read');
 const closeClient = await as(eli, `select private.close_weekly_stars(now())`);
 check('clients cannot close a week', Boolean(closeClient.error));
+await db.exec(`reset role; select set_config('request.jwt.claims', '{"sub":"${eli}","role":"authenticated"}', false)`);
+let jwtClose = null;
+try {
+  await db.query(`select private.close_weekly_stars(now())`);
+} catch (error) {
+  jwtClose = error instanceof Error ? error.message : String(error);
+}
+await db.exec(`select set_config('request.jwt.claims', '', false)`);
+check('I-3: a user JWT cannot close a week, even as the owner role', (jwtClose || '').includes('job_requires_service_context'), jwtClose || 'ran');
 
 // Last week’s likes do not count this week.
 await backdate(pBen, `private.week_start(now()) - interval '1 day'`);
