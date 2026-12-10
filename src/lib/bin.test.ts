@@ -59,7 +59,7 @@ const inBin = (id, endsIso, extra = {}) => ({
 });
 
 describe('recycle bin (decision 23)', () => {
-  afterEach(() => Object.assign(PRODUCT_CONFIG, { recycleBinEnabled: false }));
+  afterEach(() => Object.assign(PRODUCT_CONFIG, { recycleBinEnabled: false, wowEnabled: true, reactionsEnabled: true }));
 
   test('the database keeps the bin rules: no new down, frozen downs, owner-only numbers', () => {
     const output = execFileSync(process.execPath, ['supabase/tests/recycle-bin.mjs'], {
@@ -77,6 +77,8 @@ describe('recycle bin (decision 23)', () => {
     expect(PRODUCT_CONFIG.recycleBinEnabled).toBe(false);
     expect(PRODUCT_CONFIG.binHours).toBe(48);
     expect(PRODUCT_CONFIG.binOn24hMiss).toBe(false);
+    // v7.4 launch flags turn wow and reactions on; the bin flag itself stays off.
+    Object.assign(PRODUCT_CONFIG, { wowEnabled: false, reactionsEnabled: false });
     expect(feedPhotoFields()).toEqual([...PUBLIC_PHOTO_FIELDS]);
     Object.assign(PRODUCT_CONFIG, { recycleBinEnabled: true });
     expect(feedPhotoFields()).toEqual(expect.arrayContaining(['bin_entered_at', 'bin_ends_at']));

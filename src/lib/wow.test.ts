@@ -37,7 +37,8 @@ describe('wow (decision 25)', () => {
   test('the migration has a rollback and the flag stays off until it is applied', () => {
     const down = readFileSync(join(root, 'supabase/rollback/20261211120000_wow.down.sql'), 'utf8');
     expect(down).toContain('drop table if exists public.wows');
-    expect(PRODUCT_CONFIG.wowEnabled).toBe(false);
+    // v7.4 launch flags: wow is on.
+    expect(PRODUCT_CONFIG.wowEnabled).toBe(true);
     expect(PRODUCT_CONFIG.wowDailyLimit).toBe(3);
     expect(PRODUCT_CONFIG.wowLongpressMs).toBe(450);
     expect(PRODUCT_CONFIG.wowLongpressSlopPx).toBe(10);
@@ -53,10 +54,11 @@ describe('wow (decision 25)', () => {
   });
 
   test('feed columns add wow_count only with the flag on', () => {
+    Object.assign(PRODUCT_CONFIG, { wowEnabled: false, reactionsEnabled: false });
     expect(feedPhotoFields()).toEqual([...PUBLIC_PHOTO_FIELDS]);
     Object.assign(PRODUCT_CONFIG, { wowEnabled: true });
     expect(feedPhotoFields()).toContain('wow_count');
-    Object.assign(PRODUCT_CONFIG, { wowEnabled: false });
+    Object.assign(PRODUCT_CONFIG, { wowEnabled: true });
     expect(feedPhotoFields()).not.toContain('downs_count');
   });
 

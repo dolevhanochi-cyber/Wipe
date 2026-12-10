@@ -79,10 +79,11 @@ describe('wow on the feed card', () => {
     await i18n.changeLanguage('he');
   });
   afterEach(() => {
-    Object.assign(PRODUCT_CONFIG, { wowEnabled: false });
+    Object.assign(PRODUCT_CONFIG, { wowEnabled: true });
   });
 
   test('with the flag off there is no chip, no menu item and no long-press', async () => {
+    Object.assign(PRODUCT_CONFIG, { wowEnabled: false });
     const tree = render();
     expect(has(tree, 'wow-chip')).toBe(false);
     expect(frame(tree).props.onPointerMove).toBeUndefined();
@@ -136,4 +137,5 @@ describe('wow on the feed card', () => {
     await longPress(tree);
     expect(has(tree, 'wow-dialog-limit')).toBe(true);
   });
+
 });

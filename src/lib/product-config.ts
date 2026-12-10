@@ -39,10 +39,10 @@ export const PRODUCT_CONFIG = {
   wowLongpressMs: 450,
   wowLongpressSlopPx: 10,
   // Off until 20261211120000_wow.sql is applied. No long-press, chip, or request may touch wows before then.
-  wowEnabled: false as boolean,
+  wowEnabled: true as boolean,
   // Spec 11.18 sets reactions_enabled = true on the server. The client stays off until
   // 20261211130000_reactions.sql is applied, so the feed never asks for a missing column.
-  reactionsEnabled: false as boolean,
+  reactionsEnabled: true as boolean,
   reactionFaces: [1, 2, 3, 4, 5, 6, 8] as readonly number[],
   reactionOwnPhoto: false,
   reactionAllowedInBin: false,

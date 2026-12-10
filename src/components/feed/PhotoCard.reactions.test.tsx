@@ -61,9 +61,10 @@ describe('reactions on the feed card', () => {
   beforeAll(async () => {
     await i18n.changeLanguage('he');
   });
-  afterEach(() => Object.assign(PRODUCT_CONFIG, { reactionsEnabled: false }));
+  afterEach(() => Object.assign(PRODUCT_CONFIG, { reactionsEnabled: true }));
 
   test('flag off: no button, no counts', () => {
+    Object.assign(PRODUCT_CONFIG, { reactionsEnabled: false });
     const tree = render();
     expect(find(tree, 'reaction-add')).toHaveLength(0);
     expect(find(tree, 'reaction-counts')).toHaveLength(0);
@@ -104,4 +105,5 @@ describe('reactions on the feed card', () => {
     act(() => press(tree, 'reaction-backdrop'));
     expect(find(tree, 'reaction-strip')).toHaveLength(0);
   });
+
 });

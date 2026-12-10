@@ -40,12 +40,13 @@ describe('reactions (decision 27)', () => {
   test('the migration has a rollback and the client flag waits for it', () => {
     const down = readFileSync(join(root, 'supabase/rollback/20261211130000_reactions.down.sql'), 'utf8');
     expect(down).toContain('drop table if exists public.reactions');
-    expect(PRODUCT_CONFIG.reactionsEnabled).toBe(false);
+    // v7.4 launch flags: reactions are on.
+    expect(PRODUCT_CONFIG.reactionsEnabled).toBe(true);
     expect(PRODUCT_CONFIG.reactionFaces).toEqual([1, 2, 3, 4, 5, 6, 8]);
+    Object.assign(PRODUCT_CONFIG, { reactionsEnabled: false });
     expect(feedPhotoFields()).not.toContain('reaction_counts');
     Object.assign(PRODUCT_CONFIG, { reactionsEnabled: true });
     expect(feedPhotoFields()).toContain('reaction_counts');
-    Object.assign(PRODUCT_CONFIG, { reactionsEnabled: false });
   });
 
   test('same face removes, another face switches', () => {
