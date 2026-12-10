@@ -19,7 +19,10 @@ import {
   type PhotoStage,
 } from '@/lib/photo-rules';
 
-export type HomeTab = 'public' | 'following' | 'theme';
+export type HomeTab = 'public' | 'following' | 'theme' | 'bin';
+
+const binTabOn = require('@/assets/brand/bin/bin-tab-on.png');
+const binTabOff = require('@/assets/brand/bin/bin-tab-off.png');
 
 function nextStage(stage: PhotoStage): 'silver' | 'gold' | 'star' | null {
   if (stage === 'new') return 'silver';
@@ -35,6 +38,7 @@ export function HomeHeader({
   onTab,
   nowMs,
   onRetry,
+  binCount = 0,
 }: {
   photos: FeedPhoto[];
   viewerId: string | null;
@@ -42,6 +46,8 @@ export function HomeHeader({
   onTab: (tab: HomeTab) => void;
   nowMs: number;
   onRetry: () => void;
+  /** Photos waiting in the bin tab. A green dot with the number shows when above 0. */
+  binCount?: number;
 }) {
   const { t } = useTranslation();
   const { locale } = useLocale();
@@ -179,13 +185,16 @@ export function HomeHeader({
         </View>
       ) : null}
       <View style={styles.tabs}>
-        {(['public', 'following', 'theme'] as const)
+        {(['public', 'following', 'theme', 'bin'] as const)
           .filter((item) => item !== 'following' || PRODUCT_CONFIG.followingTabEnabled)
+          .filter((item) => item !== 'bin' || PRODUCT_CONFIG.recycleBinEnabled)
           .map((item) => (
           <Pressable
             key={item}
             accessibilityRole="button"
+            accessibilityLabel={item === 'bin' ? t('a11y.bin_tab') : undefined}
             accessibilityState={{ selected: tab === item }}
+            testID={`home-tab-${item}`}
             onPress={() => onTab(item)}
             style={[styles.tab, tab === item && styles.tabOn]}
           >
@@ -194,6 +203,20 @@ export function HomeHeader({
             >
               {t(`home.tab_${item}`)}
             </Text>
+            {item === 'bin' ? (
+              <Image
+                alt=""
+                accessibilityLabel=""
+                source={tab === 'bin' ? binTabOn : binTabOff}
+                style={styles.binIcon}
+                contentFit="contain"
+              />
+            ) : null}
+            {item === 'bin' && binCount > 0 ? (
+              <View style={styles.binBadge} testID="bin-count">
+                <Text style={styles.binBadgeText}>{binCount > 9 ? '9+' : binCount}</Text>
+              </View>
+            ) : null}
           </Pressable>
         ))}
       </View>
@@ -324,17 +347,39 @@ const styles = StyleSheet.create({
   tabs: {
     flexDirection: 'row',
     gap: 8,
+    flexWrap: 'wrap',
     paddingHorizontal: 16,
   },
   tab: {
     borderRadius: 999,
     paddingHorizontal: 12,
     minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
     backgroundColor: colors.elevated,
   },
   tabOn: {
     backgroundColor: colors.gold,
+  },
+  binIcon: {
+    width: 20,
+    height: 20,
+  },
+  binBadge: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.like,
+  },
+  binBadgeText: {
+    fontFamily: font.bold,
+    fontSize: 11,
+    color: colors.ink,
   },
   tabLabel: {
     fontFamily: font.medium,

@@ -76,7 +76,8 @@
     "gold_lock_aria": "Gold photo, wipe down is not available",
     "coming_soon": "Coming soon",
     "feed_error": "We couldn't load the feed. Try again.",
-    "sign_in_feed": "The feed appears after you sign in."
+    "sign_in_feed": "The feed appears after you sign in.",
+    "tab_bin": "Recycle Bin"
   },
   "card": {
     "owner_likes": "Likes",
@@ -95,7 +96,9 @@
     "aria_share": "Share photo",
     "aria_report": "Report photo",
     "aria_block": "Block user",
-    "time_left": "{{t}} left"
+    "time_left": "{{t}} left",
+    "aria_rescue": "Rescue, wipe up",
+    "aria_skip": "Skip"
   },
   "stars": {
     "title": "Stars of the Week",
@@ -323,7 +326,36 @@
   "bin": {
     "badge": "In the Recycle Bin",
     "missing_return": "{{n}} more to come back home",
-    "time_left_short": "{{t}} left"
+    "time_left_short": "{{t}} left",
+    "tab": "Recycle Bin",
+    "title": "Recycle Bin",
+    "intro": "Photos that get another chance. Swipe right to rescue them and send them home.",
+    "entered_ago": "Went to the bin {{n}}h ago",
+    "rescue_label": "Rescue · wipe up",
+    "skip": "Skip",
+    "rescue_pop": "Rescue!",
+    "rescued_toast": "Photo rescued",
+    "likes_plus": "+{{n}}",
+    "owner_title": "Your photo is in the Recycle Bin",
+    "owner_time_left": "{{t}} left in the bin",
+    "likes_total": "Total likes",
+    "likes_in_bin": "Likes in the bin",
+    "downs_frozen": "Before the bin",
+    "ask_help": "Ask for help",
+    "save_phone": "Save to phone",
+    "saved_toast": "Saved to your camera roll",
+    "photo_title": "My photo",
+    "return_title": "Back home!",
+    "return_body": "{{n}} people rescued \"{{t}}\"",
+    "return_sub": "A new clock starts: it has 24 hours to reach {{s}} likes and become Silver. Likes it already has are kept.",
+    "return_badge": "Back from the bin",
+    "return_help": "Ask friends for help",
+    "return_view": "View photo",
+    "home_mine_title": "Your photo is in the Recycle Bin",
+    "help_share": "Help my photo come back home on Wipe!",
+    "empty": "No photos in the bin right now",
+    "save_failed": "Couldn't save to your phone",
+    "share_failed": "Sharing isn't available on this device"
   },
   "reaction": {
     "notif": "{{n}} people reacted to your photo \"{{t}}\"",
@@ -585,7 +617,9 @@
     "undo": "Undo",
     "followed": "You're now following {{u}}",
     "photo_deleted": "Photo deleted",
-    "language_changed": "Language changed"
+    "language_changed": "Language changed",
+    "bin_rescued": "Photo rescued",
+    "bin_saved": "Saved to your camera roll"
   },
   "share": {
     "help_text": "Help my photo reach 100 likes on Wipe!",
@@ -596,7 +630,9 @@
     "rank": "Rank {{n}}",
     "stage": "Stage: {{s}}",
     "block_dialog": "Block confirmation dialog",
-    "unblock_dialog": "Unblock confirmation dialog"
+    "unblock_dialog": "Unblock confirmation dialog",
+    "bin_tab": "Recycle Bin",
+    "bin_badge": "This photo is in the Recycle Bin"
   },
   "plural": {
     "hours_one": "{{count}} hour",

@@ -16,6 +16,7 @@ import { preloadOverlayRolls } from '@/components/feed/OverlayRoll';
 import { HomeHeader, type HomeTab } from '@/components/home/HomeHeader';
 import { ReportReasons } from '@/components/account/ReportReasons';
 import { PhotoCard } from '@/components/feed/PhotoCard';
+import { BinTab, useSkipped } from '@/components/bin/BinTab';
 import { Button } from '@/components/ui/Button';
 import { colors, font, rtlText } from '@/constants/theme';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
@@ -24,6 +25,7 @@ import { emailIsVerified } from '@/lib/account-gate';
 import { blockErrorMessage, feedWithoutOwner, unblockUser } from '@/lib/blocks';
 import { fileReport } from '@/lib/admin';
 import { reportErrorMessage } from '@/lib/report-errors';
+import { binDeck, loadBinFeed, loadOwnBin, type BinPhoto, type OwnBinPhoto } from '@/lib/bin';
 import { castVote, clearVote, loadFeed, type FeedPhoto } from '@/lib/feed';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { feedCardAcceptsVote } from '@/lib/feed-visibility';
@@ -49,6 +51,10 @@ export default function HomeScreen() {
   const [reportBusy, setReportBusy] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const [reportSent, setReportSent] = useState(false);
+  const [binPhotos, setBinPhotos] = useState<BinPhoto[]>([]);
+  const [ownBin, setOwnBin] = useState<OwnBinPhoto[]>([]);
+  const [binToast, setBinToast] = useState<string | null>(null);
+  const { skipped, skip } = useSkipped();
   const insets = useSafeAreaInsets();
   const configured = getSupabaseConfigStatus() === 'ready';
   const visiblePhotos = userId ? photos : [];
@@ -82,6 +88,42 @@ export default function HomeScreen() {
       };
     }, [userId]),
   );
+
+  const refreshBin = useCallback(async () => {
+    if (!userId || userId === 'preview' || !PRODUCT_CONFIG.recycleBinEnabled) return;
+    try {
+      const [deck, own] = await Promise.all([loadBinFeed(userId), loadOwnBin(userId)]);
+      setBinPhotos(deck);
+      setOwnBin(own);
+    } catch {
+      setError(t('home.feed_error'));
+    }
+  }, [userId, t]);
+
+  useEffect(() => {
+    void refreshBin();
+  }, [refreshBin, homeTab]);
+
+  useEffect(() => {
+    if (!binToast) return undefined;
+    const timer = setTimeout(() => setBinToast(null), 2500);
+    return () => clearTimeout(timer);
+  }, [binToast]);
+
+  async function onRescue(photo: BinPhoto) {
+    if (!userId || !feedCardAcceptsVote(userId, photo.owner_id)) return;
+    setBusyId(photo.id);
+    setError(null);
+    try {
+      await castVote(photo, 'like', userId);
+      setBinPhotos((current) => current.filter((item) => item.id !== photo.id));
+      setBinToast(t('bin.rescued_toast'));
+    } catch (voteError) {
+      setError(voteError instanceof Error ? voteError.message : t('err.vote_save'));
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   useEffect(() => {
     if (!blockToast) return undefined;
@@ -169,9 +211,21 @@ export default function HomeScreen() {
           onTab={setHomeTab}
           nowMs={nowMs}
           onRetry={() => void onRefresh()}
+          binCount={binDeck(binPhotos, userId, skipped).length}
         />
       ) : null}
-      {homeTab !== 'public' ? <Text style={styles.empty}>{t('home.coming_soon')}</Text> : null}
+      {homeTab === 'bin' && PRODUCT_CONFIG.recycleBinEnabled && userId ? (
+        <BinTab
+          deck={binDeck(binPhotos, userId, skipped)}
+          own={ownBin}
+          nowMs={nowMs}
+          busyId={busyId}
+          onRescue={(photo) => void onRescue(photo)}
+          onSkip={(photo) => skip(photo.id)}
+          toast={binToast}
+        />
+      ) : null}
+      {homeTab !== 'public' && homeTab !== 'bin' ? <Text style={styles.empty}>{t('home.coming_soon')}</Text> : null}
       {homeTab === 'public' &&
       loaded &&
       configured &&

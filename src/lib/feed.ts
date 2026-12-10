@@ -32,6 +32,9 @@ export type FeedPhoto = {
   reaction_counts?: Record<string, number>;
   /** The viewer's own face, read from their own reactions rows. */
   my_reaction?: number | null;
+  /** Public bin timer (decision 23). Null outside the bin. Present only when recycleBinEnabled. */
+  bin_entered_at?: string | null;
+  bin_ends_at?: string | null;
   /** Owner-only counts failed to load. Other cards in the feed stay up. */
   privateUnavailable?: boolean;
   /** Client-only sample card. Never stored or voted on the server. */
@@ -45,12 +48,13 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
   const supabase = getSupabase();
   if (!supabase) return [];
 
-  const { data, error } = await supabase
+  let query = supabase
     .from('photos')
     .select(feedPhotoFields().join(', '))
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false })
-    .limit(40);
+    .is('deleted_at', null);
+  // A photo in the bin is not in the public feed. It lives in the bin tab.
+  if (PRODUCT_CONFIG.recycleBinEnabled) query = query.is('bin_entered_at', null);
+  const { data, error } = await query.order('created_at', { ascending: false }).limit(40);
   if (error) throw error;
 
   const rows = (data ?? []) as unknown as PhotoRow[];

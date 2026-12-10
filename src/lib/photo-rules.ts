@@ -39,6 +39,7 @@ export function feedPhotoFields(): string[] {
   const fields: string[] = [...PUBLIC_PHOTO_FIELDS];
   if (PRODUCT_CONFIG.wowEnabled) fields.push('wow_count');
   if (PRODUCT_CONFIG.reactionsEnabled) fields.push('reaction_counts');
+  if (PRODUCT_CONFIG.recycleBinEnabled) fields.push('bin_entered_at', 'bin_ends_at');
   return fields;
 }
 

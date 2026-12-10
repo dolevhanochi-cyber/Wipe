@@ -76,7 +76,8 @@
     "gold_lock_aria": "תמונת זהב, אי אפשר wipe down",
     "coming_soon": "בקרוב",
     "feed_error": "לא הצלחנו לטעון את הפיד. נסו שוב.",
-    "sign_in_feed": "הפיד יופיע אחרי שמתחברים עם חשבון אמיתי."
+    "sign_in_feed": "הפיד יופיע אחרי שמתחברים עם חשבון אמיתי.",
+    "tab_bin": "סל מיחזור"
   },
   "card": {
     "owner_likes": "לייקים",
@@ -95,7 +96,9 @@
     "aria_share": "שיתוף התמונה",
     "aria_report": "דיווח על התמונה",
     "aria_block": "חסימת המשתמש",
-    "time_left": "נשאר {{t}}"
+    "time_left": "נשאר {{t}}",
+    "aria_rescue": "הצלה, wipe up",
+    "aria_skip": "דלג"
   },
   "stars": {
     "title": "כוכבי השבוע",
@@ -323,7 +326,36 @@
   "bin": {
     "badge": "בסל המיחזור",
     "missing_return": "חסרים {{n}} לחזרה הביתה",
-    "time_left_short": "נשארו {{t}}"
+    "time_left_short": "נשארו {{t}}",
+    "tab": "סל מיחזור",
+    "title": "סל המיחזור",
+    "intro": "תמונות שקיבלו עוד סיכוי. החלקה ימינה מצילה אותן ומחזירה הביתה.",
+    "entered_ago": "נכנסה לסל לפני {{n}} שעות",
+    "rescue_label": "הצלה · wipe up",
+    "skip": "דלג",
+    "rescue_pop": "הצלה!",
+    "rescued_toast": "הצלת תמונה",
+    "likes_plus": "+{{n}}",
+    "owner_title": "התמונה שלך בסל המיחזור",
+    "owner_time_left": "נשארו {{t}} שעות בסל",
+    "likes_total": "לייקים בסך הכול",
+    "likes_in_bin": "לייקים בסל",
+    "downs_frozen": "wipe down לפני הסל",
+    "ask_help": "בקשת עזרה",
+    "save_phone": "שמירה לטלפון",
+    "saved_toast": "נשמר בגלריה של הטלפון",
+    "photo_title": "התמונה שלי",
+    "return_title": "חזרת הביתה!",
+    "return_body": "{{n}} אנשים הצילו את \"{{t}}\"",
+    "return_sub": "מתחילה שעון חדש: יש לה 24 שעות להגיע ל-{{s}} לייקים ולהיות כסף. הלייקים שצברת נשמרים.",
+    "return_badge": "חזרה מהסל",
+    "return_help": "בקשת עזרה מחברים",
+    "return_view": "לצפות בתמונה",
+    "home_mine_title": "התמונה שלך בסל המיחזור",
+    "help_share": "עזרו לתמונה שלי לחזור הביתה ב-Wipe!",
+    "empty": "אין תמונות בסל כרגע",
+    "save_failed": "השמירה לטלפון לא הצליחה",
+    "share_failed": "השיתוף לא זמין במכשיר הזה"
   },
   "reaction": {
     "notif": "{{n}} אנשים הגיבו לתמונה \"{{t}}\"",
@@ -585,7 +617,9 @@
     "undo": "בטל",
     "followed": "התחלת לעקוב אחרי {{u}}",
     "photo_deleted": "התמונה נמחקה",
-    "language_changed": "השפה שונתה"
+    "language_changed": "השפה שונתה",
+    "bin_rescued": "הצלת תמונה",
+    "bin_saved": "נשמר בגלריה של הטלפון"
   },
   "share": {
     "help_text": "עזרו לי להגיע ל-100 לייקים ב-Wipe!",
@@ -596,7 +630,9 @@
     "rank": "מקום {{n}}",
     "stage": "שלב {{s}}",
     "block_dialog": "חלון אישור חסימה",
-    "unblock_dialog": "חלון אישור ביטול חסימה"
+    "unblock_dialog": "חלון אישור ביטול חסימה",
+    "bin_tab": "סל מיחזור",
+    "bin_badge": "התמונה בסל המיחזור"
   },
   "plural": {
     "hours_one": "שעה",

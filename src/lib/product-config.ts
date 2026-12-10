@@ -47,6 +47,17 @@ export const PRODUCT_CONFIG = {
   reactionOwnPhoto: false,
   reactionAllowedInBin: false,
   reactionRateLimitPerMin: 30,
+  binHours: 48,
+  binWarningHours: 6,
+  binReturnTimerHours: 24,
+  binMaxTrips: 1,
+  binReturnFactor: 0.5,
+  binReturnMin: 3,
+  binReturnMax: 15,
+  binOn24hMiss: false,
+  // Off until 20261211140000_recycle_bin.sql is applied. The stage job that fills the bin
+  // (12-hour check, return at R, delete at 48h) is not built, so the tab shows an empty bin until it is.
+  recycleBinEnabled: false as boolean,
   minAge: 16,
   storeBirthDate: false,
   passwordMinLength: 10,
