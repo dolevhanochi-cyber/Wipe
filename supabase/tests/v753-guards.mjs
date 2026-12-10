@@ -67,4 +67,22 @@ for (const who of [null]) {
 const userAlerts = await as(await user('alert_probe'), `select * from private.ops_alerts`);
 check('a user cannot read private.ops_alerts', Boolean(userAlerts.error) || (userAlerts.rows?.length ?? 0) === 0, JSON.stringify(userAlerts).slice(0, 200));
 
+// ---------- I-8 ----------
+const ret = (await su(`select account_file_purge_queue_retention_days as d from public.product_config`)).rows[0];
+check('I-8 retention is NULL by default', ret.d === null, JSON.stringify(ret));
+const zero = await su(`update public.product_config set account_file_purge_queue_retention_days = 0`);
+check('I-8 retention 0 is refused', (zero.error || '').includes('product_config_queue_retention_sane'), zero.error || 'updated');
+// ids[0] is done; make it old. ids[1] open and old.
+await su(`update private.account_file_purge_queue set done_at = now() - interval '100 days' where user_id = $1`, [ids[0]]);
+await su(`update private.account_file_purge_queue set queued_at = now() - interval '100 days' where user_id = $1`, [ids[1]]);
+const none = await asService(`select public.account_file_purge_queue_cleanup() as n`);
+check('I-8 retention NULL: cleanup deletes nothing', none.rows?.[0]?.n === 0, JSON.stringify(none));
+await su(`update public.product_config set account_file_purge_queue_retention_days = 30`);
+const some = await asService(`select public.account_file_purge_queue_cleanup() as n`);
+const left = (await su(`select user_id, done_at from private.account_file_purge_queue`)).rows;
+check('I-8 retention 30: only the old DONE row is deleted, the old open row stays', some.rows?.[0]?.n === 1 && left.length === 2 && !left.some((r) => r.user_id === ids[0]), JSON.stringify({ some, left }));
+const asUser = await as(await user('cleanup_probe'), `select public.account_file_purge_queue_cleanup()`);
+check('I-8 a user cannot call the cleanup', Boolean(asUser.error), asUser.error || 'ran');
+await su(`update public.product_config set account_file_purge_queue_retention_days = null`);
+
 done('V753 GUARDS OK');
