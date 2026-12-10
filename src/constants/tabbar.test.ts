@@ -74,12 +74,12 @@ describe('floating tab bar', () => {
     expect(TABBAR.badgeLeft).toBe(-5);
     expect(TABBAR.badgeTop).toBe(-3);
     expect(tabBarChrome({ blur: true, reducedTransparency: false })).toEqual({
-      backgroundColor: 'rgba(14,24,42,0.82)',
+      backgroundColor: 'rgba(46,64,98,.84)',
       blur: true,
     });
-    expect(tabBarChrome({ blur: false, reducedTransparency: false }).backgroundColor).toBe('#121C30');
+    expect(tabBarChrome({ blur: false, reducedTransparency: false }).backgroundColor).toBe('#2E4062');
     expect(tabBarChrome({ blur: true, reducedTransparency: true })).toEqual({
-      backgroundColor: '#121C30',
+      backgroundColor: '#2E4062',
       blur: false,
     });
     expect(tabBadgeLabel(0)).toBeNull();
@@ -95,11 +95,24 @@ describe('floating tab bar', () => {
     expect(TABBAR.pressedActiveFill).toBe('rgba(255,201,40,0.32)');
     expect(TABBAR.pressMs).toBe(90);
     expect(TABBAR.activeMs).toBe(200);
-    expect(TABBAR.innerHighlight).toBe('rgba(255,255,255,0.14)');
+    expect(TABBAR.innerHighlight).toBe('rgba(255,255,255,0.18)');
     expect(TABBAR.scrimHeight).toBe(120);
-    expect(TABBAR.scrimEnd).toBe('rgba(11,20,36,0.78)');
+    expect(TABBAR.scrimEnd).toBe('rgba(40,56,86,.80)');
     expect(TABBAR.badgeSize).toBe(18);
     expect(TABBAR.badgeTextColor).toBe('#0B1424');
+  });
+
+  test('theme B glass (decision 66): only the colors changed', () => {
+    expect(TABBAR.fill).toBe('rgba(46,64,98,.84)');
+    expect(TABBAR.fallbackOpaque).toBe('#2E4062');
+    expect(TABBAR.labelColor).toBe('#E1E7F0');
+    expect(TABBAR.labelActiveColor).toBe('#FFE07A');
+    expect(TABBAR.iconActiveColor).toBe('#FFC928');
+    expect(TABBAR.pillFill).toBe('rgba(255,201,40,.18)');
+    expect(TABBAR.pillBorder).toBe('rgba(255,201,40,.55)');
+    expect(TABBAR.badgeRing).toBe('#2E4062');
+    expect(TABBAR.height).toBe(64);
+    expect(TABBAR.width).toBe(358);
   });
 
   test('the bar source applies those values and the bell uses the bell size', () => {
@@ -147,7 +160,7 @@ describe('floating tab bar', () => {
 
   test('F-3: the web scrim is a real CSS gradient', () => {
     const bar = readFileSync(join(__dirname, '../components/shell/WipeTabBar.tsx'), 'utf8');
-    expect(TAB_SCRIM_GRADIENT).toBe('linear-gradient(180deg, rgba(11,20,36,0), rgba(11,20,36,0.78))');
+    expect(TAB_SCRIM_GRADIENT).toBe('linear-gradient(180deg, rgba(40,56,86,0), rgba(40,56,86,.80))');
     expect(bar).toContain('backgroundImage: TAB_SCRIM_GRADIENT');
     expect(bar).toContain("Platform.OS === 'web' ? webScrim : null");
   });

@@ -24,7 +24,8 @@ import {
 import { RollFaces } from '@/components/feed/OverlayRoll';
 import { drawCurl, paintCurl, rgba, type PhotoRect } from '@/components/feed/page-curl-draw';
 import { feedSep } from '@/constants/feed-sep';
-import { font } from '@/constants/theme';
+import { VOTE_PILLS } from '@/constants/vote-pills';
+import { colors, font } from '@/constants/theme';
 import {
   PAGE_CURL,
   arriveFrame,
@@ -509,7 +510,7 @@ function Ghost({ next, photoRect }: { next: CurlNext; photoRect: PhotoRect | nul
                 top: photoRect.y,
                 width: photoRect.width,
                 height: photoRect.height,
-                borderRadius: feedSep.card.photoRadius,
+                borderRadius: VOTE_PILLS.imageRadius,
               }}
             />
           ) : null}
@@ -614,7 +615,7 @@ const styles = StyleSheet.create({
     right: 48,
     fontFamily: font.bold,
     fontSize: feedSep.card.displayNameSize,
-    color: '#F7F2E8',
+    color: colors.text,
   },
   /** Full-width row that centres the label over the photo (QA O-1). */
   reducedLabelSlot: {

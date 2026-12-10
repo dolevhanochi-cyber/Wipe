@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   link: {
     fontFamily: font.medium,
     fontSize: 14,
-    color: colors.gold,
+    color: colors.link,
   },
   empty: {
     fontFamily: font.regular,

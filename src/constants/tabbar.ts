@@ -1,3 +1,5 @@
+import { colors } from './colors';
+
 /**
  * Decision 61 floating tab bar. These numbers replace the old full-width
  * bar (86) and the old web measurement of that bar (67).
@@ -13,39 +15,42 @@ export const TABBAR = {
   /** Inset from the outer edge to the tabs. The 1px border is part of it, so the inner box is 346x52. */
   padding: 6,
   borderWidth: 1,
-  fill: 'rgba(14,24,42,0.82)',
+  /** theme_b.tabbar.glass (decision 66). Only the glass colors changed. */
+  fill: 'rgba(46,64,98,.84)',
   blur: 22,
   saturate: 165,
-  border: 'rgba(247,242,232,0.16)',
-  shadow: 'rgba(0,0,0,0.45)',
-  fallbackOpaque: '#121C30',
+  border: 'rgba(255,255,255,.20)',
+  shadow: 'rgba(8,14,30,0.40)',
+  fallbackOpaque: '#2E4062',
   icon: 27,
   bell: 34,
   iconSlot: 34,
   labelSize: 11,
-  labelColor: '#A8B4C8',
-  labelActiveColor: '#FFC928',
+  labelColor: '#E1E7F0',
+  /** Active label #FFE07A (text); the active icon stays #FFC928. */
+  labelActiveColor: '#FFE07A',
+  iconActiveColor: '#FFC928',
   pillWidth: 69.2,
   pillHeight: 52,
   pillRadius: 26,
-  pillFill: 'rgba(255,201,40,0.16)',
-  pillBorder: 'rgba(255,201,40,0.45)',
+  pillFill: 'rgba(255,201,40,.18)',
+  pillBorder: 'rgba(255,201,40,.55)',
   pressedFill: 'rgba(247,242,232,0.14)',
   pressedActiveFill: 'rgba(255,201,40,0.32)',
   pressedScale: 0.92,
   pressMs: 90,
   activeMs: 200,
-  innerHighlight: 'rgba(255,255,255,0.14)',
+  innerHighlight: 'rgba(255,255,255,0.18)',
   shadowOffsetY: 12,
   shadowBlur: 32,
   badgeSize: 18,
   badgeLeft: -5,
   badgeTop: -3,
   badgeColor: '#FF6B6B',
-  badgeTextColor: '#0B1424',
-  badgeRing: 'rgba(14,24,42,0.9)',
+  badgeTextColor: colors.onBadge,
+  badgeRing: '#2E4062',
   scrimHeight: 120,
-  scrimEnd: 'rgba(11,20,36,0.78)',
+  scrimEnd: 'rgba(40,56,86,.80)',
   listPaddingBottom: 100,
   indicatorInsetBottom: 84,
   undoToastBottom: 96,
@@ -105,7 +110,7 @@ export function tabToastBottom(safeAreaBottom: number, os: string, extra = 0): C
 }
 
 /** The scrim. Native reads experimental_backgroundImage; web needs plain CSS backgroundImage (QA F-3). */
-export const TAB_SCRIM_GRADIENT = `linear-gradient(180deg, rgba(11,20,36,0), ${TABBAR.scrimEnd})`;
+export const TAB_SCRIM_GRADIENT = `linear-gradient(180deg, rgba(40,56,86,0), ${TABBAR.scrimEnd})`;
 
 /** Physical order. Hebrew reverses the row; it does not use direction:rtl, so left/top stay physical. */
 export function tabBarFlow(locale: 'he' | 'en'): {
