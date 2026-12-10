@@ -46,3 +46,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Orphan sweep logs (L-16). They list user folders, keep them out of git.
+orphan-sweep-*.log

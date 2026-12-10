@@ -140,7 +140,21 @@ check('listing deleted nothing', before.rows[0].n === 7);
 
 // The script: dry run is the default and removes nothing.
 const calls = { rpc: [], removed: [] };
+const lateRow = new Set();
 const fakeClient = () => ({
+  from: (table) => ({
+    select: () => ({
+      eq: (_column, value) => ({
+        limit: async () => {
+          if (table !== 'photos') return { data: null, error: { message: 'wrong table' } };
+          if (value.includes('orphan-older') && lateRow.has('fail')) throw new Error('offline');
+          if (lateRow.has(value)) return { data: [{ id: 'late' }], error: null };
+          const result = await db.query('select id from public.photos where storage_path = $1', [value]);
+          return { data: result.rows, error: null };
+        },
+      }),
+    }),
+  }),
   rpc: async (name, args) => {
     calls.rpc.push([name, args]);
     const result = await db.query(`select name from public.orphan_photo_objects()`);
@@ -157,23 +171,39 @@ const fakeClient = () => ({
 });
 const env = { SUPABASE_URL: 'http://localhost', SUPABASE_SERVICE_ROLE_KEY: 'test-key-not-real' };
 const quiet = () => undefined;
+const logDir = fs.mkdtempSync(path.join((await import('node:os')).tmpdir(), 'orphan-log-'));
+const logAt = (name) => path.join(logDir, name);
 
-const dry = await sweep({ argv: [], env, createClient: fakeClient, log: quiet });
+const dry = await sweep({ argv: ['--log', logAt('dry.log')], env, createClient: fakeClient, log: quiet });
+check('a dry run writes its log file', fs.readFileSync(logAt('dry.log'), 'utf8').includes('Dry run'));
 check('the script defaults to a dry run', dry.listed === 2 && dry.removed === 0 && calls.removed.length === 0);
 check('the script asks for 24 hours and 200 rows by default', calls.rpc[0][1].older_than === '24 hours' && calls.rpc[0][1].max_rows === 200);
-const applied = await sweep({ argv: ['--apply'], env, createClient: fakeClient, log: quiet });
+// L-16: a row that appears after the list was read is kept, and so is one whose re-check fails.
+lateRow.add(`${uid}/orphan-old.jpg`);
+lateRow.add('fail');
+const guarded = await sweep({ argv: ['--apply', '--log', logAt('guard.log')], env, createClient: fakeClient, log: quiet });
+const guardLog = fs.readFileSync(logAt('guard.log'), 'utf8');
+check(
+  'a candidate that gained a row or failed its re-check is not removed',
+  guarded.removed === 0 && guarded.kept === 2 && calls.removed.length === 0,
+  JSON.stringify(guarded),
+);
+check('the log names what was kept and why', guardLog.includes('KEEP') && guardLog.includes('a row points at it now') && guardLog.includes('the re-check failed'));
+lateRow.clear();
+const applied = await sweep({ argv: ['--apply', '--log', logAt('apply.log')], env, createClient: fakeClient, log: quiet });
+check('the apply log lists each removed file', (fs.readFileSync(logAt('apply.log'), 'utf8').match(/REMOVED /g) ?? []).length === 2);
 check(
   'the script removes only the listed names, from photos, with --apply',
   applied.removed === 2 && calls.removed.length === 1 && calls.removed[0][0] === 'photos' && calls.removed[0][1].length === 2,
 );
 let missingEnv = '';
 try {
-  await sweep({ argv: [], env: {}, createClient: fakeClient, log: quiet });
+  await sweep({ argv: ['--log', logAt('env.log')], env: {}, createClient: fakeClient, log: quiet });
 } catch (error) {
   missingEnv = error.message;
 }
 check('the script needs the environment, not a file', missingEnv.includes('SUPABASE_SERVICE_ROLE_KEY'));
-for (const bad of [['--older-than-hours', '0'], ['--limit', '5000'], ['--delete']]) {
+for (const bad of [['--older-than-hours', '0'], ['--limit', '5000'], ['--delete'], ['--log']]) {
   let message = '';
   try {
     parseArgs(bad);
@@ -187,5 +217,6 @@ if (fails) {
   console.error('FAILS', fails);
   process.exit(1);
 }
+fs.rmSync(logDir, { recursive: true, force: true });
 console.log('ORPHAN PHOTOS OK');
 await db.close();

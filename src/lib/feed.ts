@@ -227,28 +227,71 @@ export async function uploadPhoto(input: {
     if (uploadError) throw new Error(t('err.photo_upload'));
   }
 
-  let insertError: { message: string } | null = null;
-  try {
-    const result = await supabase.from('photos').insert({
-      owner_id: input.userId,
-      storage_path: path,
-      caption: caption || null,
-    });
-    insertError = result.error;
-  } catch (error) {
-    insertError = { message: error instanceof Error ? error.message : String(error) };
-  }
-  if (insertError) {
-    // L-14. The file is already public in `photos` but no row points at it.
-    // Remove it, best-effort. This never throws, so the error below is the one the user sees.
+  const outcome = await insertPhotoRow(supabase, {
+    owner_id: input.userId,
+    storage_path: path,
+    caption: caption || null,
+  });
+  if (outcome.kind === 'rejected') {
+    // L-14. The server answered with an error, so no row points at the file. Remove it,
+    // best-effort. This never throws, so the error below is the one the user sees.
     await removeUploadedObject('photos', path);
-    const text = insertError.message.toLowerCase();
+    const text = outcome.message.toLowerCase();
     if (text.includes('upload_daily_limit')) throw new Error(t('err.upload_daily_limit'));
     if (text.includes('upload_live_limit')) throw new Error(t('err.upload_live_limit'));
     if (text.includes('caption_too_long')) throw new Error(t('err.caption_long'));
     throw new Error(t('err.photo_save'));
   }
+  if (outcome.kind === 'unknown') {
+    // L-15. The answer was lost. The row may have been saved, so check before removing.
+    const saved = await photoRowExists(supabase, path);
+    if (saved === false) {
+      await removeUploadedObject('photos', path);
+      throw new Error(t('err.photo_save'));
+    }
+    // null: the check failed too. Keep the file; the orphan sweep handles a real orphan.
+    if (saved === null) throw new Error(t('err.photo_save'));
+  }
   if (!PRODUCT_CONFIG.exifServerStripRequired) await stripStoredExif('photos', path);
+}
+
+type InsertOutcome = { kind: 'saved' } | { kind: 'rejected'; message: string } | { kind: 'unknown' };
+
+/**
+ * L-15. Only an HTTP 4xx answer proves the row was not saved. A thrown fetch, a
+ * status 0 (network), or a 5xx (a gateway may answer after the commit) is unknown.
+ */
+export async function insertPhotoRow(
+  supabase: NonNullable<ReturnType<typeof getSupabase>>,
+  row: { owner_id: string; storage_path: string; caption: string | null },
+): Promise<InsertOutcome> {
+  try {
+    const result = await supabase.from('photos').insert(row);
+    if (!result.error) return { kind: 'saved' };
+    const status = typeof result.status === 'number' ? result.status : 0;
+    if (status >= 400 && status < 500) return { kind: 'rejected', message: result.error.message ?? '' };
+    return { kind: 'unknown' };
+  } catch {
+    return { kind: 'unknown' };
+  }
+}
+
+/** true: a row has this path. false: the server answered that none does. null: could not tell. */
+export async function photoRowExists(
+  supabase: NonNullable<ReturnType<typeof getSupabase>>,
+  path: string,
+): Promise<boolean | null> {
+  try {
+    const { data, error } = await supabase
+      .from('photos')
+      .select('id')
+      .eq('storage_path', path)
+      .limit(1);
+    if (error) return null;
+    return Array.isArray(data) && data.length > 0;
+  } catch {
+    return null;
+  }
 }
 
 export function photoUrl(path: string): string | null {
