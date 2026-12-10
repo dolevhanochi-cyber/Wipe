@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { t } from '@/i18n';
-import { uploadPhoto } from '@/lib/feed';
+import { insertStatusOutcome, uploadPhoto } from '@/lib/feed';
 import { removeUploadedObject } from '@/lib/photo-cleanup';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { publishStrippedObject } from '@/lib/strip-stored';
@@ -164,5 +164,45 @@ describe('L-14: a failed row insert removes the uploaded photo file', () => {
     getSupabase.mockReturnValue(supabase);
     await expect(uploadPhoto({ userId: USER, uri: 'x', caption: '' })).rejects.toThrow(t('err.photo_save'));
     expect(removed.photos).toEqual([]);
+  });
+});
+
+describe('L-19: 408 and 425 are unknown, not a rejection', () => {
+  let warn;
+  beforeEach(() => {
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    publishStrippedObject.mockResolvedValue(PUBLISHED);
+    PRODUCT_CONFIG.exifServerStripRequired = true;
+  });
+  afterEach(() => warn.mockRestore());
+
+  test('status table', () => {
+    expect(insertStatusOutcome(400)).toBe('rejected');
+    expect(insertStatusOutcome(403)).toBe('rejected');
+    expect(insertStatusOutcome(429)).toBe('rejected');
+    expect(insertStatusOutcome(408)).toBe('unknown');
+    expect(insertStatusOutcome(425)).toBe('unknown');
+    expect(insertStatusOutcome(504)).toBe('unknown');
+    expect(insertStatusOutcome(0)).toBe('unknown');
+  });
+
+  test.each([408, 425])('a %i whose row exists keeps the file and counts as saved', async (status) => {
+    const { supabase, removed } = client({
+      insertResult: { error: { message: 'timeout' }, status },
+      lookup: { data: [{ id: 'row' }], error: null },
+    });
+    getSupabase.mockReturnValue(supabase);
+    await expect(uploadPhoto({ userId: USER, uri: 'x', caption: '' })).resolves.toBeUndefined();
+    expect(removed.photos).toEqual([]);
+  });
+
+  test.each([408, 425])('a %i with no row removes the file after the check', async (status) => {
+    const { supabase, removed } = client({
+      insertResult: { error: { message: 'timeout' }, status },
+      lookup: { data: [], error: null },
+    });
+    getSupabase.mockReturnValue(supabase);
+    await expect(uploadPhoto({ userId: USER, uri: 'x', caption: '' })).rejects.toThrow(t('err.photo_save'));
+    expect(removed.photos).toEqual([PUBLISHED]);
   });
 });

@@ -6,6 +6,10 @@ begin;
 
 do $$
 begin
+  -- I-1 (מגן v7.3): stop while public.reactions has rows, not only while its notices exist.
+  if to_regclass('public.reactions') is not null and exists (select 1 from public.reactions) then
+    raise exception 'reactions_remain: public.reactions has rows. Remove them (with approval) before this rollback.';
+  end if;
   if exists (select 1 from public.owner_notices where kind = 'reaction_digest') then
     raise exception 'reaction_notices_remain: owner_notices has reaction_digest rows. Remove them (with approval) before this rollback.';
   end if;

@@ -272,8 +272,20 @@ export async function uploadPhoto(input: {
 type InsertOutcome = { kind: 'saved' } | { kind: 'rejected'; message: string } | { kind: 'unknown' };
 
 /**
- * L-15. Only an HTTP 4xx answer proves the row was not saved. A thrown fetch, a
- * status 0 (network), or a 5xx (a gateway may answer after the commit) is unknown.
+ * L-19. 4xx statuses a gateway or proxy may send after the database already committed:
+ * 408 Request Timeout and 425 Too Early. They do not prove the row is missing.
+ */
+export const UNKNOWN_4XX = [408, 425] as const;
+
+/** L-15 / L-19. Which answers prove the insert did not happen. */
+export function insertStatusOutcome(status: number): 'rejected' | 'unknown' {
+  if ((UNKNOWN_4XX as readonly number[]).includes(status)) return 'unknown';
+  return status >= 400 && status < 500 ? 'rejected' : 'unknown';
+}
+
+/**
+ * L-15. Only an HTTP 4xx answer proves the row was not saved (except 408 and 425, L-19).
+ * A thrown fetch, a status 0 (network), or a 5xx (a gateway may answer after the commit) is unknown.
  */
 export async function insertPhotoRow(
   supabase: NonNullable<ReturnType<typeof getSupabase>>,
@@ -283,7 +295,9 @@ export async function insertPhotoRow(
     const result = await supabase.from('photos').insert(row);
     if (!result.error) return { kind: 'saved' };
     const status = typeof result.status === 'number' ? result.status : 0;
-    if (status >= 400 && status < 500) return { kind: 'rejected', message: result.error.message ?? '' };
+    if (insertStatusOutcome(status) === 'rejected') {
+      return { kind: 'rejected', message: result.error.message ?? '' };
+    }
     return { kind: 'unknown' };
   } catch {
     return { kind: 'unknown' };

@@ -8,6 +8,10 @@ begin;
 
 do $$
 begin
+  -- I-1 (מגן v7.3): stop while public.wows has rows, not only while its notices exist.
+  if to_regclass('public.wows') is not null and exists (select 1 from public.wows) then
+    raise exception 'wows_remain: public.wows has rows. Remove them (with approval) before this rollback.';
+  end if;
   if exists (select 1 from public.owner_notices where kind in ('wow_received', 'wow_unlocked')) then
     raise exception 'wow_notices_remain: owner_notices has wow_received or wow_unlocked rows. Remove them (with approval) before this rollback.';
   end if;
