@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import { GOLD_BUTTON_GRADIENT, GOLD_BUTTON_SHADOW } from '@/constants/colors';
+import { GOLD_BUTTON_GRADIENT, GOLD_BUTTON_SHADOW, gradientBg } from '@/constants/colors';
 import { colors, font } from '@/constants/theme';
 
 type Props = {
@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   },
   primary: {
     backgroundColor: colors.gold,
-    experimental_backgroundImage: GOLD_BUTTON_GRADIENT,
+    ...gradientBg(GOLD_BUTTON_GRADIENT),
     boxShadow: GOLD_BUTTON_SHADOW,
   },
   secondary: {
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   /** Theme B disabled: exempt from AA, keeps 3:1. */
   disabled: {
     backgroundColor: colors.disabledFill,
-    experimental_backgroundImage: 'none',
+    ...gradientBg('none'),
     boxShadow: 'none',
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,.14)',
