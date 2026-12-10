@@ -1,8 +1,11 @@
 // @ts-nocheck
+const round2 = (x: number) => Math.round(x * 100) / 100;
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { colors } from './colors';
+import { feedSep } from './feed-sep';
+import { PAGE_CURL } from '@/lib/page-curl';
 import contrastPairs from './__fixtures__/theme-b-contrast.json';
 
 /** Decision 66: the old dark palette must not come back in any component. */
@@ -98,5 +101,46 @@ describe('theme B (decision 66)', () => {
     expect(ratio(colors.muted, colors.card)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(colors.textPlaceholder, colors.sunken)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(colors.inputBorder, colors.sunken)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+
+describe('theme B: chips and inactive tabs (Wipe approved #324766, 18:44)', () => {
+  const { sunken, bg } = colors;
+  test('chips, inactive home tabs and elevated wells use sunken #324766', () => {
+    expect(sunken).toBe('#324766');
+    expect(colors.elevated).toBe(sunken);
+    expect(feedSep.sectionHeaderCompact.chipBg).toBe(sunken);
+  });
+
+  test('text on sunken chips passes AA', () => {
+    const pairs: [string, string, number, string][] = [
+      [colors.text, sunken, 4.5, 'inactive home tab label / chip text'],
+      [colors.muted, sunken, 4.5, 'secondary text on a chip'],
+      [colors.link, sunken, 4.5, 'link or gold text on a chip'],
+      [colors.upText, sunken, 4.5, 'green text on a chip'],
+      [colors.downText, sunken, 4.5, 'red text on a chip'],
+    ];
+    for (const [fg, bgc, min, name] of pairs) {
+      expect({ name, ok: ratio(fg, bgc) >= min }).toEqual({ name, ok: true });
+    }
+    // The active home tab is gold with on_gold text.
+    expect(ratio(colors.ink, colors.gold)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('record: the sunken fill itself against the page and the card (not a text pair, no WCAG minimum)', () => {
+    // 1.18:1 vs page #3B5176, 1.54:1 vs card #4A6290.
+    expect(round2(ratio(sunken, bg))).toBe(1.18);
+    expect(round2(ratio(sunken, colors.card))).toBe(1.54);
+  });
+});
+
+describe('theme B: page curl colors', () => {
+  test('back of the page is the card surface, the underlay dims toward sunken', () => {
+    expect(PAGE_CURL.backColor).toBe(colors.cardTop);
+    expect(PAGE_CURL.backColor).toBe('#4A6290');
+    expect(PAGE_CURL.underlayDimColor).toBe(colors.sunken);
+    expect(PAGE_CURL.underlayDimColor).toBe('#324766');
+    expect(PAGE_CURL.haloGold).toBe('#FFC928');
   });
 });
