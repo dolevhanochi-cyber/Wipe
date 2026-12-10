@@ -368,7 +368,8 @@ const styles = StyleSheet.create({
     width: feedSep.settingsRow.icon,
     height: feedSep.settingsRow.icon,
     borderRadius: feedSep.settingsRow.iconRadius,
-    backgroundColor: colors.elevated,
+    /** theme_b row_icon_tile. */
+    backgroundColor: colors.unlikePill,
   },
   iconDanger: {
     backgroundColor: colors.dangerTile,

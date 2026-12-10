@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { CARD_GRADIENT, gradientBg } from '@/constants/colors';
 import { feedSep } from '@/constants/feed-sep';
 
 export function FloatingSurface({
@@ -29,6 +30,6 @@ const styles = StyleSheet.create({
     backgroundColor: feedSep.grouped.surfaceTop,
     boxShadow: feedSep.grouped.shadow,
     overflow: 'hidden',
-    experimental_backgroundImage: `linear-gradient(180deg, ${feedSep.grouped.surfaceTop}, ${feedSep.grouped.surfaceBottom})`,
+    ...gradientBg(CARD_GRADIENT),
   },
 });

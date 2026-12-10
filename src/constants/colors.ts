@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 /**
  * Theme B, light navy (decision 66, spec 11.34). One theme for the whole app:
  * there is no light/dark switch and the device color scheme is ignored.
@@ -61,7 +63,8 @@ export const colors = {
   background: themeB.bg,
   canvas: themeB.bg,
   card: themeB.cardTop,
-  elevated: themeB.unlikePill,
+  /** Chips, tracks, avatar wells: sunken. unlike_pill is #3A5079, which vanishes on the #3B5176 page (1.01:1). */
+  elevated: themeB.sunken,
   text: '#FAF6EE',
   muted: themeB.textSecondary,
   faint: themeB.textSecondary,
@@ -102,3 +105,11 @@ export const GOLD_BUTTON_SHADOW = '0 8px 22px rgba(255,201,40,.28), inset 0 1px 
 export const GOLD_PROGRESS_GRADIENT = 'linear-gradient(90deg,#FFC928,#FFE07A)';
 export const SHEET_SHADOW = '0 -20px 50px rgba(8,14,30,.45)';
 export const TOAST_SHADOW = '0 12px 28px rgba(8,14,30,.5)';
+
+/**
+ * A CSS gradient as a background. Native reads experimental_backgroundImage;
+ * react-native-web drops it, so web also gets plain backgroundImage (as QA F-3 did for the scrim).
+ */
+export function gradientBg(css: string): Record<string, string> {
+  return Platform.OS === 'web' ? { experimental_backgroundImage: css, backgroundImage: css } : { experimental_backgroundImage: css };
+}

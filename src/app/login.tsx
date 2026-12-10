@@ -126,10 +126,12 @@ const styles = StyleSheet.create({
     marginTop: -4,
     marginBottom: 16,
   },
+  /** theme_b link: #FFE07A, underlined. */
   forgotText: {
     fontFamily: font.medium,
     fontSize: 15,
-    color: colors.text,
+    color: colors.link,
+    textDecorationLine: 'underline',
     writingDirection: 'rtl',
   },
   formError: {

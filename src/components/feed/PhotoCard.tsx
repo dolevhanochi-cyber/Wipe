@@ -21,6 +21,7 @@ import { ReactionCounts, ReactionPicker } from '@/components/feed/ReactionBar';
 import { WowChip, WowDialog, type WowDialogState } from '@/components/feed/WowDialog';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { feedSep } from '@/constants/feed-sep';
+import { CARD_GRADIENT, gradientBg } from '@/constants/colors';
 import { CUBE_SHEEN, PHOTO_CUBE } from '@/constants/photo-cube';
 import { photoFrameStyle, VOTE_PILLS } from '@/constants/vote-pills';
 import { colors, font, rtlText } from '@/constants/theme';
@@ -1043,7 +1044,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: feedSep.card.borderColor,
     boxShadow: feedSep.card.shadow,
-    experimental_backgroundImage: `linear-gradient(180deg, ${feedSep.card.surfaceTop}, ${feedSep.card.surfaceBottom})`,
+    ...gradientBg(CARD_GRADIENT),
     // Decision 66: the cube's thickness and shadow hang below the photo; never clip them.
     overflow: 'visible',
   },
@@ -1108,10 +1109,16 @@ const styles = StyleSheet.create({
   handle: {
     writingDirection: 'ltr',
   },
+  /** theme_b timer_chip: sunken pill, text_secondary. */
   timerChip: {
     fontFamily: font.medium,
     fontSize: 12,
     color: colors.muted,
+    backgroundColor: colors.sunken,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    overflow: 'hidden',
   },
   menuHit: {
     minHeight: 48,
@@ -1140,7 +1147,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     borderRadius: PHOTO_CUBE.L.sheenRadius,
-    experimental_backgroundImage: CUBE_SHEEN,
+    ...gradientBg(CUBE_SHEEN),
   },
   photoFill: {
     position: 'absolute',

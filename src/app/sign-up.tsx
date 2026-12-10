@@ -290,7 +290,8 @@ const styles = StyleSheet.create({
   linkText: {
     fontFamily: font.medium,
     fontSize: 15,
-    color: colors.text,
+    color: colors.link,
+    textDecorationLine: 'underline',
     writingDirection: 'rtl',
   },
 });
