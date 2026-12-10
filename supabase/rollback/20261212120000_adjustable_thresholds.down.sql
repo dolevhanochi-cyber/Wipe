@@ -84,7 +84,8 @@ drop function if exists private.votes_mark_voter_day();
 
 -- QA round 21 (c): keep the locked thresholds in a private backup table before dropping the column,
 -- so a re-apply of the migration can restore them. The backup is private (no client access) and is
--- removed by the re-apply after it restored the rows. Nothing is deleted here.
+-- removed by the re-apply after it restored the rows (L-29: see supabase/README.md, "Locked thresholds backup"
+-- for when it is dropped and the manual cleanup). Nothing is deleted here.
 create table if not exists public.locked_thresholds_backup (
   photo_id uuid primary key,
   thresholds jsonb not null,
@@ -92,6 +93,8 @@ create table if not exists public.locked_thresholds_backup (
 );
 revoke all on table public.locked_thresholds_backup from public, anon, authenticated;
 alter table public.locked_thresholds_backup enable row level security;
+-- מגן L-28: force it too, so even the table owner's own queries obey RLS (there is no policy: no client reads or writes it).
+alter table public.locked_thresholds_backup force row level security;
 insert into public.locked_thresholds_backup (photo_id, thresholds)
 select hidden.photo_id, hidden.thresholds
 from public.photo_private as hidden

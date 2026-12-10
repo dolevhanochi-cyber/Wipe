@@ -5,7 +5,7 @@ import path from 'node:path';
 import { setup } from './social-harness.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const { db, check, su, user, photo, done } = await setup();
+const { db, check, as, su, user, photo, done } = await setup();
 const run = async (dir, name, force) => {
   try {
     await db.exec((force ? `begin; set local wipe.rollback_force = 'on';\n` : '') + fs.readFileSync(path.join(root, dir, name), 'utf8'));
@@ -54,6 +54,12 @@ const backup = (await su(`select thresholds from public.locked_thresholds_backup
 check('(c) the rollback saved the locked thresholds in the backup', backup.length === 1 && backup[0].thresholds.s === 20, JSON.stringify(backup));
 const priv = (await su(`select has_table_privilege('authenticated', 'public.locked_thresholds_backup', 'select') as a, has_table_privilege('anon', 'public.locked_thresholds_backup', 'select') as b`)).rows[0];
 check('(c) clients cannot read the backup', priv.a === false && priv.b === false, JSON.stringify(priv));
+const rls = (await su(`select c.relrowsecurity as on_, c.relforcerowsecurity as forced, (select count(*)::int from pg_policies where schemaname = 'public' and tablename = 'locked_thresholds_backup') as policies from pg_class c where c.oid = 'public.locked_thresholds_backup'::regclass`)).rows[0];
+check('(L-28) the backup table has RLS enabled AND forced, and no policy', rls.on_ === true && rls.forced === true && rls.policies === 0, JSON.stringify(rls));
+const seen = await as(o, `select count(*)::int as n from public.locked_thresholds_backup`);
+check('(L-28) an authenticated user cannot read the backup', Boolean(seen.error) || seen.rows?.[0]?.n === 0, JSON.stringify(seen));
+const seenAnon = await as(null, `select count(*)::int as n from public.locked_thresholds_backup`);
+check('(L-28) anon cannot read the backup', Boolean(seenAnon.error) || seenAnon.rows?.[0]?.n === 0, JSON.stringify(seenAnon));
 check('(c) re-applying 120 succeeds', (await up('20261212120000_adjustable_thresholds')) === 'ok');
 const after = (await su(`select thresholds from public.photo_private where photo_id = $1`, [p1])).rows[0].thresholds;
 check('(c) the locked thresholds are restored, not reset to the maxima', JSON.stringify(after) === JSON.stringify(before), JSON.stringify(after));

@@ -54,4 +54,25 @@ describe('migration rollbacks', () => {
       }
     }
   });
+
+  // מגן L-28: wherever the thresholds backup table is created it also gets FORCE row level security.
+  test('every file that creates locked_thresholds_backup enables and forces row level security', () => {
+    const root = join(__dirname, '../..');
+    let found = 0;
+    for (const dir of ['supabase/migrations', 'supabase/rollback']) {
+      for (const name of readdirSync(join(root, dir))) {
+        const text = readFileSync(join(root, dir, name), 'utf8')
+          .split('\n')
+          .filter((line) => !line.trim().startsWith('--'))
+          .join('\n');
+        if (!/create\s+table\s+(if\s+not\s+exists\s+)?public\.locked_thresholds_backup/i.test(text)) continue;
+        found += 1;
+        expect(text).toMatch(/alter\s+table\s+public\.locked_thresholds_backup\s+enable\s+row\s+level\s+security/i);
+        expect(text).toMatch(/alter\s+table\s+public\.locked_thresholds_backup\s+force\s+row\s+level\s+security/i);
+        expect(text).toMatch(/revoke\s+all\s+on\s+table\s+public\.locked_thresholds_backup\s+from\s+public,\s*anon,\s*authenticated/i);
+        expect(text).not.toMatch(/create\s+policy[^;]*locked_thresholds_backup/i);
+      }
+    }
+    expect(found).toBe(1);
+  });
 });
