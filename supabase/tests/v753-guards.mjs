@@ -1,0 +1,70 @@
+// v7.5.3 database side: L-32, L-30, L-33, I-8, I-9, L-34. Nothing here touches a real Supabase project.
+import { setup } from './social-harness.mjs';
+
+const { db, check, query, as, su, user, done } = await setup();
+const claims = (sub, role) =>
+  db.exec(`reset role; select set_config('request.jwt.claim.sub', '${sub ?? ''}', false), set_config('request.jwt.claim.role', '', false),
+    set_config('request.jwt.claims', '${JSON.stringify({ ...(sub ? { sub } : {}), ...(role ? { role } : {}) })}', false)`);
+const clear = () =>
+  db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claim.role', '', false), set_config('request.jwt.claims', '', false)`);
+const asJob = async (sql, params) => {
+  await clear();
+  return query(sql, params);
+};
+const asService = async (sql, params) => {
+  await claims(null, 'service_role');
+  await db.exec('set role service_role');
+  const out = await query(sql, params);
+  await clear();
+  return out;
+};
+
+// ---------- L-32 ----------
+const flags = async () => (await su(`select account_purge_enabled as p, account_file_purge_enabled as f from public.product_config`)).rows[0];
+check('both flags are off by default', JSON.stringify(await flags()) === JSON.stringify({ p: false, f: false }));
+const ids = [];
+for (let i = 0; i < 3; i += 1) {
+  const id = (await su(`select gen_random_uuid() as id`)).rows[0].id;
+  ids.push(id);
+  await su(`insert into private.account_file_purge_queue (user_id) values ($1)`, [id]);
+}
+const claimNone = await asService(`select * from public.account_file_purge_claim(10)`);
+check('L-32 file flag off: claim hands out nothing', (claimNone.rows?.length ?? 0) === 0 && !claimNone.error, JSON.stringify(claimNone));
+await su(`update public.product_config set account_file_purge_enabled = true`);
+const claimFile = await asService(`select * from public.account_file_purge_claim(10)`);
+check('L-32 file flag on, account purge off: claim hands out the queued rows', claimFile.rows?.length === 3, JSON.stringify(claimFile));
+const gate = await asService(`select public.account_file_purge_enabled() as e`);
+check('L-32 the gate follows only the file flag', gate.rows?.[0]?.e === true, JSON.stringify(gate));
+await su(`update private.account_file_purge_queue set claimed_at = null, attempts = 0`);
+await su(`update public.product_config set account_file_purge_enabled = false`);
+
+// ---------- L-30 / L-33 ----------
+const openAlerts = async () => (await asService(`select kind, detail, seen_count from public.ops_alerts_open()`)).rows;
+// pg_net is not installed in PGlite: a wanted call raises the alert, repeatedly = one open row with a count.
+await su(`update public.product_config set account_file_purge_enabled = true`);
+await asJob(`select private.run_account_file_purge_call()`);
+await asJob(`select private.run_account_file_purge_call()`);
+let alerts = await openAlerts();
+check('L-30 pg_net missing: one open pg_net_missing alert, seen twice', alerts.length === 1 && alerts[0].kind === 'pg_net_missing' && alerts[0].seen_count === 2, JSON.stringify(alerts));
+check('L-30 the migration does not install pg_net', (await su(`select count(*)::int as n from pg_extension where extname = 'pg_net'`)).rows[0].n === 0);
+// flags off: the scheduled call does nothing and raises no pg_net alert when there is nothing to do? It still
+// checks stuck accounts; with no stuck account nothing new appears.
+await su(`update public.product_config set account_file_purge_enabled = false`);
+
+// L-33: a stuck account (10 attempts, not done)
+await su(`update private.account_file_purge_queue set attempts = 10 where user_id = $1`, [ids[0]]);
+await asJob(`select private.run_account_file_purge_call()`);
+alerts = await openAlerts();
+check('L-33 stuck account: alert raised', alerts.some((a) => a.kind === 'account_file_purge_stuck' && a.detail.startsWith('1 ')), JSON.stringify(alerts));
+await su(`update private.account_file_purge_queue set done_at = now() where user_id = $1`, [ids[0]]);
+await asJob(`select private.run_account_file_purge_call()`);
+alerts = await openAlerts();
+check('L-33 no stuck account any more: alert resolved', !alerts.some((a) => a.kind === 'account_file_purge_stuck'), JSON.stringify(alerts));
+for (const who of [null]) {
+  const out = await as(who, `select * from public.ops_alerts_open()`);
+  check('anon cannot read the alerts', Boolean(out.error), out.error || 'ran');
+}
+const userAlerts = await as(await user('alert_probe'), `select * from private.ops_alerts`);
+check('a user cannot read private.ops_alerts', Boolean(userAlerts.error) || (userAlerts.rows?.length ?? 0) === 0, JSON.stringify(userAlerts).slice(0, 200));
+
+done('V753 GUARDS OK');
