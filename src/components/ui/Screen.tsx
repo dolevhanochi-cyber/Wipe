@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
+import { PAGE_GRADIENT } from '@/constants/colors';
 import { colors } from '@/constants/theme';
 
 type Props = {
@@ -44,6 +45,7 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,
+    experimental_backgroundImage: PAGE_GRADIENT,
   },
   flex: {
     flex: 1,

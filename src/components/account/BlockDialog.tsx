@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     borderColor: colors.text,
   },
   boxOn: {
-    backgroundColor: colors.unlike,
+    backgroundColor: colors.badgeBg,
   },
   check: {
     ...rtlText,
@@ -123,12 +123,12 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.unlike,
+    backgroundColor: colors.dangerFill,
   },
   blockLabel: {
     fontFamily: font.bold,
     fontSize: 16,
-    color: colors.ink,
+    color: colors.onDanger,
   },
   cancel: {
     minHeight: 48,
