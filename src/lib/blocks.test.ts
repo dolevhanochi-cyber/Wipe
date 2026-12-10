@@ -29,8 +29,9 @@ describe('user blocks', () => {
     expect(dialog).toContain("t('other.block_confirm_cta')");
     expect(dialog).toContain("t('blocked.also_report')");
     expect(dialog).toContain("t('common.cancel')");
-    expect(dialog).toContain('colors.unlike');
-    expect(colors.unlike).toBe('#FF6B6B');
+    // Theme B (decision 66): the block button is danger_fill with on_danger text.
+    expect(dialog).toContain('colors.dangerFill');
+    expect(colors.dangerFill).toBe('#B3261E');
     expect(dialog).toContain('useState(false)');
     expect(home).toContain("t('toast.blocked'");
     expect(home).toContain("t('toast.undo')");
