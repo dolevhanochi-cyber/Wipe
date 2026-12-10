@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     fontFamily: font.bold,
     fontSize: 13,
     lineHeight: 15,
-    color: colors.gold,
+    color: colors.link,
   },
   strip: {
     position: 'absolute',

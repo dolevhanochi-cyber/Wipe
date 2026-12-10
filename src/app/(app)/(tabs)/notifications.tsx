@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.elevated,
   },
   thumbDanger: {
-    backgroundColor: '#3A2230',
+    backgroundColor: colors.dangerTile,
   },
   copy: {
     flex: 1,

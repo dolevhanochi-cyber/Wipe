@@ -166,14 +166,15 @@ function ProfileRoll({ active }: { active: boolean }) {
   const body = 'M3.3 7.4V17.4C3.3 19.2 6.5 20.6 10.5 20.6S17.7 19.2 17.7 17.4V7.4Z';
   const core = active ? '#6B4700' : '#5A667D';
   const ink = active ? '#2A1F0D' : '#2B3752';
-  const outline = active ? '#B97F00' : '#6A7686';
-  const sheet = active ? '#CFC6B3' : '#8B97AD';
+  // Inactive edges lightened for theme B glass (#2E4062-ish): >= 3:1 (decision 66 note).
+  const outline = active ? '#B97F00' : '#C9D3E3';
+  const sheet = active ? '#CFC6B3' : '#C9D3E3';
   return (
     <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24" fill="none">
       <Defs>
         <LinearGradient id={left} x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor={active ? '#FFE27A' : '#9AA6BC'} />
-          <Stop offset="1" stopColor={active ? '#E8A100' : '#6D7A92'} />
+          <Stop offset="1" stopColor={active ? '#E8A100' : '#8B97AD'} />
         </LinearGradient>
         <LinearGradient id={right} x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor={active ? '#FFFFFF' : '#DCE3EE'} />

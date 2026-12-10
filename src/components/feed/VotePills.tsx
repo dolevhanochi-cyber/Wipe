@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { votePillPieces, voteRowStyle, VOTE_PILLS } from '@/constants/vote-pills';
-import { font } from '@/constants/theme';
+import { GOLD_BUTTON_GRADIENT } from '@/constants/colors';
+import { colors, font } from '@/constants/theme';
 import type { VoteValue } from '@/lib/votes';
 
 const voteUp = require('@/assets/brand/buttons/vote-up.png');
@@ -80,8 +81,8 @@ function VotePill({
     </Text>
   );
   const extra = like ? (
-    <View key="extra" testID="vote-count" style={styles.count}>
-      <Text style={styles.countText}>{likes}</Text>
+    <View key="extra" testID="vote-count" style={[styles.count, selected && styles.countOnLike]}>
+      <Text style={[styles.countText, selected && styles.countTextOnLike]}>{likes}</Text>
     </View>
   ) : locked ? (
     <View key="extra" testID="vote-lock">
@@ -127,7 +128,7 @@ function CheckGlyph() {
     <Svg width={12} height={12} viewBox="0 0 12 12">
       <Path
         d="M2 6.2 4.6 9 10 3"
-        stroke="#1E1A12"
+        stroke={colors.onGold}
         strokeWidth={1.8}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -140,10 +141,10 @@ function CheckGlyph() {
 function LockGlyph() {
   return (
     <Svg width={VOTE_PILLS.lock} height={VOTE_PILLS.lock} viewBox="0 0 24 24" fill="none">
-      <Path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="#A8B4C8" strokeWidth={1.8} strokeLinecap="round" />
+      <Path d="M8 11V8a4 4 0 0 1 8 0v3" stroke={colors.textSecondary} strokeWidth={1.8} strokeLinecap="round" />
       <Path
         d="M6.5 11h11v8.2a1.2 1.2 0 0 1-1.2 1.2H7.7a1.2 1.2 0 0 1-1.2-1.2V11z"
-        stroke="#A8B4C8"
+        stroke={colors.textSecondary}
         strokeWidth={1.8}
       />
     </Svg>
@@ -161,24 +162,23 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#1C2A40',
-    experimental_backgroundImage: 'linear-gradient(180deg,#24324B,#1C2A40)',
-    boxShadow: '0 6px 14px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08)',
+    backgroundColor: colors.unlikePill,
+    boxShadow: '0 6px 14px rgba(8,14,30,.35), inset 0 1px 0 rgba(255,255,255,.08)',
   },
-  likePill: { borderColor: 'rgba(255,201,40,0.85)' },
-  unlikePill: { borderColor: 'rgba(255,107,107,0.65)' },
+  likePill: { backgroundColor: colors.likePill, borderColor: colors.gold },
+  unlikePill: { backgroundColor: colors.unlikePill, borderColor: 'rgba(255,255,255,.18)' },
   likeOn: {
-    backgroundColor: '#FFC928',
-    borderColor: '#FFC928',
-    experimental_backgroundImage: 'linear-gradient(180deg,#FFD54F,#FFC928 55%,#F2B705)',
-    boxShadow: '0 8px 22px rgba(255,201,40,.28), 0 0 0 3px #0B1424, 0 0 0 5px #FFC928',
+    backgroundColor: colors.gold,
+    borderColor: colors.gold,
+    experimental_backgroundImage: GOLD_BUTTON_GRADIENT,
+    boxShadow: `0 8px 22px rgba(255,201,40,.28), 0 0 0 3px ${colors.cardTop}, 0 0 0 5px ${colors.gold}`,
   },
   unlikeOn: {
     backgroundColor: 'rgba(255,107,107,0.22)',
-    borderColor: '#FF6B6B',
-    boxShadow: '0 6px 14px rgba(0,0,0,.35), 0 0 0 3px #0B1424, 0 0 0 5px #FFC928',
+    borderColor: colors.badgeBg,
+    boxShadow: `0 6px 14px rgba(8,14,30,.35), 0 0 0 3px ${colors.cardTop}, 0 0 0 5px ${colors.gold}`,
   },
-  pillOff: { opacity: 0.45, borderColor: 'rgba(168,180,200,0.45)' },
+  pillOff: { opacity: 0.45, borderColor: 'rgba(225,231,240,0.45)' },
   pressedDark: { filter: 'brightness(0.8)' },
   pressedScale: { transform: [{ scale: 0.97 }] },
   inner: {
@@ -198,27 +198,30 @@ const styles = StyleSheet.create({
   },
   likeCircle: { backgroundColor: 'rgba(74,222,168,0.20)', borderColor: 'rgba(74,222,168,0.55)' },
   unlikeCircle: { backgroundColor: 'rgba(255,107,107,0.22)', borderColor: 'rgba(255,107,107,0.60)' },
-  likeCircleOn: { backgroundColor: '#0B1424', borderColor: '#0B1424' },
+  likeCircleOn: { backgroundColor: colors.toast, borderColor: colors.toast },
   iconMuted: { filter: 'grayscale(0.7)' },
   icon: { width: VOTE_PILLS.icon, height: VOTE_PILLS.icon },
   word: {
     fontFamily: font.englishBold,
     fontSize: VOTE_PILLS.labelSize,
     fontWeight: '700',
-    color: '#F7F2E8',
+    color: colors.text,
   },
-  wordOnLike: { color: '#1E1A12' },
-  wordMuted: { color: '#A8B4C8' },
+  wordOnLike: { color: colors.onGold },
+  wordMuted: { color: colors.textSecondary },
   count: {
     height: VOTE_PILLS.countHeight,
     minWidth: VOTE_PILLS.countMinWidth,
     paddingHorizontal: VOTE_PILLS.countPadX,
     borderRadius: VOTE_PILLS.countRadius,
-    backgroundColor: '#0B1424',
+    backgroundColor: colors.gold,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  countText: { fontFamily: font.englishBold, fontSize: 13, fontWeight: '700', color: '#FFC928' },
+  /** On the gold (liked) pill the count turns dark so it stays a chip. */
+  countOnLike: { backgroundColor: colors.toast },
+  countText: { fontFamily: font.englishBold, fontSize: 13, fontWeight: '700', color: colors.onGold },
+  countTextOnLike: { color: colors.link },
   check: {
     position: 'absolute',
     left: 4,
@@ -226,9 +229,9 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: '#FFC928',
+    backgroundColor: colors.gold,
     borderWidth: 2,
-    borderColor: '#0B1424',
+    borderColor: colors.cardTop,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 2,
