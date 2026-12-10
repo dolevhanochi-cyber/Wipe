@@ -15,6 +15,7 @@ import { preparePhotoJpeg, PhotoPrepareError } from '@/lib/prepare-photo';
 import { publishStrippedObject, stripStoredExif } from '@/lib/strip-stored';
 import { getSupabase } from '@/lib/supabase';
 import { loadMyReactions } from '@/lib/reactions';
+import { binUiEnabled, hideBinOnMissingSchema } from '@/lib/bin-schema';
 import { selectPhotosWithSocialFallback, socialSchemaMissing } from '@/lib/social-schema';
 import type { Thresholds } from '@/lib/thresholds';
 import { canCastVote, applyCounters, type VoteValue } from '@/lib/votes';
@@ -61,14 +62,19 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
   const selectFeed = (fields: string) => {
     let q = supabase.from('photos').select(fields).is('deleted_at', null);
     // A photo in the bin is not in the public feed. It lives in the bin tab.
-    if (PRODUCT_CONFIG.recycleBinEnabled) q = q.is('bin_entered_at', null);
+    if (binUiEnabled()) q = q.is('bin_entered_at', null);
     return q;
   };
   // M-8: one retry without wow_count / reaction_counts if the database does not have them yet.
-  const { data, error } = await selectPhotosWithSocialFallback(
-    (fields) => selectFeed(fields).order('created_at', { ascending: false }).limit(40),
-    (withoutSocial) => feedPhotoFields({ withoutSocial }),
-  );
+  const readFeed = () =>
+    selectPhotosWithSocialFallback(
+      (fields) => selectFeed(fields).order('created_at', { ascending: false }).limit(40),
+      (withoutSocial) => feedPhotoFields({ withoutSocial }),
+    );
+  let { data, error } = await readFeed();
+  // L-21: the bin client went live before the bin migration. Hide the bin for the session and
+  // read the feed once more without the bin columns and filter. Other errors are not retried.
+  if (error && binUiEnabled() && hideBinOnMissingSchema(error)) ({ data, error } = await readFeed());
   if (error) throw error;
 
   const rows = (data ?? []) as unknown as PhotoRow[];

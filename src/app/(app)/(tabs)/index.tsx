@@ -26,6 +26,7 @@ import { emailIsVerified } from '@/lib/account-gate';
 import { blockErrorMessage, feedWithoutOwner, unblockUser } from '@/lib/blocks';
 import { fileReport } from '@/lib/admin';
 import { reportErrorMessage } from '@/lib/report-errors';
+import { useBinUiEnabled } from '@/lib/bin-schema';
 import { binDeck, loadBinFeed, loadOwnBin, type BinPhoto, type OwnBinPhoto } from '@/lib/bin';
 import { castVote, clearVote, loadFeed, type FeedPhoto } from '@/lib/feed';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
@@ -52,7 +53,10 @@ export default function HomeScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [homeTab, setHomeTab] = useState<HomeTab>('public');
+  const [pickedTab, setHomeTab] = useState<HomeTab>('public');
+  const binOn = useBinUiEnabled(); // L-21: false once this session learned the bin schema is missing
+  // If the bin got hidden while its tab was open, show the public feed.
+  const homeTab: HomeTab = !binOn && pickedTab === 'bin' ? 'public' : pickedTab;
   const [blockToast, setBlockToast] = useState<FeedPhoto | null>(null);
   const blockedPhotos = useRef<FeedPhoto[]>([]);
   // Decision 54: after a swipe, the feed moves to the card that was under the page.
@@ -104,7 +108,7 @@ export default function HomeScreen() {
   );
 
   useEffect(() => {
-    if (!userId || userId === 'preview' || !PRODUCT_CONFIG.recycleBinEnabled) return undefined;
+    if (!userId || userId === 'preview' || !binOn) return undefined;
     let active = true;
     Promise.all([loadBinFeed(userId), loadOwnBin(userId)])
       .then(([deck, own]) => {
@@ -118,7 +122,7 @@ export default function HomeScreen() {
     return () => {
       active = false;
     };
-  }, [userId, homeTab, t]);
+  }, [userId, homeTab, t, binOn]);
 
   useEffect(() => {
     if (!binToast) return undefined;
@@ -273,7 +277,7 @@ export default function HomeScreen() {
           binCount={binDeck(binPhotos, userId, skipped).length}
         />
       ) : null}
-      {homeTab === 'bin' && PRODUCT_CONFIG.recycleBinEnabled && userId ? (
+      {homeTab === 'bin' && binOn && userId ? (
         <BinTab
           deck={binDeck(binPhotos, userId, skipped)}
           own={ownBin}

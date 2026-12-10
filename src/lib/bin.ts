@@ -1,9 +1,11 @@
 import { t } from '@/i18n';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import type { FeedPhoto } from '@/lib/feed';
+import { binUiEnabled, hideBinOnMissingSchema } from '@/lib/bin-schema';
 import { feedPhotoFields } from '@/lib/photo-rules';
 import { parseThresholds, thresholdsOrMax } from '@/lib/thresholds';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
+import { selectPhotosWithSocialFallback } from '@/lib/social-schema';
 import { getSupabase } from '@/lib/supabase';
 
 /**
@@ -105,17 +107,24 @@ async function ownersOf(rows: PhotoRow[]) {
 
 /** The bin tab for everyone else: public columns only. The database hides R and the progress. */
 export async function loadBinFeed(userId: string): Promise<BinPhoto[]> {
-  if (!PRODUCT_CONFIG.recycleBinEnabled) return [];
+  if (!binUiEnabled()) return [];
   const supabase = getSupabase();
   if (!supabase) throw new Error(configMessage(getSupabaseConfigStatus()));
-  const { data, error } = await supabase
-    .from('photos')
-    .select(feedPhotoFields().join(', '))
-    .is('deleted_at', null)
-    .not('bin_entered_at', 'is', null)
-    .neq('owner_id', userId)
-    .order('bin_ends_at', { ascending: true })
-    .limit(40);
+  // M-8 fallback for wow/reactions (one retry), L-21 for the bin columns themselves.
+  const { data, error } = await selectPhotosWithSocialFallback(
+    (fields) =>
+      supabase
+        .from('photos')
+        .select(fields)
+        .is('deleted_at', null)
+        .not('bin_entered_at', 'is', null)
+        .neq('owner_id', userId)
+        .order('bin_ends_at', { ascending: true })
+        .limit(40),
+    (withoutSocial) => feedPhotoFields({ withoutSocial }),
+  );
+  // L-21: the bin columns are missing. Hide the bin for the session. There is nothing to retry.
+  if (error && hideBinOnMissingSchema(error)) return [];
   if (error) throw error;
   const rows = (data ?? []) as unknown as PhotoRow[];
   const names = await ownersOf(rows);
@@ -150,16 +159,21 @@ export function binReturnGoal(binReturnGoalValue: number | null, thresholds: unk
 
 /** The owner's own bin photos with their private numbers. RLS returns photo_private only to the owner. */
 export async function loadOwnBin(userId: string): Promise<OwnBinPhoto[]> {
-  if (!PRODUCT_CONFIG.recycleBinEnabled) return [];
+  if (!binUiEnabled()) return [];
   const supabase = getSupabase();
   if (!supabase) throw new Error(configMessage(getSupabaseConfigStatus()));
-  const { data, error } = await supabase
-    .from('photos')
-    .select(feedPhotoFields().join(', '))
-    .eq('owner_id', userId)
-    .is('deleted_at', null)
-    .not('bin_entered_at', 'is', null)
-    .order('bin_ends_at', { ascending: true });
+  const { data, error } = await selectPhotosWithSocialFallback(
+    (fields) =>
+      supabase
+        .from('photos')
+        .select(fields)
+        .eq('owner_id', userId)
+        .is('deleted_at', null)
+        .not('bin_entered_at', 'is', null)
+        .order('bin_ends_at', { ascending: true }),
+    (withoutSocial) => feedPhotoFields({ withoutSocial }),
+  );
+  if (error && hideBinOnMissingSchema(error)) return [];
   if (error) throw error;
   const rows = (data ?? []) as unknown as PhotoRow[];
   if (rows.length === 0) return [];
@@ -172,6 +186,8 @@ export async function loadOwnBin(userId: string): Promise<OwnBinPhoto[]> {
         : 'photo_id, downs_count, likes_at_bin_entry, bin_return_goal, bin_wows',
     )
     .in('photo_id', rows.map((row) => row.id));
+  // L-21: the private bin columns (likes_at_bin_entry, bin_return_goal, bin_wows) are missing too.
+  if (hiddenError && hideBinOnMissingSchema(hiddenError)) return [];
   if (hiddenError) throw new Error(t('err.private_counts'));
   const secret = new Map<
     string,

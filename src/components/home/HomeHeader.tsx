@@ -9,6 +9,7 @@ import { useLocale } from '@/components/i18n/LocaleProvider';
 import { Button } from '@/components/ui/Button';
 import { feedSep } from '@/constants/feed-sep';
 import { colors, font } from '@/constants/theme';
+import { useBinUiEnabled } from '@/lib/bin-schema';
 import { photoUrl, type FeedPhoto } from '@/lib/feed';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import {
@@ -50,6 +51,7 @@ export function HomeHeader({
   binCount?: number;
 }) {
   const { t } = useTranslation();
+  const binOn = useBinUiEnabled(); // L-21: hides itself if the bin schema is missing
   const { locale } = useLocale();
   const heading = locale === 'en' ? font.englishBold : font.heading;
   const body = locale === 'en' ? font.english : font.regular;
@@ -187,7 +189,7 @@ export function HomeHeader({
       <View style={styles.tabs}>
         {(['public', 'following', 'theme', 'bin'] as const)
           .filter((item) => item !== 'following' || PRODUCT_CONFIG.followingTabEnabled)
-          .filter((item) => item !== 'bin' || PRODUCT_CONFIG.recycleBinEnabled)
+          .filter((item) => item !== 'bin' || binOn)
           .map((item) => (
           <Pressable
             key={item}

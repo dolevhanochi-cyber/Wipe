@@ -30,6 +30,18 @@ export function isMissingSchemaError(error: unknown): boolean {
   );
 }
 
+/**
+ * מגן L-21: the error names a recycle-bin column (photos.bin_entered_at / bin_ends_at, or the private
+ * likes_at_bin_entry / bin_return_goal / bin_wows / bin_trips). Those belong to the bin migration,
+ * not to the wow/reaction one, so they never mark the social schema as missing.
+ */
+export function isBinColumnError(error: unknown): boolean {
+  if (!isMissingSchemaError(error)) return false;
+  const e = error as { message?: unknown; details?: unknown; hint?: unknown };
+  const text = [e.message, e.details, e.hint].filter((part): part is string => typeof part === 'string').join(' ');
+  return /\b(bin_entered_at|bin_ends_at|bin_return_goal|bin_wows|bin_trips|likes_at_bin_entry)\b/.test(text);
+}
+
 export function markSocialSchemaMissing(): void {
   if (missing) return;
   missing = true;
@@ -64,6 +76,8 @@ export async function selectPhotosWithSocialFallback<R extends { error: unknown 
   const socialWanted = (PRODUCT_CONFIG.wowEnabled || PRODUCT_CONFIG.reactionsEnabled) && !socialSchemaMissing();
   const first = await run(fields(false).join(', '));
   if (!first.error || !socialWanted || !isMissingSchemaError(first.error)) return first;
+  // L-21: a missing bin column is not a social problem. Leave it to the bin fallback.
+  if (isBinColumnError(first.error)) return first;
   markSocialSchemaMissing();
   return run(fields(true).join(', '));
 }
@@ -79,7 +93,7 @@ export async function socialCall<T>(call: () => Promise<T>, fallback: () => T): 
   try {
     return await call();
   } catch (error) {
-    if (isMissingSchemaError(error)) {
+    if (isMissingSchemaError(error) && !isBinColumnError(error)) {
       markSocialSchemaMissing();
       return fallback();
     }
