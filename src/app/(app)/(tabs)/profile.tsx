@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginHorizontal: 14,
     marginTop: 6,
-    color: colors.gold,
+    color: colors.link,
     fontSize: 13,
   },
   badge: {
