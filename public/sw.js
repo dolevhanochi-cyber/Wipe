@@ -1,6 +1,6 @@
 // Bump CACHE when the exported shell changes. The file bytes have to change
 // or an installed worker keeps the previous copy and never runs this one.
-const CACHE = 'wipe-shell-v65b';
+const CACHE = 'wipe-shell-v66a';
 // Filled after export by scripts/precache-manifest.mjs. Every /_expo/static file.
 const PRECACHE = [];
 
