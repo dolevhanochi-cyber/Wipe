@@ -7,7 +7,7 @@ import { join } from 'node:path';
 describe('service worker cache', () => {
   test('activate keeps the current shell and falls back to the cached root', () => {
     const source = readFileSync(join(__dirname, '../../public/sw.js'), 'utf8');
-    expect(source).toContain("const CACHE = 'wipe-shell-v60'");
+    expect(source).toContain("const CACHE = 'wipe-shell-v61'");
     expect(source).toContain('const PRECACHE = [];');
     expect(source).toContain("key !== CACHE");
     expect(source).toContain("cache.put('/', response.clone())");
