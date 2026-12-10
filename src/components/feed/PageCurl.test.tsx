@@ -376,4 +376,18 @@ describe('PageCurl reduced motion observations (QA O-1, O-2)', () => {
       expect(slot.right).toBeUndefined();
     }
   });
+
+  test('O-2: reduced motion, gold card dragged left: the page does not move', () => {
+    const view = mount('reduced', -W * 0.3, { downAllowed: false, blockedShift: -24 });
+    const page = styleOf(view.tree, 'feed-card');
+    expect(page.transform).toBeUndefined();
+  });
+
+  test('O-2 guard: outside reduced motion the gold left-drag rubber band is unchanged', () => {
+    for (const mode of ['curl', 'flat', 'native'] as const) {
+      const view = mount(mode, -W * 0.3, { downAllowed: false, blockedShift: -24 });
+      const page = styleOf(view.tree, 'feed-card');
+      expect(page.transform).toEqual([{ translateX: -24 }]);
+    }
+  });
 });

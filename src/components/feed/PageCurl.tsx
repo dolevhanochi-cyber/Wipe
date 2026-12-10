@@ -322,8 +322,9 @@ export const PageCurl = forwardRef<PageCurlHandle, Props>(function PageCurl(prop
   const haloRadius = width * PAGE_CURL.haloRadiusFrac;
 
   // Page front: clipped to the flat part (web), or slid aside (native has no Skia yet).
+  // Reduced motion: the card never moves, so the gold/star left-drag rubber band is not applied (QA O-2).
   let pageExtra: ViewStyle | null = null;
-  if (props.blockedShift !== 0 && !anim) {
+  if (props.blockedShift !== 0 && !anim && mode !== 'reduced') {
     pageExtra = { transform: [{ translateX: props.blockedShift }] };
   } else if (active && mode === 'native') {
     pageExtra = { transform: [{ translateX: shownDx }], opacity: pageOpacity };
