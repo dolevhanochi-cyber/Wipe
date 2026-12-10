@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   creatorLikes: {
-    color: colors.gold,
+    color: colors.link,
     fontSize: 12,
   },
   tile: {
