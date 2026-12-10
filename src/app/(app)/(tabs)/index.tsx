@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type ScrollViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/auth/AuthProvider';
@@ -33,6 +34,13 @@ import { subscribePhotoRefresh } from '@/lib/photo-refresh';
 import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPaddingStyle, tabToastBottom } from '@/constants/tabbar';
 import { photoDetailVisibility } from '@/lib/photo-rules';
 import type { VoteValue } from '@/lib/votes';
+import type { CurlSide } from '@/lib/page-curl';
+import { openUndo } from '@/lib/undo-window';
+
+/** Event-time clock for the swipe hand-off (kept out of render). */
+function wallClock(): number {
+  return Date.now();
+}
 
 export default function HomeScreen() {
   const { t } = useTranslation();
@@ -47,6 +55,12 @@ export default function HomeScreen() {
   const [homeTab, setHomeTab] = useState<HomeTab>('public');
   const [blockToast, setBlockToast] = useState<FeedPhoto | null>(null);
   const blockedPhotos = useRef<FeedPhoto[]>([]);
+  // Decision 54: after a swipe, the feed moves to the card that was under the page.
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
+  const scrollY = useRef(0);
+  const cardY = useRef<Record<string, number>>({});
+  const [arrival, setArrival] = useState<{ id: string; side: CurlSide; key: number } | null>(null);
+  const [swipeUndo, setSwipeUndo] = useState<{ photo: FeedPhoto; previous: VoteValue | null; deadlineMs: number } | null>(null);
   const [reportAfterBlock, setReportAfterBlock] = useState<FeedPhoto | null>(null);
   const [reportBusy, setReportBusy] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
@@ -181,9 +195,52 @@ export default function HomeScreen() {
     }
   }
 
+  function undoVote(photo: FeedPhoto, previous: VoteValue | null) {
+    if (!userId || busyId || !feedCardAcceptsVote(userId, photo.owner_id)) return;
+    if (photo.demo) {
+      setPhotos((current) =>
+        current.map((item) => (item.id === photo.id ? applyDemoVote(item, previous) : item)),
+      );
+      return;
+    }
+    setBusyId(photo.id);
+    const request = previous ? castVote(photo, previous, userId) : clearVote(photo, userId);
+    request
+      .then((updated) => {
+        setPhotos((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      })
+      .catch((undoError) => {
+        setError(undoError instanceof Error ? undoError.message : t('err.vote_undo'));
+      })
+      .finally(() => setBusyId(null));
+  }
+
+  function handOff(photo: FeedPhoto, next: FeedPhoto | null, side: CurlSide, previous: VoteValue | null): boolean {
+    if (!next) return false;
+    const from = cardY.current[photo.id];
+    const to = cardY.current[next.id];
+    if (from === undefined || to === undefined || !scrollRef.current) return false;
+    scrollRef.current.scrollTo({ y: Math.max(0, scrollY.current + (to - from)), animated: false });
+    const at = wallClock();
+    setArrival({ id: next.id, side, key: at });
+    setSwipeUndo({ photo, previous, deadlineMs: openUndo(at).deadlineMs });
+    return true;
+  }
+
+  useEffect(() => {
+    if (!swipeUndo) return undefined;
+    const timer = setTimeout(() => setSwipeUndo(null), Math.max(0, swipeUndo.deadlineMs - wallClock()));
+    return () => clearTimeout(timer);
+  }, [swipeUndo]);
+
   return (
     <View style={styles.screen}>
     <ScrollView
+      ref={scrollRef}
+      onScroll={(event) => {
+        scrollY.current = event.nativeEvent.contentOffset.y;
+      }}
+      scrollEventThrottle={16}
       style={styles.feed}
       scrollIndicatorInsets={TAB_SCROLL_INDICATOR_INSETS}
       contentContainerStyle={[styles.content, { paddingBottom: tabScrollPaddingStyle(insets.bottom, Platform.OS) as number }]}
@@ -237,9 +294,16 @@ export default function HomeScreen() {
         <Text style={styles.empty}>{t('home.empty_feed_title')}</Text>
       ) : null}
       {homeTab === 'public'
-        ? visiblePhotos.map((photo) => (
-            <PhotoCard
+        ? visiblePhotos.map((photo, index) => {
+            const next = visiblePhotos[index + 1] ?? null;
+            return (
+            <View
               key={photo.id}
+              onLayout={(event) => {
+                cardY.current[photo.id] = event.nativeEvent.layout.y;
+              }}
+            >
+            <PhotoCard
               floating
               photo={photo}
               viewerId={userId}
@@ -260,35 +324,31 @@ export default function HomeScreen() {
                 setReportBusy(false);
               }}
               onVote={(value) => void onVote(photo, value)}
-              onUndo={(previous) => {
-                if (!userId || busyId || !feedCardAcceptsVote(userId, photo.owner_id)) return;
-                if (photo.demo) {
-                  setPhotos((current) =>
-                    current.map((item) =>
-                      item.id === photo.id ? applyDemoVote(item, previous) : item,
-                    ),
-                  );
-                  return;
-                }
-                setBusyId(photo.id);
-                const request = previous
-                  ? castVote(photo, previous, userId)
-                  : clearVote(photo, userId);
-                request
-                  .then((updated) => {
-                    setPhotos((current) =>
-                      current.map((item) => (item.id === updated.id ? updated : item)),
-                    );
-                  })
-                  .catch((undoError) => {
-                    setError(undoError instanceof Error ? undoError.message : t('err.vote_undo'));
-                  })
-                  .finally(() => setBusyId(null));
-              }}
+              nextPhoto={next}
+              arrival={arrival?.id === photo.id ? { side: arrival.side, key: arrival.key } : null}
+              onSwipeHandOff={(side, previous) => handOff(photo, next, side, previous)}
+              onUndo={(previous) => undoVote(photo, previous)}
             />
-          ))
+            </View>
+            );
+          })
         : null}
     </ScrollView>
+      {swipeUndo ? (
+        <View style={[styles.toast, styles.undoToast, { bottom: tabToastBottom(insets.bottom, Platform.OS) as number }]}>
+          <Button
+            label={t('home.undo')}
+            variant="secondary"
+            testID="swipe-undo"
+            disabled={Boolean(busyId)}
+            onPress={() => {
+              const pending = swipeUndo;
+              setSwipeUndo(null);
+              undoVote(pending.photo, pending.previous);
+            }}
+          />
+        </View>
+      ) : null}
       {blockToast ? (
         <View style={[styles.toast, { bottom: tabToastBottom(insets.bottom, Platform.OS) as number }]} testID="block-toast">
           <Text style={styles.note}>{t('toast.blocked', { u: blockToast.username })}</Text>
@@ -374,6 +434,9 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     gap: 8,
+  },
+  undoToast: {
+    alignItems: 'center',
   },
   empty: {
     ...rtlText,

@@ -1,10 +1,21 @@
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useRef, useState } from 'react';
-import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import {
+  PanResponder,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { OverlayRoll } from '@/components/feed/OverlayRoll';
+import { PageCurl, useCurlMode, type PageCurlHandle, type PhotoRect } from '@/components/feed/PageCurl';
+import type { CurlSide } from '@/lib/page-curl';
 import { VotePills } from '@/components/feed/VotePills';
 import { ReactionCounts, ReactionPicker } from '@/components/feed/ReactionBar';
 import { WowChip, WowDialog, type WowDialogState } from '@/components/feed/WowDialog';
@@ -57,6 +68,12 @@ type Props = {
   onBlocked?: (photo: FeedPhoto, alsoReport: boolean) => void;
   /** Home feed only. Profile keeps the previous card. */
   floating?: boolean;
+  /** Decision 54: the card under this page (the next one in the feed). */
+  nextPhoto?: FeedPhoto | null;
+  /** Decision 54: set on the next card right after a swipe hand-off, so it plays the arrival. */
+  arrival?: { side: CurlSide; key: number } | null;
+  /** Decision 54: after the flip and pop, the feed moves to the next card. Return true if it did. */
+  onSwipeHandOff?: (side: CurlSide, previous: VoteValue | null) => boolean;
 };
 
 export function PhotoCard({
@@ -70,6 +87,9 @@ export function PhotoCard({
   emailVerified = true,
   onBlocked,
   floating = false,
+  nextPhoto = null,
+  arrival = null,
+  onSwipeHandOff,
 }: Props) {
   const { t } = useTranslation();
   const { locale } = useLocale();
@@ -125,6 +145,10 @@ export function PhotoCard({
   const [flyX, setFlyX] = useState(0);
   const undoPrevious = useRef<VoteValue | null>(null);
   const reduced = prefersReducedMotion();
+  const curlMode = useCurlMode(reduced);
+  const curlRef = useRef<PageCurlHandle | null>(null);
+  const curlOnRef = useRef(false);
+  const [photoRect, setPhotoRect] = useState<PhotoRect | null>(null);
   const dxRef = useRef(0);
   const widthRef = useRef(320);
   const originX = useRef<number | null>(null);
@@ -241,6 +265,7 @@ export function PhotoCard({
       },
       onPanResponderMove: (event) => {
         if (!votingRef.current) return;
+        if (curlRef.current?.busy()) return;
         const next = swipeDxFromPage(
           event.nativeEvent.pageX,
           originX.current ?? event.nativeEvent.pageX,
@@ -260,6 +285,7 @@ export function PhotoCard({
       },
       onPanResponderRelease: (event) => {
         if (!votingRef.current) return;
+        if (curlRef.current?.busy()) return;
         finishDrag(
           swipeDxFromPage(event.nativeEvent.pageX, originX.current ?? event.nativeEvent.pageX),
         );
@@ -307,6 +333,25 @@ export function PhotoCard({
         stage: photo.stage,
         value: decision,
       });
+    if (curlOnRef.current) {
+      // Decision 54: the page curl replaces the tilt and fly-out.
+      if (decision && !blocked && !busy) {
+        const previous = photo.my_vote;
+        armUndo(previous);
+        onVote(decision);
+        curlRef.current?.commit(gestureDx, (side) => {
+          const handed = onSwipeHandOff ? onSwipeHandOff(side, previous) : false;
+          // The feed shows the undo for a handed-off card; this one has scrolled away.
+          if (handed) setUndoWindow(null);
+          return handed;
+        });
+      } else {
+        curlRef.current?.snapBack(gestureDx);
+      }
+      dxRef.current = 0;
+      setDx(0);
+      return;
+    }
     if (decision && !blocked && !busy) {
       const previous = photo.my_vote;
       const travel = decision === 'like' ? widthRef.current : -widthRef.current;
@@ -327,6 +372,8 @@ export function PhotoCard({
   }
 
   const blockedLeft = !downAllowed && dx < 0;
+  const curlOn = floating && voting;
+  curlOnRef.current = curlOn;
   const displayDx = flyX !== 0 ? flyX : rubberBandDx(dx, cardWidth, downAllowed);
   const intensity = blockedLeft ? 0 : swipeIntensity(dx, cardWidth);
   const direction = dx === 0 || blockedLeft ? null : dx > 0 ? 'like' : 'down';
@@ -348,17 +395,33 @@ export function PhotoCard({
   const hours = hoursAgo(photo.created_at, nowMs);
 
   return (
-    <View
-      testID="feed-card"
+    <CardShell
+      curlOn={curlOn}
+      curlRef={curlRef}
+      mode={curlMode}
+      dx={blockedLeft ? 0 : dx}
+      blockedShift={blockedLeft ? rubberBandDx(dx, cardWidth, downAllowed) : 0}
+      downAllowed={downAllowed}
+      photoRect={photoRect}
+      photoUri={uri}
+      next={
+        nextPhoto
+          ? {
+              source: nextPhoto.localImage ?? nextSource(nextPhoto.storage_path),
+              name: nextPhoto.demo ? t('demo.badge') : nextPhoto.username,
+            }
+          : null
+      }
+      arrival={arrival}
       onLayout={(event) => {
         const width = event.nativeEvent.layout.width;
         widthRef.current = width;
         setCardWidth(width);
       }}
-      style={[
+      cardStyle={[
         styles.card,
         floating && styles.cardFloating,
-        !reduced && {
+        !curlOn && !reduced && {
           transform: [{ translateX: displayDx }, { rotateZ: `${tilt}deg` }],
         },
       ]}
@@ -543,6 +606,15 @@ export function PhotoCard({
       <View
         testID={floating ? 'photo-frame' : undefined}
         style={floating ? photoFrameStyle : styles.photoSlot}
+        onLayout={
+          floating
+            ? (event) => {
+                const { x, y, width, height } = event.nativeEvent.layout;
+                const inset = VOTE_PILLS.framePadding + VOTE_PILLS.frameBorder;
+                setPhotoRect({ x: x + inset, y: y + inset, width: width - inset * 2, height: height - inset * 2 });
+              }
+            : undefined
+        }
         onTouchStart={
           voting || wowAllowed
             ? (event) => {
@@ -589,12 +661,14 @@ export function PhotoCard({
             contentFit="cover"
           />
         ) : null}
+        {curlOn ? null : (
         <OverlayRoll
           dx={dx}
           cardWidth={cardWidth}
           downAllowed={downAllowed && voting}
           reducedMotion={reduced}
         />
+        )}
         <View
           style={floating ? styles.badgePhysicalRight : styles.badgeOnPhoto}
           pointerEvents="none"
@@ -607,7 +681,7 @@ export function PhotoCard({
             <StagePill stage={photo.stage} />
           )}
         </View>
-        {intensity > 0 && direction ? (
+        {!curlOn && intensity > 0 && direction ? (
           <Text
             pointerEvents="none"
             style={[styles.swipeLabel, direction === 'down' && styles.swipeLabelLeft]}
@@ -760,7 +834,74 @@ export function PhotoCard({
           <Text style={styles.undoText}>{t('home.undo')}</Text>
         </Pressable>
       ) : null}
-    </View>
+    </CardShell>
+  );
+}
+
+function nextSource(path: string | null | undefined): { uri: string } | null {
+  if (!path) return null;
+  const uri = photoUrl(path);
+  return uri ? { uri } : null;
+}
+
+/** Decision 54: the floating voting card is the page; anything else stays a plain card. */
+function CardShell({
+  curlOn,
+  curlRef,
+  mode,
+  dx,
+  blockedShift,
+  downAllowed,
+  photoRect,
+  photoUri,
+  next,
+  arrival,
+  onLayout,
+  cardStyle,
+  children,
+}: {
+  curlOn: boolean;
+  curlRef: RefObject<PageCurlHandle | null>;
+  mode: ReturnType<typeof useCurlMode>;
+  dx: number;
+  blockedShift: number;
+  downAllowed: boolean;
+  photoRect: PhotoRect | null;
+  photoUri: string | null;
+  next: Parameters<typeof PageCurl>[0]['next'];
+  arrival: { side: CurlSide; key: number } | null;
+  onLayout: (event: LayoutChangeEvent) => void;
+  cardStyle: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  if (!curlOn && !arrival) {
+    return (
+      <View testID="feed-card" onLayout={onLayout} style={cardStyle}>
+        {children}
+      </View>
+    );
+  }
+  const flat = StyleSheet.flatten(cardStyle) ?? {};
+  const { marginHorizontal, marginBottom, ...pageStyle } = flat;
+  return (
+    <PageCurl
+      ref={curlRef}
+      enabled={curlOn}
+      mode={mode}
+      dx={dx}
+      blockedShift={blockedShift}
+      downAllowed={downAllowed}
+      photoRect={photoRect}
+      photoUri={photoUri}
+      next={next}
+      arrival={arrival}
+      outerStyle={{ marginHorizontal, marginBottom }}
+      pageStyle={pageStyle}
+      onLayout={onLayout}
+      testID="feed-card"
+    >
+      {children}
+    </PageCurl>
   );
 }
 

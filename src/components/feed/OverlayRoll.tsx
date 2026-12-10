@@ -120,3 +120,66 @@ const styles = StyleSheet.create({
     left: 0,
   },
 });
+
+/**
+ * Decision 54: the same decision-20 faces, drawn under the lifting page by PageCurl.
+ * Driven by explicit values so the commit timeline (pop, arrival) can scale and fade it.
+ */
+export function RollFaces({
+  side,
+  face,
+  size,
+  scale,
+  opacity,
+  fadeMs,
+  testIDPrefix = 'curl-roll',
+}: {
+  side: OverlaySide | null;
+  face: OverlayFace | null;
+  size: number;
+  scale: number;
+  opacity: number;
+  fadeMs: number;
+  testIDPrefix?: string;
+}) {
+  useEffect(() => {
+    try {
+      preloadOverlayRolls();
+    } catch {
+      // The feed still renders if a roll cannot be decoded.
+    }
+  }, []);
+  return (
+    <View pointerEvents="none" style={{ width: size, height: size, transform: [{ scale }] }}>
+      {sides.flatMap((s) =>
+        steps.map((f) => {
+          const visible = side === s && face === f;
+          return (
+            <Image
+              key={`${s}-${f}`}
+              pointerEvents="none"
+              source={faces[s][f]}
+              testID={`${testIDPrefix}-${s}-${f}`}
+              style={[
+                styles.face,
+                { width: size, height: size },
+                {
+                  opacity: visible ? opacity : 0,
+                  transitionProperty: 'opacity',
+                  transitionDuration: `${fadeMs}ms`,
+                },
+              ]}
+              contentFit="contain"
+              cachePolicy="memory-disk"
+              alt=""
+              accessibilityLabel=""
+              accessible={false}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            />
+          );
+        }),
+      )}
+    </View>
+  );
+}
