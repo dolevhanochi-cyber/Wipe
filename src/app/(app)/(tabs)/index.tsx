@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -27,7 +28,7 @@ import { castVote, clearVote, loadFeed, type FeedPhoto } from '@/lib/feed';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { feedCardAcceptsVote } from '@/lib/feed-visibility';
 import { subscribePhotoRefresh } from '@/lib/photo-refresh';
-import { TAB_SCROLL_INDICATOR_INSETS, TABBAR, tabScrollPadding } from '@/constants/tabbar';
+import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPaddingStyle, tabToastBottom } from '@/constants/tabbar';
 import { photoDetailVisibility } from '@/lib/photo-rules';
 import type { VoteValue } from '@/lib/votes';
 
@@ -141,7 +142,7 @@ export default function HomeScreen() {
     <ScrollView
       style={styles.feed}
       scrollIndicatorInsets={TAB_SCROLL_INDICATOR_INSETS}
-      contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}
+      contentContainerStyle={[styles.content, { paddingBottom: tabScrollPaddingStyle(insets.bottom, Platform.OS) as number }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
     >
       {!configured ? (
@@ -233,7 +234,7 @@ export default function HomeScreen() {
         : null}
     </ScrollView>
       {blockToast ? (
-        <View style={[styles.toast, { bottom: TABBAR.undoToastBottom }]} testID="block-toast">
+        <View style={[styles.toast, { bottom: tabToastBottom(insets.bottom, Platform.OS) as number }]} testID="block-toast">
           <Text style={styles.note}>{t('toast.blocked', { u: blockToast.username })}</Text>
           <Button
             label={t('toast.undo')}
@@ -258,7 +259,7 @@ export default function HomeScreen() {
         </View>
       ) : null}
       {reportAfterBlock && userId ? (
-        <View style={[styles.toast, { bottom: TABBAR.undoToastBottom + 160 }]} testID="block-report-followup">
+        <View style={[styles.toast, { bottom: tabToastBottom(insets.bottom, Platform.OS, 160) as number }]} testID="block-report-followup">
           <ReportReasons
             title={t('report.title')}
             busy={reportBusy}

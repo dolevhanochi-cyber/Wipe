@@ -2,13 +2,13 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
-import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPadding } from '@/constants/tabbar';
+import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPaddingStyle } from '@/constants/tabbar';
 import { colors, font, rtlText } from '@/constants/theme';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { STAGE_CONFIG } from '@/lib/stage-config';
@@ -74,7 +74,7 @@ export default function UploadScreen() {
     <ScrollView
       style={styles.screen}
       scrollIndicatorInsets={TAB_SCROLL_INDICATOR_INSETS}
-      contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}
+      contentContainerStyle={[styles.content, { paddingBottom: tabScrollPaddingStyle(insets.bottom, Platform.OS) as number }]}
     >
       <Text testID="upload-screen" style={styles.title}>
         {t('upload.title')}

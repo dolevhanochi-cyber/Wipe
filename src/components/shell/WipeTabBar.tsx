@@ -6,9 +6,10 @@ import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from '
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { TabBarIcon } from '@/components/shell/TabBarIcon';
 import {
+  TAB_SCRIM_GRADIENT,
   TABBAR,
   tabBadgeLabel,
-  tabBarBottom,
+  tabBarBottomStyle,
   tabBarChrome,
   tabBarFlow,
   webBackdropBlurSupported,
@@ -66,7 +67,11 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
 
   return (
     <View pointerEvents="box-none" style={styles.overlay}>
-      <View pointerEvents="none" testID="tab-scrim" style={styles.scrim} />
+      <View
+        pointerEvents="none"
+        testID="tab-scrim"
+        style={[styles.scrim, Platform.OS === 'web' ? webScrim : null]}
+      />
       <View
         accessibilityRole="tablist"
         testID="tab-bar"
@@ -74,7 +79,8 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
           styles.bar,
           flow,
           {
-            bottom: tabBarBottom(insets.bottom),
+            // Web: CSS env() (QA F-1). The cast is because RN types only allow numbers here.
+            bottom: tabBarBottomStyle(insets.bottom, Platform.OS) as number,
             backgroundColor: chrome.backgroundColor,
           },
           chrome.blur ? webBlur : null,
@@ -124,6 +130,7 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
                 ) : null}
               </View>
               <Text
+                numberOfLines={1}
                 style={[
                   styles.label,
                   { fontFamily: family },
@@ -145,6 +152,9 @@ const webTransition = {
   transition: `background-color ${TABBAR.activeMs}ms ease-out, border-color ${TABBAR.activeMs}ms ease-out, transform ${TABBAR.pressMs}ms ease-out`,
 } as object;
 
+/** Web only (QA F-3). react-native-web drops experimental_backgroundImage. */
+const webScrim = { backgroundImage: TAB_SCRIM_GRADIENT } as object;
+
 const webBlur = {
   backdropFilter: `blur(${TABBAR.blur}px) saturate(${TABBAR.saturate}%)`,
   // Older Safari only knows the prefixed name.
@@ -164,7 +174,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     height: TABBAR.scrimHeight,
-    experimental_backgroundImage: `linear-gradient(180deg, rgba(11,20,36,0), ${TABBAR.scrimEnd})`,
+    experimental_backgroundImage: TAB_SCRIM_GRADIENT,
   },
   bar: {
     position: 'absolute',
@@ -175,13 +185,20 @@ const styles = StyleSheet.create({
     // The 1px border is inside the 6px inset, so the tabs get the full 346x52.
     padding: TABBAR.padding - TABBAR.borderWidth,
     alignItems: 'center',
+    // QA F-2: five tabs share the inner width and stay centred when they hit the 69.2 cap.
+    justifyContent: 'center',
     borderWidth: TABBAR.borderWidth,
     borderColor: TABBAR.border,
     boxShadow: `0 ${TABBAR.shadowOffsetY}px ${TABBAR.shadowBlur}px rgba(0,0,0,0.45), inset 0 1px 0 ${TABBAR.innerHighlight}`,
     elevation: 12,
   },
   item: {
-    width: TABBAR.pillWidth,
+    // QA F-2: up to 69.2 each, shrinking evenly when the inner width is smaller (331 at 375, 276 at 320).
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    maxWidth: TABBAR.pillWidth,
     height: TABBAR.pillHeight,
     borderRadius: TABBAR.pillRadius,
     alignItems: 'center',
@@ -228,6 +245,7 @@ const styles = StyleSheet.create({
     fontFamily: font.bold,
   },
   label: {
+    maxWidth: '100%',
     fontSize: TABBAR.labelSize,
     color: TABBAR.labelColor,
   },

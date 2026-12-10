@@ -69,6 +69,44 @@ export function tabBarBottom(safeAreaBottom: number): number {
   return Math.max(safeAreaBottom - 14, 12);
 }
 
+/**
+ * Web never receives the safe-area inset through React Native (QA F-1, v7.2), so the
+ * web build lets the browser apply the same formula with env(). index.html already
+ * sets viewport-fit=cover, without which env() is always 0.
+ */
+const SAFE = 'env(safe-area-inset-bottom, 0px)';
+
+/** bar bottom on web: max(inset - 14, 12), the same rule as tabBarBottom. */
+export const WEB_TABBAR_BOTTOM = `max(calc(${SAFE} - 14px), 12px)`;
+
+/** List clearance on web: max(100, barBottom + 64 + 16) = max(100, inset + 66). */
+export const WEB_TAB_SCROLL_PADDING = `max(${TABBAR.listPaddingBottom}px, calc(${SAFE} + 66px))`;
+
+type CssLength = number | string;
+
+export function tabBarBottomStyle(safeAreaBottom: number, os: string): CssLength {
+  return os === 'web' ? WEB_TABBAR_BOTTOM : tabBarBottom(safeAreaBottom);
+}
+
+export function tabScrollPaddingStyle(safeAreaBottom: number, os: string): CssLength {
+  return os === 'web' ? WEB_TAB_SCROLL_PADDING : tabScrollPadding(safeAreaBottom);
+}
+
+/**
+ * A toast 12px above the bar, plus `extra`. 96 with a 34px indicator, as before.
+ * On web: max(96, inset + 62) + extra.
+ */
+export function tabToastBottom(safeAreaBottom: number, os: string, extra = 0): CssLength {
+  if (os === 'web') {
+    const base = `max(${TABBAR.undoToastBottom}px, calc(${SAFE} + 62px))`;
+    return extra ? `calc(${base} + ${extra}px)` : base;
+  }
+  return Math.max(TABBAR.undoToastBottom, tabBarBottom(Math.max(0, safeAreaBottom)) + TABBAR.height + 12) + extra;
+}
+
+/** The scrim. Native reads experimental_backgroundImage; web needs plain CSS backgroundImage (QA F-3). */
+export const TAB_SCRIM_GRADIENT = `linear-gradient(180deg, rgba(11,20,36,0), ${TABBAR.scrimEnd})`;
+
 /** Physical order. Hebrew reverses the row; it does not use direction:rtl, so left/top stay physical. */
 export function tabBarFlow(locale: 'he' | 'en'): {
   flexDirection: 'row' | 'row-reverse';

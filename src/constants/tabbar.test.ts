@@ -9,6 +9,11 @@ import {
   tabBarChrome,
   tabBarFlow,
   tabScrollPadding,
+  tabBarBottomStyle,
+  tabScrollPaddingStyle,
+  tabToastBottom,
+  TAB_SCRIM_GRADIENT,
+  WEB_TABBAR_BOTTOM,
   TAB_ORDER,
   TAB_SCROLL_INDICATOR_INSETS,
 } from './tabbar';
@@ -104,5 +109,47 @@ describe('floating tab bar', () => {
     expect(bar).toContain('itemActivePressed');
     expect(icon).toContain('size={TABBAR.bell}');
     expect(bar).not.toMatch(/right:\s*5/);
+  });
+
+  test('F-1: web uses env() for the bar, the list and the toasts; native keeps the numbers', () => {
+    expect(WEB_TABBAR_BOTTOM).toBe('max(calc(env(safe-area-inset-bottom, 0px) - 14px), 12px)');
+    expect(tabBarBottomStyle(0, 'web')).toBe(WEB_TABBAR_BOTTOM);
+    expect(tabBarBottomStyle(34, 'ios')).toBe(20);
+    expect(tabBarBottomStyle(0, 'ios')).toBe(12);
+    expect(tabScrollPaddingStyle(0, 'web')).toBe('max(100px, calc(env(safe-area-inset-bottom, 0px) + 66px))');
+    expect(tabScrollPaddingStyle(34, 'ios')).toBe(100);
+    // 34px inset: bar bottom 20, bar top 84, toast 96. Same as before on native.
+    expect(tabToastBottom(34, 'ios')).toBe(96);
+    expect(tabToastBottom(0, 'ios')).toBe(96);
+    expect(tabToastBottom(34, 'ios', 160)).toBe(256);
+    expect(tabToastBottom(0, 'web')).toBe('max(96px, calc(env(safe-area-inset-bottom, 0px) + 62px))');
+    expect(tabToastBottom(0, 'web', 160)).toContain('+ 160px');
+    const index = readFileSync(join(__dirname, '../../public/index.html'), 'utf8');
+    expect(index).toMatch(/name="viewport"[^>]*viewport-fit=cover/);
+  });
+
+  test('F-2: five tabs shrink evenly to fit at 320, 375, 390 and 430, capped at 69.2', () => {
+    const bar = readFileSync(join(__dirname, '../components/shell/WipeTabBar.tsx'), 'utf8');
+    expect(bar).toMatch(/item: \{[^}]*flexShrink: 1,[^}]*minWidth: 0,[^}]*maxWidth: TABBAR.pillWidth/);
+    expect(bar).not.toMatch(/item: \{\s*width: TABBAR.pillWidth/);
+    expect(bar).toContain("justifyContent: 'center',");
+    for (const screen of [320, 375, 390, 430]) {
+      const inner = screen - TABBAR.sideInset * 2 - TABBAR.padding * 2;
+      const tab = Math.min(TABBAR.pillWidth, inner / 5);
+      expect(tab * 5).toBeLessThanOrEqual(inner + 1e-9);
+      expect(tab).toBeGreaterThan(44);
+    }
+  });
+
+  test('F-3: the web scrim is a real CSS gradient', () => {
+    const bar = readFileSync(join(__dirname, '../components/shell/WipeTabBar.tsx'), 'utf8');
+    expect(TAB_SCRIM_GRADIENT).toBe('linear-gradient(180deg, rgba(11,20,36,0), rgba(11,20,36,0.78))');
+    expect(bar).toContain('backgroundImage: TAB_SCRIM_GRADIENT');
+    expect(bar).toContain("Platform.OS === 'web' ? webScrim : null");
+  });
+
+  test('the bell badge still waits for real notifications', () => {
+    const bar = readFileSync(join(__dirname, '../components/shell/WipeTabBar.tsx'), 'utf8');
+    expect(bar).toContain('const unreadCount = 0;');
   });
 });

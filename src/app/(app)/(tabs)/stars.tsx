@@ -1,14 +1,14 @@
 import type { Href } from 'expo-router';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
 import { feedSep } from '@/constants/feed-sep';
-import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPadding } from '@/constants/tabbar';
+import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPaddingStyle } from '@/constants/tabbar';
 import { colors, font } from '@/constants/theme';
 
 function daysUntilTuesday(now: Date): number {
@@ -29,7 +29,7 @@ export default function StarsScreen() {
     <View style={styles.screen} testID="stars-screen">
       <ScrollView
         scrollIndicatorInsets={TAB_SCROLL_INDICATOR_INSETS}
-        contentContainerStyle={[styles.content, { paddingBottom: tabScrollPadding(insets.bottom) }]}>
+        contentContainerStyle={[styles.content, { paddingBottom: tabScrollPaddingStyle(insets.bottom, Platform.OS) as number }]}>
         <View style={styles.rulesRow}>
           <Text style={[styles.rules, { fontFamily: family }]}>{t('stars.rules')}</Text>
           <View style={styles.reset}>
