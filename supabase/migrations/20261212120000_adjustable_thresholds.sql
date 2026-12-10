@@ -289,6 +289,21 @@ alter table public.photo_private add constraint photo_private_thresholds_shape c
   )
 );
 
+-- QA round 21 (c): if the rollback of this migration saved the locked thresholds, put them back
+-- (only where the photo has none now), then drop the backup table.
+do $$
+begin
+  if to_regclass('public.locked_thresholds_backup') is not null then
+    update public.photo_private as hidden
+    set thresholds = backup.thresholds
+    from public.locked_thresholds_backup as backup
+    where backup.photo_id = hidden.photo_id
+      and hidden.thresholds is null;
+    drop table public.locked_thresholds_backup;
+  end if;
+end;
+$$;
+
 -- Photos from before this migration: the maxima (the fixed numbers they were uploaded under).
 -- M keeps the value already locked on photos.danger_min_downs (20).
 create or replace function private.legacy_thresholds(legacy_m integer)

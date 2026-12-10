@@ -82,6 +82,22 @@ drop function if exists private.round_clamp(numeric, integer, integer);
 drop trigger if exists votes_mark_voter_day on public.votes;
 drop function if exists private.votes_mark_voter_day();
 
+-- QA round 21 (c): keep the locked thresholds in a private backup table before dropping the column,
+-- so a re-apply of the migration can restore them. The backup is private (no client access) and is
+-- removed by the re-apply after it restored the rows. Nothing is deleted here.
+create table if not exists public.locked_thresholds_backup (
+  photo_id uuid primary key,
+  thresholds jsonb not null,
+  saved_at timestamptz not null default now()
+);
+revoke all on table public.locked_thresholds_backup from public, anon, authenticated;
+alter table public.locked_thresholds_backup enable row level security;
+insert into public.locked_thresholds_backup (photo_id, thresholds)
+select hidden.photo_id, hidden.thresholds
+from public.photo_private as hidden
+where hidden.thresholds is not null
+on conflict (photo_id) do update set thresholds = excluded.thresholds, saved_at = now();
+
 alter table public.photo_private drop constraint if exists photo_private_thresholds_shape;
 alter table public.photo_private drop column if exists thresholds;
 
