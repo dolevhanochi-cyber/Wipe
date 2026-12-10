@@ -107,6 +107,22 @@ await su(`delete from private.account_file_purge_queue`);
 const refused = await tryDown();
 check('L-34 rollback refuses while the file purge flag is on', refused.includes('file_purge_flag_on'), refused);
 check('L-34 the queue table is still there after the refusal', (await su(`select to_regclass('private.account_file_purge_queue') as t`)).rows[0].t !== null);
+// L-35: the L-24 force does NOT bypass the flag check (set in the same transaction, as documented)
+const tryDownForced = async () => {
+  try {
+    await db.exec(`begin; set local wipe.rollback_force = 'on'; ${down}`);
+    return 'ok';
+  } catch (error) {
+    try { await db.exec('rollback'); } catch {}
+    return error.message;
+  }
+};
+const forcedFlagOn = await tryDownForced();
+check('L-35 the L-24 force does not bypass the flag check', forcedFlagOn.includes('file_purge_flag_on'), forcedFlagOn);
+await su(`update public.product_config set account_purge_enabled = false, account_file_purge_enabled = true`);
+const forcedFileFlag = await tryDownForced();
+check('L-35 force does not bypass with only the file flag on either', forcedFileFlag.includes('file_purge_flag_on'), forcedFileFlag);
+check('L-35 the purge function still has the queue-aware version after refusals', (await su(`select prosrc like '%account_file_purge_queue%' as q from pg_proc where proname = 'purge_expired_accounts'`)).rows[0].q === true);
 await su(`update public.product_config set account_file_purge_enabled = false`);
 await su(`delete from private.account_file_purge_queue`);
 const ok = await tryDown();

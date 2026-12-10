@@ -6,8 +6,11 @@
 --   begin;
 --   set local wipe.rollback_force = 'on';
 --   -- then this file (its own begin only warns; its commit ends the transaction)
--- L-34: it also refuses while account_purge_enabled or account_file_purge_enabled is on (turning the
--- feature off first is a deliberate step; the same force overrides it).
+-- L-34 / L-35: it also refuses while account_purge_enabled or account_file_purge_enabled is on, and NO force
+-- overrides that one (the L-24 wipe.rollback_force only overrides the pending-files check above). Reason: with
+-- a flag on, accounts can still be purged; rolling back would put the old purge_expired_accounts() back (no
+-- queue) and drop the queue, so accounts could be deleted with their files left behind. Turning both flags
+-- off first is one cheap, deliberate update, so there is no case where overriding is the better choice.
 -- It deletes no file, bucket or account. Run it BEFORE 20261213120000_bin_job_together.down.sql and AFTER
 -- 20261214120000_cron_secret_invocations.down.sql (newest first). Not applied by the app.
 
@@ -25,12 +28,12 @@ $$;
 
 do $$
 begin
-  if coalesce(current_setting('wipe.rollback_force', true), '') <> 'on'
-     and exists (
+  -- L-35: deliberately NOT bypassed by wipe.rollback_force.
+  if exists (
        select 1 from public.product_config
        where account_purge_enabled is true or account_file_purge_enabled is true
      ) then
-    raise exception 'file_purge_flag_on: account_purge_enabled or account_file_purge_enabled is on. Turn it off first, or use set local wipe.rollback_force = on.';
+    raise exception 'file_purge_flag_on: account_purge_enabled or account_file_purge_enabled is on. Turn both off first; no force overrides this.';
   end if;
 end;
 $$;
