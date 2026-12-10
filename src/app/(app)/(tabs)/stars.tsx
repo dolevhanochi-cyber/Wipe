@@ -11,6 +11,7 @@ import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
 import { feedSep } from '@/constants/feed-sep';
 import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPaddingStyle } from '@/constants/tabbar';
+import { photoScrimPill } from '@/constants/photo-scrim';
 import { colors, font } from '@/constants/theme';
 import { avatarSource } from '@/lib/avatar-url';
 import { photoUrl } from '@/lib/feed';
@@ -297,9 +298,10 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
   },
   tileLikes: {
-    color: colors.text,
+    ...photoScrimPill,
+    alignSelf: 'flex-start',
+    margin: 8,
     fontSize: 13,
-    padding: 8,
   },
   crown: {
     alignSelf: 'flex-start',

@@ -13,6 +13,7 @@ import { SectionLabel } from '@/components/shell/SectionLabel';
 import { Button } from '@/components/ui/Button';
 import { feedSep } from '@/constants/feed-sep';
 import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPaddingStyle } from '@/constants/tabbar';
+import { photoScrimPill } from '@/constants/photo-scrim';
 import { colors, font } from '@/constants/theme';
 import { adminBadgeLabel } from '@/lib/admin';
 import { avatarSource } from '@/lib/avatar-url';
@@ -606,10 +607,10 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   tileLikes: {
+    ...photoScrimPill,
     position: 'absolute',
     left: 6,
     bottom: 6,
-    color: colors.text,
     fontSize: 12,
   },
   chip: {
