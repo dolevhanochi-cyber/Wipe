@@ -12,6 +12,7 @@ import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
 import { Button } from '@/components/ui/Button';
 import { feedSep } from '@/constants/feed-sep';
+import { cubeFrame, PHOTO_CUBE } from '@/constants/photo-cube';
 import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPaddingStyle } from '@/constants/tabbar';
 import { photoScrimPill } from '@/constants/photo-scrim';
 import { colors, font } from '@/constants/theme';
@@ -34,6 +35,7 @@ export default function ProfileScreen() {
   const badge = adminBadgeLabel(Boolean(profile?.is_admin));
   const [ownPhotos, setOwnPhotos] = useState<FeedPhoto[]>([]);
   const [galleryError, setGalleryError] = useState<string | null>(null);
+  const [gridWidth, setGridWidth] = useState(0);
   const [galleryLoaded, setGalleryLoaded] = useState(false);
   const [nowMs] = useState(() => Date.now());
   const [tab, setTab] = useState<ProfileTab>('gallery');
@@ -215,9 +217,13 @@ export default function ProfileScreen() {
             <Text style={[styles.empty, { fontFamily: family }]}>{t('profile.empty_gallery')}</Text>
           ) : null}
           {kept.length > 0 ? (
-            <View style={styles.grid}>
+            <View
+              style={styles.grid}
+              testID="profile-gallery-grid"
+              onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}
+            >
               {kept.map((photo) => (
-                <GalleryTile key={photo.id} photo={photo} family={family} />
+                <GalleryTile key={photo.id} photo={photo} family={family} size={galleryTileSize(gridWidth)} />
               ))}
             </View>
           ) : null}
@@ -341,17 +347,26 @@ function TabButton({
   );
 }
 
-function GalleryTile({ photo, family }: { photo: FeedPhoto; family: string }) {
+/** Three cubes per row: (grid - 2 * padding - 2 * gap) / 3 (sep.photo_cube.S). */
+function galleryTileSize(gridWidth: number): number | undefined {
+  if (gridWidth <= 0) return undefined;
+  const { galleryGap, galleryPadding } = PHOTO_CUBE.S;
+  return Math.floor((gridWidth - galleryPadding * 2 - galleryGap * 2) / 3);
+}
+
+function GalleryTile({ photo, family, size }: { photo: FeedPhoto; family: string; size?: number }) {
   const uri = photo.localImage ? null : photoUrl(photo.storage_path);
   return (
-    <View style={styles.tile}>
-      {photo.localImage ? (
-        <Image source={photo.localImage} style={styles.tileImage} contentFit="cover" />
-      ) : uri ? (
-        <Image source={{ uri }} style={styles.tileImage} contentFit="cover" />
-      ) : (
-        <View style={styles.tileImage} />
-      )}
+    <View testID="gallery-cube" style={[styles.tile, size ? { width: size } : null]}>
+      <View style={styles.tileClip}>
+        {photo.localImage ? (
+          <Image source={photo.localImage} style={styles.tileImage} contentFit="cover" />
+        ) : uri ? (
+          <Image source={{ uri }} style={styles.tileImage} contentFit="cover" />
+        ) : (
+          <View style={styles.tileImage} />
+        )}
+      </View>
       <Text style={[styles.tileLikes, { fontFamily: family }]}>{`\u2066${photo.likes_count}\u2069`}</Text>
     </View>
   );
@@ -542,7 +557,7 @@ const styles = StyleSheet.create({
     borderColor: colors.gold,
     padding: 14,
     gap: 4,
-    backgroundColor: '#241C10',
+    backgroundColor: 'rgba(255,201,40,.14)',
   },
   bannerTitle: {
     color: colors.text,
@@ -592,15 +607,20 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    padding: 8,
-    gap: 6,
+    padding: PHOTO_CUBE.S.galleryPadding,
+    gap: PHOTO_CUBE.S.galleryGap,
   },
+  /** Raised cube S (decision 66): the tile itself stays unclipped so the thickness and shadow show. */
   tile: {
-    width: '31%',
+    width: '30%',
     aspectRatio: 1,
-    borderRadius: 12,
+    backgroundColor: colors.sunken,
+    ...cubeFrame('S'),
+  },
+  tileClip: {
+    flex: 1,
+    borderRadius: PHOTO_CUBE.S.radius - PHOTO_CUBE.S.borderWidth,
     overflow: 'hidden',
-    backgroundColor: colors.elevated,
   },
   tileImage: {
     width: '100%',
