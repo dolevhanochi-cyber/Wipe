@@ -21,6 +21,7 @@ import { ReactionCounts, ReactionPicker } from '@/components/feed/ReactionBar';
 import { WowChip, WowDialog, type WowDialogState } from '@/components/feed/WowDialog';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { feedSep } from '@/constants/feed-sep';
+import { CUBE_SHEEN, PHOTO_CUBE } from '@/constants/photo-cube';
 import { photoFrameStyle, VOTE_PILLS } from '@/constants/vote-pills';
 import { colors, font, rtlText } from '@/constants/theme';
 import { BlockDialog } from '@/components/account/BlockDialog';
@@ -663,6 +664,7 @@ export function PhotoCard({
             contentFit="cover"
           />
         ) : null}
+        {floating ? <View testID="photo-cube-sheen" pointerEvents="none" style={styles.cubeSheen} /> : null}
         {curlOn ? null : (
         <OverlayRoll
           dx={dx}
@@ -1002,8 +1004,8 @@ function prefersReducedMotion(): boolean {
 function LockIcon() {
   return (
     <Svg width={28} height={28} viewBox="0 0 24 24" fill="none">
-      <Path d="M7 10V8a5 5 0 0 1 10 0v2" stroke="#FFC928" strokeWidth={1.6} strokeLinecap="round" />
-      <Path d="M6 10h12v9a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-9z" stroke="#FFC928" strokeWidth={1.6} />
+      <Path d="M7 10V8a5 5 0 0 1 10 0v2" stroke={colors.gold} strokeWidth={1.6} strokeLinecap="round" />
+      <Path d="M6 10h12v9a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-9z" stroke={colors.gold} strokeWidth={1.6} />
     </Svg>
   );
 }
@@ -1027,7 +1029,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: colors.card,
     overflow: 'hidden',
-    boxShadow: '0 12px 32px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.4)',
+    boxShadow: '0 12px 32px rgba(8,14,30,0.55), 0 2px 8px rgba(8,14,30,0.4)',
     ...noTextSelect,
   },
   cardFloating: {
@@ -1040,6 +1042,8 @@ const styles = StyleSheet.create({
     borderColor: feedSep.card.borderColor,
     boxShadow: feedSep.card.shadow,
     experimental_backgroundImage: `linear-gradient(180deg, ${feedSep.card.surfaceTop}, ${feedSep.card.surfaceBottom})`,
+    // Decision 66: the cube's thickness and shadow hang below the photo; never clip them.
+    overflow: 'visible',
   },
   header: {
     flexDirection: 'row',
@@ -1126,6 +1130,16 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: colors.elevated,
   },
+  /** sep.photo_cube.L sheen: 160deg light at the top, shade at the bottom. Static. */
+  cubeSheen: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: PHOTO_CUBE.L.sheenRadius,
+    experimental_backgroundImage: CUBE_SHEEN,
+  },
   photoFill: {
     position: 'absolute',
     top: 0,
@@ -1176,7 +1190,7 @@ const styles = StyleSheet.create({
   },
   rollSelected: {
     borderWidth: 3,
-    borderColor: '#FFC928',
+    borderColor: colors.gold,
     boxShadow: '0 0 0 4px rgba(255,201,40,0.55)',
   },
   demoBadge: {
@@ -1204,7 +1218,7 @@ const styles = StyleSheet.create({
   pillNew: {
     backgroundColor: colors.stage.fresh,
     borderColor: colors.ink,
-    boxShadow: '0 0 0 2px #F7F2E8',
+    boxShadow: `0 0 0 2px ${colors.stage.fresh}`,
   },
   pillSilver: {
     backgroundColor: colors.stage.silver,
@@ -1214,8 +1228,8 @@ const styles = StyleSheet.create({
     borderColor: colors.stage.goldOutline,
   },
   pillStar: {
-    backgroundColor: '#F7F2E8',
-    borderColor: '#F7F2E8',
+    backgroundColor: colors.stage.fresh,
+    borderColor: colors.stage.outline,
   },
   pillText: {
     fontFamily: font.bold,
@@ -1374,7 +1388,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     fontFamily: font.medium,
     fontSize: 13,
-    color: colors.gold,
+    color: colors.link,
   },
   pressed: {
     opacity: 0.8,
