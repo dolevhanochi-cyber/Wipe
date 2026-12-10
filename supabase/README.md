@@ -146,3 +146,24 @@ drop table if exists public.locked_thresholds_backup;
 **Flags for v7.5.2.** `account_file_purge_enabled` first (after the function is deployed and the Vault setup is done), then `account_purge_enabled` (the CHECK enforces the order). Turn off in the reverse order. Do not turn them on until Dolev approves account deletion, the deployment and the Vault setup. `purge_expired_accounts()` still has to be scheduled (or called) by a separate approved step.
 
 **L-27, image cache.** `strip-photo-exif` now uploads the cleaned file with an explicit `cacheControl` of 600 seconds (10 minutes) instead of the Storage default of 3600 (leaving it unset kept a deleted or quarantined photo readable from the CDN for up to an hour); see `IMAGE_CACHE_SECONDS` in `functions/strip-photo-exif/strip-bytes.ts`.
+
+### v7.5.3 (not applied; מגן M-11, L-30 to L-34, I-7, I-8, I-9)
+
+Branch `cursor/wipe-v7.5.2-account-purge`, new commits on top of the pushed v7.5.2 (`25dcb23`, tree `c5749bb`). מגן gave GO on the v7.5.2 code and **NO-GO on turning account deletion on**. Code only. Every flag stays off. Nothing is applied, deployed or scheduled, and no secret is in the repo. New migrations are new files; the only edit to an already pushed file is the rollback of `20261214110000_account_file_purge.sql` (L-34, it only adds a refusal, see below).
+
+| Item | What |
+|---|---|
+| **M-11** | `upload-staging` is in the account file purge (`PURGE_BUCKETS` = photos, avatars, quarantine, upload-staging), same flags and same `<uid>/` prefix. New `20261215110000_staging_sweep_report.sql`: `public.old_upload_staging_objects(older_than, max_rows)` **lists** staged files older than a threshold (minimum 1 hour, default 24 hours). `scripts/report-staging-sweep.mjs` prints that list and **refuses `--apply`**. Nothing removes staged files. |
+| **L-31** | The purge **fails closed**: if a listing under `<uid>/` has an unusual name (slash, `..`, control character) or a folder deeper than `MAX_DEPTH` (4), nothing is removed in that bucket, the account stays queued and is recorded as failed (`<bucket>_unsafe_path`). |
+| **L-32** | `20261215120000_file_purge_claim_flag.sql`: `account_file_purge_claim()`, the gate `account_file_purge_enabled()` and the cron wrapper depend **only on `account_file_purge_enabled`**. `purge_expired_accounts()` still needs both flags. So turning the account purge off does not strand files of accounts already purged. |
+| **L-30** | `20261215130000_ops_alerts.sql`: `private.ops_alerts` (one open alert per kind) and `public.ops_alerts_open()` (service context only). When a scheduled call is wanted and `pg_net` is not installed, `private.call_edge_function` records `pg_net_missing` (missing Vault secrets: `cron_secrets_missing`). **It does not install pg_net**; only Dolev can approve that. |
+| **L-33** | Same migration: `private.check_account_file_purge_alerts()` records `account_file_purge_stuck` while an account failed 10 times and is not done, and resolves it when none is left. It runs from the scheduled purge call. |
+| **I-8** | `20261215140000_queue_row_retention.sql`: `product_config.account_file_purge_queue_retention_days` (NULL by default = keep forever). `public.account_file_purge_queue_cleanup()` deletes only **finished** rows older than the retention, never open or stuck ones; manual, not scheduled. |
+| **I-9** | `20261215150000_private_schema_usage.sql`: `revoke usage on schema private from anon, authenticated`. Checked in PGlite: the RLS policies on photos, profiles and photo_private that call `private.owner_is_pending` / `private.is_blocked_pair` give the same results before and after; a direct call of a private helper by a client is refused. The client never uses the private schema. |
+| **L-34** | The rollback `20261214110000_account_file_purge.down.sql` also refuses while `account_purge_enabled` or `account_file_purge_enabled` is on. The L-24 transaction-local force still overrides it. |
+
+**Rollback order (newest first):** `private_schema_usage → queue_row_retention → ops_alerts → file_purge_claim_flag → staging_sweep_report → cron_secret_invocations → account_file_purge → …` (asserted by `tests/rollback-chain.mjs`).
+
+**Alerts are rows, not messages.** Nothing sends an email or a notification. Someone has to read `select * from public.ops_alerts_open();` (service context) or a dashboard built on it.
+
+**Cache:** `wipe-shell-v65d`.
