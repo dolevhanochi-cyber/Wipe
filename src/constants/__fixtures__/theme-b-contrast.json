@@ -1,0 +1,947 @@
+[
+ {
+  "screen": "home",
+  "name": "טקסט על רקע",
+  "fg": "#FAF6EE",
+  "bg": "#3B5176",
+  "ratio": 7.42,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "טקסט על כרטיס",
+  "fg": "#FAF6EE",
+  "bg": "#4A6290",
+  "ratio": 5.66,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "טקסט משני על רקע",
+  "fg": "#E1E7F0",
+  "bg": "#3B5176",
+  "ratio": 6.44,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "טקסט משני על כרטיס",
+  "fg": "#E1E7F0",
+  "bg": "#4A6290",
+  "ratio": 4.91,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "profile",
+  "name": "טקסט על רקע",
+  "fg": "#FAF6EE",
+  "bg": "#3B5176",
+  "ratio": 7.42,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "profile",
+  "name": "טקסט על כרטיס",
+  "fg": "#FAF6EE",
+  "bg": "#4A6290",
+  "ratio": 5.66,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "profile",
+  "name": "טקסט משני על רקע",
+  "fg": "#E1E7F0",
+  "bg": "#3B5176",
+  "ratio": 6.44,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "profile",
+  "name": "טקסט משני על כרטיס",
+  "fg": "#E1E7F0",
+  "bg": "#4A6290",
+  "ratio": 4.91,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "notifications",
+  "name": "טקסט על רקע",
+  "fg": "#FAF6EE",
+  "bg": "#3B5176",
+  "ratio": 7.42,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "notifications",
+  "name": "טקסט על כרטיס",
+  "fg": "#FAF6EE",
+  "bg": "#4A6290",
+  "ratio": 5.66,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "notifications",
+  "name": "טקסט משני על רקע",
+  "fg": "#E1E7F0",
+  "bg": "#3B5176",
+  "ratio": 6.44,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "notifications",
+  "name": "טקסט משני על כרטיס",
+  "fg": "#E1E7F0",
+  "bg": "#4A6290",
+  "ratio": 4.91,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "stars",
+  "name": "טקסט על רקע",
+  "fg": "#FAF6EE",
+  "bg": "#3B5176",
+  "ratio": 7.42,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "stars",
+  "name": "טקסט על כרטיס",
+  "fg": "#FAF6EE",
+  "bg": "#4A6290",
+  "ratio": 5.66,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "stars",
+  "name": "טקסט משני על רקע",
+  "fg": "#E1E7F0",
+  "bg": "#3B5176",
+  "ratio": 6.44,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "stars",
+  "name": "טקסט משני על כרטיס",
+  "fg": "#E1E7F0",
+  "bg": "#4A6290",
+  "ratio": 4.91,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "discover",
+  "name": "טקסט על רקע",
+  "fg": "#FAF6EE",
+  "bg": "#3B5176",
+  "ratio": 7.42,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "discover",
+  "name": "טקסט על כרטיס",
+  "fg": "#FAF6EE",
+  "bg": "#4A6290",
+  "ratio": 5.66,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "discover",
+  "name": "טקסט משני על רקע",
+  "fg": "#E1E7F0",
+  "bg": "#3B5176",
+  "ratio": 6.44,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "discover",
+  "name": "טקסט משני על כרטיס",
+  "fg": "#E1E7F0",
+  "bg": "#4A6290",
+  "ratio": 4.91,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "settings",
+  "name": "טקסט על רקע",
+  "fg": "#FAF6EE",
+  "bg": "#3B5176",
+  "ratio": 7.42,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "settings",
+  "name": "טקסט על כרטיס",
+  "fg": "#FAF6EE",
+  "bg": "#4A6290",
+  "ratio": 5.66,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "settings",
+  "name": "טקסט משני על רקע",
+  "fg": "#E1E7F0",
+  "bg": "#3B5176",
+  "ratio": 6.44,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "settings",
+  "name": "טקסט משני על כרטיס",
+  "fg": "#E1E7F0",
+  "bg": "#4A6290",
+  "ratio": 4.91,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "login",
+  "name": "טקסט על רקע",
+  "fg": "#FAF6EE",
+  "bg": "#3B5176",
+  "ratio": 7.42,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "login",
+  "name": "טקסט על כרטיס",
+  "fg": "#FAF6EE",
+  "bg": "#4A6290",
+  "ratio": 5.66,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "login",
+  "name": "טקסט משני על רקע",
+  "fg": "#E1E7F0",
+  "bg": "#3B5176",
+  "ratio": 6.44,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "login",
+  "name": "טקסט משני על כרטיס",
+  "fg": "#E1E7F0",
+  "bg": "#4A6290",
+  "ratio": 4.91,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "onboarding",
+  "name": "טקסט על רקע",
+  "fg": "#FAF6EE",
+  "bg": "#3B5176",
+  "ratio": 7.42,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "onboarding",
+  "name": "טקסט על כרטיס",
+  "fg": "#FAF6EE",
+  "bg": "#4A6290",
+  "ratio": 5.66,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "onboarding",
+  "name": "טקסט משני על רקע",
+  "fg": "#E1E7F0",
+  "bg": "#3B5176",
+  "ratio": 6.44,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "onboarding",
+  "name": "טקסט משני על כרטיס",
+  "fg": "#E1E7F0",
+  "bg": "#4A6290",
+  "ratio": 4.91,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "sheet",
+  "name": "טקסט על רקע",
+  "fg": "#FAF6EE",
+  "bg": "#3B5176",
+  "ratio": 7.42,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "sheet",
+  "name": "טקסט על כרטיס",
+  "fg": "#FAF6EE",
+  "bg": "#4A6290",
+  "ratio": 5.66,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "sheet",
+  "name": "טקסט משני על רקע",
+  "fg": "#E1E7F0",
+  "bg": "#3B5176",
+  "ratio": 6.44,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "sheet",
+  "name": "טקסט משני על כרטיס",
+  "fg": "#E1E7F0",
+  "bg": "#4A6290",
+  "ratio": 4.91,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "photo",
+  "name": "טקסט על רקע",
+  "fg": "#FAF6EE",
+  "bg": "#3B5176",
+  "ratio": 7.42,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "photo",
+  "name": "טקסט על כרטיס",
+  "fg": "#FAF6EE",
+  "bg": "#4A6290",
+  "ratio": 5.66,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "photo",
+  "name": "טקסט משני על רקע",
+  "fg": "#E1E7F0",
+  "bg": "#3B5176",
+  "ratio": 6.44,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "photo",
+  "name": "טקסט משני על כרטיס",
+  "fg": "#E1E7F0",
+  "bg": "#4A6290",
+  "ratio": 4.91,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "upload",
+  "name": "טקסט על רקע",
+  "fg": "#FAF6EE",
+  "bg": "#3B5176",
+  "ratio": 7.42,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "upload",
+  "name": "טקסט על כרטיס",
+  "fg": "#FAF6EE",
+  "bg": "#4A6290",
+  "ratio": 5.66,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "upload",
+  "name": "טקסט משני על רקע",
+  "fg": "#E1E7F0",
+  "bg": "#3B5176",
+  "ratio": 6.44,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "upload",
+  "name": "טקסט משני על כרטיס",
+  "fg": "#E1E7F0",
+  "bg": "#4A6290",
+  "ratio": 4.91,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "states",
+  "name": "טקסט על רקע",
+  "fg": "#FAF6EE",
+  "bg": "#3B5176",
+  "ratio": 7.42,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "states",
+  "name": "טקסט על כרטיס",
+  "fg": "#FAF6EE",
+  "bg": "#4A6290",
+  "ratio": 5.66,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "states",
+  "name": "טקסט משני על רקע",
+  "fg": "#E1E7F0",
+  "bg": "#3B5176",
+  "ratio": 6.44,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "states",
+  "name": "טקסט משני על כרטיס",
+  "fg": "#E1E7F0",
+  "bg": "#4A6290",
+  "ratio": 4.91,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "לינק/זהב טקסט על רקע",
+  "fg": "#FFE07A",
+  "bg": "#3B5176",
+  "ratio": 6.17,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "לינק על כרטיס",
+  "fg": "#FFE07A",
+  "bg": "#4A6290",
+  "ratio": 4.71,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "זהב #FFC928 על רקע (אייקון/קו, 3:1)",
+  "fg": "#FFC928",
+  "bg": "#3B5176",
+  "ratio": 5.2,
+  "min": 3,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "זהב #FFC928 על כרטיס (אייקון/קו, 3:1)",
+  "fg": "#FFC928",
+  "bg": "#4A6290",
+  "ratio": 3.96,
+  "min": 3,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "טקסט על גלולת לייק",
+  "fg": "#FAF6EE",
+  "bg": "#3D4C66",
+  "ratio": 8.04,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "טקסט על גלולת אנלייק",
+  "fg": "#FAF6EE",
+  "bg": "#3A5079",
+  "ratio": 7.48,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "מונה לייקים על זהב",
+  "fg": "#1E1A12",
+  "bg": "#FFC928",
+  "ratio": 11.25,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "טקסט על צ׳יפ (טיימר, ציבורי)",
+  "fg": "#E1E7F0",
+  "bg": "#324766",
+  "ratio": 7.58,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "טקסט משני על צ׳יפ",
+  "fg": "#E1E7F0",
+  "bg": "#324766",
+  "ratio": 7.58,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "טקסט כהה על צ׳יפ פעיל (זהב)",
+  "fg": "#1E1A12",
+  "bg": "#FFC928",
+  "ratio": 11.25,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "תגית \"חדשה\" (כהה על קרם)",
+  "fg": "#1E1A12",
+  "bg": "#F7F2E8",
+  "ratio": 15.53,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "תווית לשונית רגילה על זכוכית (על רקע)",
+  "fg": "#E1E7F0",
+  "bg": "#324568",
+  "ratio": 7.72,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "תווית לשונית רגילה, הגרוע: מעל תמונה לבנה עם ה-scrim",
+  "fg": "#E1E7F0",
+  "bg": "#344566",
+  "ratio": 7.72,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "תווית לשונית רגילה, מעל תמונה שחורה",
+  "fg": "#E1E7F0",
+  "bg": "#273652",
+  "ratio": 9.73,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "תווית פעילה בכמוסה, הגרוע (מעל לבן עם scrim)",
+  "fg": "#FFE07A",
+  "bg": "#595D5B",
+  "ratio": 5.16,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "אייקון פעיל (זהב) בכמוסה, 3:1",
+  "fg": "#FFC928",
+  "bg": "#595D5B",
+  "ratio": 4.34,
+  "min": 3,
+  "ok": true
+ },
+ {
+  "screen": "home",
+  "name": "ספרת תג התראות על התג",
+  "fg": "#0B1424",
+  "bg": "#FF6B6B",
+  "ratio": 6.64,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "profile",
+  "name": "אנלייק (טקסט אדום בהיר) על כרטיס",
+  "fg": "#FFDFDA",
+  "bg": "#4A6290",
+  "ratio": 4.89,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "profile",
+  "name": "לייק (טקסט ירוק בהיר) על כרטיס",
+  "fg": "#A6F5D6",
+  "bg": "#4A6290",
+  "ratio": 4.84,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "profile",
+  "name": "טקסט משני על טראק התקדמות",
+  "fg": "#E1E7F0",
+  "bg": "#324766",
+  "ratio": 7.58,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "notifications",
+  "name": "טקסט התראה על שורה מסומנת (זהב 13%)",
+  "fg": "#FAF6EE",
+  "bg": "#626F82",
+  "ratio": 4.73,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "notifications",
+  "name": "טקסט משני על שורת סכנה (אדום 7%)",
+  "fg": "#E1E7F0",
+  "bg": "#5C638C",
+  "ratio": 4.67,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "notifications",
+  "name": "כותרת סכנה (טקסט אדום בהיר)",
+  "fg": "#FFDFDA",
+  "bg": "#5C638C",
+  "ratio": 4.65,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "login",
+  "name": "טקסט בשדה קלט",
+  "fg": "#FAF6EE",
+  "bg": "#324766",
+  "ratio": 8.74,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "login",
+  "name": "Placeholder בשדה קלט",
+  "fg": "#D3DBE8",
+  "bg": "#324766",
+  "ratio": 6.76,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "login",
+  "name": "מסגרת שדה קלט (3:1)",
+  "fg": "#B3C1DA",
+  "bg": "#3B5176",
+  "ratio": 4.4,
+  "min": 3,
+  "ok": true
+ },
+ {
+  "screen": "login",
+  "name": "מסגרת שדה קלט מול הכרטיס (3:1)",
+  "fg": "#B3C1DA",
+  "bg": "#4A6290",
+  "ratio": 3.36,
+  "min": 3,
+  "ok": true
+ },
+ {
+  "screen": "login",
+  "name": "כפתור ראשי: טקסט כהה על זהב",
+  "fg": "#1E1A12",
+  "bg": "#FFC928",
+  "ratio": 11.25,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "login",
+  "name": "כפתור משני: טקסט על שדה",
+  "fg": "#FAF6EE",
+  "bg": "#3A5079",
+  "ratio": 7.48,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "login",
+  "name": "כפתור מושבת (טקסט, 3:1 מומלץ)",
+  "fg": "#B9C5DA",
+  "bg": "#3A5079",
+  "ratio": 4.63,
+  "min": 3,
+  "ok": true
+ },
+ {
+  "screen": "login",
+  "name": "שגיאת שדה (טקסט)",
+  "fg": "#FFDFDA",
+  "bg": "#3B5176",
+  "ratio": 6.41,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "login",
+  "name": "לינק (שכחתי סיסמה)",
+  "fg": "#FFE07A",
+  "bg": "#3B5176",
+  "ratio": 6.17,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "settings",
+  "name": "שורת הגדרות: טקסט משני על כרטיס",
+  "fg": "#E1E7F0",
+  "bg": "#4A6290",
+  "ratio": 4.91,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "settings",
+  "name": "כפתור סכנה: לבן על אדום",
+  "fg": "#FFFFFF",
+  "bg": "#B3261E",
+  "ratio": 6.54,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "settings",
+  "name": "שורת מחיקה: טקסט אדום בהיר על כרטיס",
+  "fg": "#FFDFDA",
+  "bg": "#4A6290",
+  "ratio": 4.89,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "settings",
+  "name": "\"מאומת\" ירוק בהיר על כרטיס",
+  "fg": "#A6F5D6",
+  "bg": "#4A6290",
+  "ratio": 4.84,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "sheet",
+  "name": "טקסט על גיליון",
+  "fg": "#FAF6EE",
+  "bg": "#435A86",
+  "ratio": 6.4,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "sheet",
+  "name": "משני על גיליון",
+  "fg": "#E1E7F0",
+  "bg": "#435A86",
+  "ratio": 5.55,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "sheet",
+  "name": "שורת חסימה/דיווח (אדום בהיר)",
+  "fg": "#FFDFDA",
+  "bg": "#435A86",
+  "ratio": 5.52,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "sheet",
+  "name": "לינק על גיליון",
+  "fg": "#FFE07A",
+  "bg": "#435A86",
+  "ratio": 5.32,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "sheet",
+  "name": "Toast: טקסט",
+  "fg": "#FAF6EE",
+  "bg": "#2A3C5C",
+  "ratio": 10.26,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "sheet",
+  "name": "Toast: כפתור \"ביטול\" (Undo)",
+  "fg": "#FFE07A",
+  "bg": "#2A3C5C",
+  "ratio": 8.53,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "photo",
+  "name": "טקסט על גרדיאנט תחתון של תמונה (גרוע: מעל לבן)",
+  "fg": "#FAF6EE",
+  "bg": "#536078",
+  "ratio": 5.88,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "photo",
+  "name": "מונה וואו על שכבה כהה",
+  "fg": "#FAF6EE",
+  "bg": "#2C3A57",
+  "ratio": 10.53,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "upload",
+  "name": "טקסט משני על טראק",
+  "fg": "#E1E7F0",
+  "bg": "#324766",
+  "ratio": 7.58,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "upload",
+  "name": "טקסט על שדה כיתוב",
+  "fg": "#FAF6EE",
+  "bg": "#324766",
+  "ratio": 8.74,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "states",
+  "name": "טקסט משני במסך ריק",
+  "fg": "#E1E7F0",
+  "bg": "#3B5176",
+  "ratio": 6.44,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "states",
+  "name": "שגיאה: טקסט אדום בהיר על רקע",
+  "fg": "#FFDFDA",
+  "bg": "#3B5176",
+  "ratio": 6.41,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "states",
+  "name": "כפתור ראשי: טקסט כהה על זהב",
+  "fg": "#1E1A12",
+  "bg": "#FFC928",
+  "ratio": 11.25,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "stars",
+  "name": "דירוג: ספרה כהה על זהב",
+  "fg": "#1E1A12",
+  "bg": "#FFC928",
+  "ratio": 11.25,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "stars",
+  "name": "דירוג: ספרה כהה על כסף",
+  "fg": "#1E1A12",
+  "bg": "#D9E0EA",
+  "ratio": 13.04,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "stars",
+  "name": "דירוג: ספרה כהה על ארד",
+  "fg": "#1E1A12",
+  "bg": "#E0A26A",
+  "ratio": 7.88,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "stars",
+  "name": "דירוג 4+: טקסט על צ׳יפ",
+  "fg": "#FAF6EE",
+  "bg": "#324766",
+  "ratio": 8.74,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "discover",
+  "name": "שדה חיפוש: טקסט",
+  "fg": "#FAF6EE",
+  "bg": "#324766",
+  "ratio": 8.74,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "discover",
+  "name": "שדה חיפוש: placeholder",
+  "fg": "#D3DBE8",
+  "bg": "#324766",
+  "ratio": 6.76,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "onboarding",
+  "name": "כפתור ראשי: כהה על זהב",
+  "fg": "#1E1A12",
+  "bg": "#FFC928",
+  "ratio": 11.25,
+  "min": 4.5,
+  "ok": true
+ },
+ {
+  "screen": "onboarding",
+  "name": "לינק על רקע",
+  "fg": "#FFE07A",
+  "bg": "#3B5176",
+  "ratio": 6.17,
+  "min": 4.5,
+  "ok": true
+ }
+]
