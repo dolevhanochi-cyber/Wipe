@@ -3,6 +3,7 @@ import { emailIsVerified } from '@/lib/account-gate';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import { feedPrivateIds, requirePrivateCounts, withFeedVisibility } from '@/lib/feed-visibility';
+import { removeUploadedObject } from '@/lib/photo-cleanup';
 import { mixFeed, PUBLIC_PHOTO_FIELDS, type PhotoStage } from '@/lib/photo-rules';
 import { preparePhotoJpeg, PhotoPrepareError } from '@/lib/prepare-photo';
 import { publishStrippedObject, stripStoredExif } from '@/lib/strip-stored';
@@ -226,13 +227,21 @@ export async function uploadPhoto(input: {
     if (uploadError) throw new Error(t('err.photo_upload'));
   }
 
-  const { error: insertError } = await supabase.from('photos').insert({
-    owner_id: input.userId,
-    storage_path: path,
-    caption: caption || null,
-  });
+  let insertError: { message: string } | null = null;
+  try {
+    const result = await supabase.from('photos').insert({
+      owner_id: input.userId,
+      storage_path: path,
+      caption: caption || null,
+    });
+    insertError = result.error;
+  } catch (error) {
+    insertError = { message: error instanceof Error ? error.message : String(error) };
+  }
   if (insertError) {
-    await supabase.storage.from('photos').remove([path]);
+    // L-14. The file is already public in `photos` but no row points at it.
+    // Remove it, best-effort. This never throws, so the error below is the one the user sees.
+    await removeUploadedObject('photos', path);
     const text = insertError.message.toLowerCase();
     if (text.includes('upload_daily_limit')) throw new Error(t('err.upload_daily_limit'));
     if (text.includes('upload_live_limit')) throw new Error(t('err.upload_live_limit'));

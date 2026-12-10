@@ -1,0 +1,110 @@
+// @ts-nocheck
+import { t } from '@/i18n';
+import { uploadPhoto } from '@/lib/feed';
+import { removeUploadedObject } from '@/lib/photo-cleanup';
+import { PRODUCT_CONFIG } from '@/lib/product-config';
+import { publishStrippedObject } from '@/lib/strip-stored';
+import { getSupabase } from '@/lib/supabase';
+
+jest.mock('@/lib/supabase', () => ({ getSupabase: jest.fn() }));
+jest.mock('@/lib/prepare-photo', () => ({
+  PhotoPrepareError: class PhotoPrepareError extends Error {},
+  preparePhotoJpeg: jest.fn(async () => ({ uri: 'blob:x', bytes: new ArrayBuffer(8) })),
+}));
+jest.mock('@/lib/strip-stored', () => ({
+  publishStrippedObject: jest.fn(),
+  stripStoredExif: jest.fn(async () => undefined),
+}));
+
+const USER = '11111111-1111-4111-8111-111111111111';
+const PUBLISHED = `${USER}/22222222-2222-4222-8222-222222222222.jpg`;
+
+function client({ insertResult, removeResult }) {
+  const removed = { photos: [], staging: [] };
+  const storage = {
+    from: (bucket) => ({
+      upload: async () => ({ error: null }),
+      remove: async (paths) => {
+        (bucket === 'photos' ? removed.photos : removed.staging).push(...paths);
+        if (removeResult instanceof Error) throw removeResult;
+        return removeResult ?? { error: null };
+      },
+    }),
+  };
+  const supabase = {
+    auth: {
+      getSession: async () => ({ data: { session: { user: { email_confirmed_at: '2026-12-01T00:00:00Z' } } } }),
+    },
+    from: () => ({
+      insert: async () => {
+        if (insertResult instanceof Error) throw insertResult;
+        return insertResult;
+      },
+    }),
+    storage,
+  };
+  return { supabase, removed };
+}
+
+describe('L-14: a failed row insert removes the uploaded photo file', () => {
+  let warn;
+  beforeEach(() => {
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    publishStrippedObject.mockResolvedValue(PUBLISHED);
+    PRODUCT_CONFIG.exifServerStripRequired = true;
+  });
+  afterEach(() => warn.mockRestore());
+
+  test('removes the published file and keeps the original error', async () => {
+    const { supabase, removed } = client({
+      insertResult: { error: { message: 'upload_daily_limit' } },
+    });
+    getSupabase.mockReturnValue(supabase);
+    await expect(uploadPhoto({ userId: USER, uri: 'x', caption: '' })).rejects.toThrow(
+      t('err.upload_daily_limit'),
+    );
+    expect(removed.photos).toEqual([PUBLISHED]);
+  });
+
+  test('a failed removal is logged and does not replace the original error', async () => {
+    const { supabase, removed } = client({
+      insertResult: { error: { message: 'something else' } },
+      removeResult: { error: { message: 'storage down' } },
+    });
+    getSupabase.mockReturnValue(supabase);
+    await expect(uploadPhoto({ userId: USER, uri: 'x', caption: '' })).rejects.toThrow(t('err.photo_save'));
+    expect(removed.photos).toEqual([PUBLISHED]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('storage down'));
+  });
+
+  test('a removal that throws (offline) is logged and does not mask the error', async () => {
+    const { supabase } = client({
+      insertResult: { error: { message: 'upload_live_limit' } },
+      removeResult: new Error('Failed to fetch'),
+    });
+    getSupabase.mockReturnValue(supabase);
+    await expect(uploadPhoto({ userId: USER, uri: 'x', caption: '' })).rejects.toThrow(
+      t('err.upload_live_limit'),
+    );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Failed to fetch'));
+  });
+
+  test('an insert that throws still removes the file', async () => {
+    const { supabase, removed } = client({ insertResult: new Error('network') });
+    getSupabase.mockReturnValue(supabase);
+    await expect(uploadPhoto({ userId: USER, uri: 'x', caption: '' })).rejects.toThrow(t('err.photo_save'));
+    expect(removed.photos).toEqual([PUBLISHED]);
+  });
+
+  test('a saved row removes nothing', async () => {
+    const { supabase, removed } = client({ insertResult: { error: null } });
+    getSupabase.mockReturnValue(supabase);
+    await expect(uploadPhoto({ userId: USER, uri: 'x', caption: '' })).resolves.toBeUndefined();
+    expect(removed.photos).toEqual([]);
+  });
+
+  test('without a client the helper reports false and does not throw', async () => {
+    getSupabase.mockReturnValue(null);
+    await expect(removeUploadedObject('photos', PUBLISHED)).resolves.toBe(false);
+  });
+});
