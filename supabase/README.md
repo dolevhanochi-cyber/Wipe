@@ -125,6 +125,23 @@ Needs Dolev's approval; run in the Supabase SQL editor and CLI of project `zzrmq
 4. Make sure the `pg_net` and `pg_cron` extensions are on (Database, Extensions). The migration only schedules when pg_cron is available.
 5. Rotate: `select vault.update_secret((select id from vault.secrets where name = 'wipe_cron_secret'), '<new secret>');` then `supabase secrets set CRON_SECRET=<new secret>`. Until both match, the calls get 401 and nothing happens.
 
+#### Locked thresholds backup (מגן L-28, L-29)
+
+`public.locked_thresholds_backup` exists **only** if `rollback/20261212120000_adjustable_thresholds.down.sql` was run while some photos had locked thresholds (QA round 21 (c)); a project that never rolled that migration back does not have it. It holds `photo_id`, the locked `thresholds` json and `saved_at`: no user data, but per-photo state.
+
+- **Access (L-28).** RLS is enabled **and forced**, there is no policy, and all privileges are revoked from `public`, `anon` and `authenticated`: no client can read or write it, and not even the table owner's own queries skip RLS. Tested in `tests/reapply.mjs` and by a static check in `src/lib/rollback-chain.test.ts`.
+- **When it is dropped (L-29).** Automatically, and only by re-applying `20261212120000_adjustable_thresholds.sql`: that migration copies each saved value back into `photo_private.thresholds` (only where the photo has none now) and then drops the table. Nothing else drops it. If 120 is rolled back and not re-applied, the table stays indefinitely; running the rollback again only refreshes the rows.
+- **Manual cleanup**, only after Dolev decides the rollback is final (120 will not be re-applied, or its re-apply already ran, in which case the table is already gone). Check first, then drop; both run in the SQL editor and are **not run by anyone automatically**:
+
+```sql
+select to_regclass('public.locked_thresholds_backup') as exists_now;
+select count(*) as rows_saved, min(saved_at) as oldest, max(saved_at) as newest
+from public.locked_thresholds_backup;
+
+-- the cleanup (irreversible: the saved locked thresholds are lost):
+drop table if exists public.locked_thresholds_backup;
+```
+
 **Flags for v7.5.2.** `account_file_purge_enabled` first (after the function is deployed and the Vault setup is done), then `account_purge_enabled` (the CHECK enforces the order). Turn off in the reverse order. Do not turn them on until Dolev approves account deletion, the deployment and the Vault setup. `purge_expired_accounts()` still has to be scheduled (or called) by a separate approved step.
 
 **L-27, image cache.** `strip-photo-exif` now uploads the cleaned file with an explicit `cacheControl` of 600 seconds (10 minutes) instead of the Storage default of 3600 (leaving it unset kept a deleted or quarantined photo readable from the CDN for up to an hour); see `IMAGE_CACHE_SECONDS` in `functions/strip-photo-exif/strip-bytes.ts`.
