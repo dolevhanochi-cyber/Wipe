@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
@@ -25,6 +25,7 @@ const STATUS_KEY: Record<ReportRow['status'], string> = {
 
 export default function AdminScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { isAuthed, isAdmin, adminKnown } = useAuth();
   const gate = adminScreenGate({ signedIn: isAuthed, adminKnown, isAdmin });
   const [reports, setReports] = useState<ReportRow[] | null>(null);
@@ -66,6 +67,12 @@ export default function AdminScreen() {
     <View style={styles.screen}>
       <BackLink href={'/profile' as Href} />
       <Text style={styles.title}>{t('screen.reports')}</Text>
+      <Button
+        label={t('ops.link')}
+        variant="secondary"
+        onPress={() => router.push('/ops-alerts' as Href)}
+        testID="ops-alerts-entry"
+      />
       {error ? <Text style={styles.empty}>{error}</Text> : null}
       {restoreError ? (
         <Text style={styles.empty} testID="admin-restore-error">

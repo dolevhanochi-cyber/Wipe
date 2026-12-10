@@ -30,6 +30,8 @@ function hidesPlus(pathname: string): boolean {
     pathname.endsWith('/upload') ||
     pathname === '/admin' ||
     pathname.endsWith('/admin') ||
+    pathname === '/ops-alerts' ||
+    pathname.endsWith('/ops-alerts') ||
     pathname === '/settings' ||
     pathname.startsWith('/settings/') ||
     pathname.endsWith('/settings') ||

@@ -735,5 +735,19 @@
     "unlocked_title": "Wow unlocked!",
     "unlocked_sub": "Long-press someone else's photo. Up to {{n}} a day.",
     "owner_note": "Each wow counts as {{v}} likes toward the next stage. The like count others see stays real."
+  },
+  "ops": {
+    "title": "System alerts",
+    "link": "System alerts",
+    "empty": "No open alerts",
+    "error": "Could not load the alerts",
+    "count": "{{count}} times",
+    "last_seen": "Last seen: {{when}}",
+    "kind_unknown": "Unknown alert",
+    "kind": {
+      "pg_net_missing": "pg_net is not installed",
+      "cron_secrets_missing": "Scheduled-call secrets are missing",
+      "account_file_purge_stuck": "Account file purge is stuck"
+    }
   }
 }
