@@ -103,7 +103,14 @@ export async function listUnderPrefix(storage, bucket, prefix, limit = MAX_OBJEC
 export async function purgePrefix(storage, bucket, prefix) {
   const counts = { listed: 0, removed: 0, failed: 0 };
   for (let pass = 0; pass < MAX_PASSES; pass += 1) {
-    const { keys, truncated } = await listUnderPrefix(storage, bucket, prefix);
+    const { keys, truncated, unsafe } = await listUnderPrefix(storage, bucket, prefix);
+    // L-31: fail closed. An unusual name or a folder deeper than MAX_DEPTH means the listing cannot be
+    // trusted to be complete: remove nothing in this bucket and report the account as failed (it stays
+    // queued for a human; after 10 attempts it is 'stuck' and L-33 raises an alert).
+    if (unsafe > 0) {
+      counts.unsafe = unsafe;
+      return { ok: false, counts, reason: 'unsafe_path' };
+    }
     if (keys.length === 0 && !truncated) return { ok: counts.failed === 0, counts };
     counts.listed += keys.length;
     for (let i = 0; i < keys.length; i += REMOVE_BATCH) {
@@ -156,7 +163,7 @@ export async function purgeAccountFiles(client, { maxAccounts = 20, log = () => 
         for (const key of Object.keys(summary.counts)) summary.counts[key] += result.counts[key];
         if (!result.ok) {
           ok = false;
-          reason ||= `${bucket}_incomplete`;
+          reason ||= result.reason ? `${bucket}_${result.reason}` : `${bucket}_incomplete`;
         }
       } catch (error) {
         ok = false;

@@ -314,4 +314,38 @@ describe('M-10 purge account files', () => {
     );
     expect(users).toEqual([]);
   });
+
+  // L-31: fail closed
+  test('L-31: an unusual name under the prefix removes nothing in that bucket and fails the account', async () => {
+    const objects = {
+      photos: fileSet(`${UID}/ok.jpg`, `${UID}/..`, `${UID}/a\\b.jpg`),
+      avatars: fileSet(),
+      quarantine: fileSet(),
+      'upload-staging': fileSet(),
+    };
+    const { client, calls, storage } = mockClient({ objects });
+    const result = await purgeAccountFiles(client);
+    expect(result).toMatchObject({ accounts: 1, done: 0, failed: 1 });
+    expect(storage.removeCalls.filter((c) => c.bucket === 'photos')).toHaveLength(0);
+    expect(objects.photos.size).toBe(3);
+    expect(calls.done).toHaveLength(0);
+    expect(calls.failed[0].reason).toBe('photos_unsafe_path');
+  });
+
+  test('L-31: a folder deeper than MAX_DEPTH removes nothing and fails the account', async () => {
+    const deep = `${UID}/a/b/c/d/e/f.jpg`;
+    const objects = { photos: fileSet(`${UID}/ok.jpg`, deep), avatars: fileSet(), quarantine: fileSet(), 'upload-staging': fileSet() };
+    const { client, calls, storage } = mockClient({ objects });
+    const result = await purgeAccountFiles(client);
+    expect(result).toMatchObject({ done: 0, failed: 1 });
+    expect(storage.removeCalls).toHaveLength(0);
+    expect(calls.failed[0].reason).toBe('photos_unsafe_path');
+  });
+
+  test('L-31: a normal nested folder (within the depth) is still purged', async () => {
+    const objects = { photos: fileSet(`${UID}/a/b/c.jpg`), avatars: fileSet(), quarantine: fileSet(), 'upload-staging': fileSet() };
+    const { client } = mockClient({ objects });
+    expect(await purgeAccountFiles(client)).toMatchObject({ done: 1, failed: 0 });
+    expect(objects.photos.size).toBe(0);
+  });
 });
