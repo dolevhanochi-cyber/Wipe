@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { swipeLabelFill, swipeLabelPill } from '@/constants/photo-scrim';
 import { colors, font, rtlText } from '@/constants/theme';
 import { binSwipeAction, hoursInBin, type BinPhoto } from '@/lib/bin';
 import { photoUrl } from '@/lib/feed';
@@ -204,14 +205,14 @@ const styles = StyleSheet.create({
   badgeIcon: { width: 18, height: 18 },
   badgeText: { fontFamily: font.bold, fontSize: 13, color: green },
   swipeLabel: {
+    ...swipeLabelPill,
     position: 'absolute',
     top: '45%',
     fontFamily: font.bold,
     fontSize: 28,
-    color: colors.text,
   },
-  swipeRescue: { right: 20, color: green },
-  swipeSkip: { left: 20 },
+  swipeRescue: { right: 20, backgroundColor: swipeLabelFill.up },
+  swipeSkip: { left: 20, backgroundColor: swipeLabelFill.down },
   caption: { ...rtlText, paddingHorizontal: 14, paddingTop: 10, fontFamily: font.regular, fontSize: 15, color: colors.text },
   actions: {
     direction: 'ltr',

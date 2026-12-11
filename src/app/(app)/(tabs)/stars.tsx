@@ -11,7 +11,7 @@ import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
 import { feedSep } from '@/constants/feed-sep';
 import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPaddingStyle } from '@/constants/tabbar';
-import { photoScrimPill } from '@/constants/photo-scrim';
+import { photoScrim, photoScrimPanel, photoScrimPill } from '@/constants/photo-scrim';
 import { colors, font } from '@/constants/theme';
 import { avatarSource } from '@/lib/avatar-url';
 import { photoUrl } from '@/lib/feed';
@@ -236,6 +236,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
   },
   heroFoot: {
+    ...photoScrimPanel,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -245,15 +246,15 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   heroName: {
-    color: colors.text,
+    color: photoScrim.text,
     fontSize: 15,
   },
   heroHandle: {
-    color: colors.muted,
+    color: photoScrim.textMuted,
     fontSize: 12,
   },
   heroLikes: {
-    color: colors.text,
+    color: photoScrim.text,
     fontSize: 18,
   },
   face: {

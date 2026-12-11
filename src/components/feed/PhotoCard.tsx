@@ -24,6 +24,7 @@ import { feedSep } from '@/constants/feed-sep';
 import { CARD_GRADIENT, gradientBg } from '@/constants/colors';
 import { CUBE_SHEEN, PHOTO_CUBE } from '@/constants/photo-cube';
 import { photoFrameStyle, VOTE_PILLS } from '@/constants/vote-pills';
+import { swipeLabelFill, swipeLabelPill } from '@/constants/photo-scrim';
 import { colors, font, rtlText } from '@/constants/theme';
 import { BlockDialog } from '@/components/account/BlockDialog';
 import { REPORT_REASON_KEYS } from '@/components/account/ReportReasons';
@@ -1252,17 +1253,18 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   swipeLabel: {
+    ...swipeLabelPill,
     position: 'absolute',
     top: 18,
     right: 16,
-    color: colors.like,
+    backgroundColor: swipeLabelFill.up,
     fontFamily: font.bold,
     fontSize: 22,
   },
   swipeLabelLeft: {
     right: undefined,
     left: 16,
-    color: colors.unlike,
+    backgroundColor: swipeLabelFill.down,
   },
   timer: {
     ...rtlText,

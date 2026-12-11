@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { photoScrim, photoScrimPill } from './photo-scrim';
+import { photoScrim, photoScrimPanel, photoScrimPill, swipeLabelFill, swipeLabelPill } from './photo-scrim';
 
 type Rgb = [number, number, number];
 
@@ -75,5 +75,55 @@ describe('B-1 like count on a photo tile', () => {
   test('the pill colours are fixed, not theme tokens (a theme cannot make it light-on-light)', () => {
     const source = readFileSync(join(__dirname, 'photo-scrim.ts'), 'utf8');
     expect(source).not.toMatch(/from '\.\/colors'|from '@\/constants\/(colors|theme)'/);
+  });
+});
+
+const styleBlock = (source: string, name: string) => new RegExp(`\\b${name}: \\{([\\s\\S]*?)\\n  \\},`).exec(source)?.[1] ?? '';
+
+describe('B-2 photo of the week: name, handle and likes on a photo', () => {
+  const source = readFileSync(join(__dirname, '../app/(app)/(tabs)/stars.tsx'), 'utf8');
+
+  test('the reported problem: cream / muted text straight on a white photo is under 1.2:1', () => {
+    expect(contrast(hex('#FAF6EE'), WHITE)).toBeLessThan(1.2);
+  });
+
+  test.each([
+    ['name', photoScrim.text],
+    ['likes', photoScrim.text],
+    ['handle', photoScrim.textMuted],
+  ])('%s reaches 4.5:1 on the scrim over white, grey and black photos', (_name, text) => {
+    for (const photo of [WHITE, MID_GREY, BLACK]) {
+      expect(contrast(hex(text), over(rgba(photoScrimPanel.backgroundColor), photo))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  test('the footer row carries the scrim and the three texts use the scrim colours', () => {
+    expect(styleBlock(source, 'heroFoot')).toContain('...photoScrimPanel');
+    expect(styleBlock(source, 'heroName')).toContain('color: photoScrim.text');
+    expect(styleBlock(source, 'heroLikes')).toContain('color: photoScrim.text');
+    expect(styleBlock(source, 'heroHandle')).toContain('color: photoScrim.textMuted');
+    expect(source).toMatch(/style=\{styles\.heroFoot\}[\s\S]*heroName[\s\S]*heroHandle[\s\S]*heroLikes/);
+  });
+});
+
+describe('swipe labels on a photo have an opaque fill', () => {
+  test.each([
+    ['up', swipeLabelFill.up],
+    ['down', swipeLabelFill.down],
+  ])('%s: white on the fill is at least 4.5:1 (the photo cannot show through)', (_dir, fill) => {
+    expect(contrast(hex(swipeLabelFill.text), hex(fill))).toBeGreaterThanOrEqual(4.5);
+    expect(fill).toMatch(/^#[0-9A-F]{6}$/i);
+  });
+
+  test('PhotoCard and BinCard use the pill and a fill for each direction', () => {
+    const card = readFileSync(join(__dirname, '../components/feed/PhotoCard.tsx'), 'utf8');
+    expect(styleBlock(card, 'swipeLabel')).toContain('...swipeLabelPill');
+    expect(styleBlock(card, 'swipeLabel')).toContain('backgroundColor: swipeLabelFill.up');
+    expect(styleBlock(card, 'swipeLabelLeft')).toContain('backgroundColor: swipeLabelFill.down');
+    const bin = readFileSync(join(__dirname, '../components/bin/BinCard.tsx'), 'utf8');
+    expect(styleBlock(bin, 'swipeLabel')).toContain('...swipeLabelPill');
+    expect(bin).toContain('swipeRescue: { right: 20, backgroundColor: swipeLabelFill.up }');
+    expect(bin).toContain('swipeSkip: { left: 20, backgroundColor: swipeLabelFill.down }');
+    expect(swipeLabelPill.color).toBe(swipeLabelFill.text);
   });
 });
