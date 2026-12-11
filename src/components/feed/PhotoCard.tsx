@@ -14,6 +14,7 @@ import {
 import Svg, { Path } from 'react-native-svg';
 
 import { UserFace } from '@/components/ui/UserFace';
+import { StageIcon } from '@/components/feed/StageIcon';
 import { OverlayRoll } from '@/components/feed/OverlayRoll';
 import { PageCurl, useCurlMode, type PageCurlHandle, type PhotoRect } from '@/components/feed/PageCurl';
 import type { CurlSide } from '@/lib/page-curl';
@@ -922,25 +923,22 @@ function hoursAgo(createdAt: string, nowMs: number): number {
 }
 
 function StagePill({ stage }: { stage: PhotoStage }) {
+  const { t } = useTranslation();
+  const label = stageBadge(stage);
+  const drawn = stage !== 'new';
   return (
     <View
+      accessible
+      accessibilityLabel={t('a11y.stage', { s: label })}
+      testID={`stage-badge-${stage}`}
       style={[
         styles.pill,
         stage === 'new' && styles.pillNew,
-        stage === 'silver' && styles.pillSilver,
-        stage === 'gold' && styles.pillGold,
-        stage === 'star' && styles.pillStar,
+        drawn && styles.pillDrawn,
       ]}
     >
-      <Text
-        style={[
-          styles.pillText,
-          stage === 'new' && styles.pillTextNew,
-          (stage === 'silver' || stage === 'gold' || stage === 'star') && styles.pillTextInk,
-        ]}
-      >
-        {stageBadge(stage)}
-      </Text>
+      {drawn ? <StageIcon stage={stage} size={18} testID={`stage-icon-${stage}`} /> : null}
+      <Text style={[styles.pillText, stage === 'new' ? styles.pillTextNew : styles.pillTextInk]}>{label}</Text>
     </View>
   );
 }
@@ -1227,16 +1225,14 @@ const styles = StyleSheet.create({
     borderColor: colors.ink,
     boxShadow: `0 0 0 2px ${colors.stage.fresh}`,
   },
-  pillSilver: {
-    backgroundColor: colors.stage.silver,
-  },
-  pillGold: {
-    backgroundColor: colors.stage.gold,
-    borderColor: colors.stage.goldOutline,
-  },
-  pillStar: {
+  /** Decision 12: silver, gold and star carry their drawn icon on the cream badge (badge-new.svg colours). */
+  pillDrawn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingStart: 5,
     backgroundColor: colors.stage.fresh,
-    borderColor: colors.stage.outline,
+    borderColor: colors.ink,
   },
   pillText: {
     fontFamily: font.bold,
