@@ -40,7 +40,7 @@ export default function AdminScreen() {
       .then(async (next) => {
         if (!active) return;
         setReports(next);
-        const hiddenIds = await hiddenPhotoIds(next.map((row) => row.photo_id));
+        const hiddenIds = await hiddenPhotoIds(next.flatMap((row) => (row.photo_id ? [row.photo_id] : [])));
         if (!active) return;
         setHidden(new Set(hiddenIds));
       })
@@ -84,20 +84,24 @@ export default function AdminScreen() {
           {t('err.admin_empty')}
         </Text>
       ) : null}
-      {reports.map((report) => (
+      {reports.map((report) => {
+        const photoId = report.photo_id;
+        return (
         <View key={report.id} style={styles.row}>
           <Text style={styles.reason}>{report.reason}</Text>
+          {/* Bug 5: a profile report names the person, not a photo. */}
+          {!photoId ? <Text style={styles.meta} testID={`report-profile-${report.id}`}>{t('report.title_user')}</Text> : null}
           <Text style={styles.meta}>{t(STATUS_KEY[report.status])}</Text>
-          {hidden.has(report.photo_id) ? (
+          {photoId && hidden.has(photoId) ? (
             <Button
               label={t('auth.restore_photo')}
               variant="secondary"
               onPress={() => {
-                void restoreHiddenPhoto(report.photo_id)
+                void restoreHiddenPhoto(photoId)
                   .then(() => {
                     setHidden((current) => {
                       const next = new Set(current);
-                      next.delete(report.photo_id);
+                      next.delete(photoId);
                       return next;
                     });
                     setRestoreError(null);
@@ -108,11 +112,12 @@ export default function AdminScreen() {
                     );
                   });
               }}
-              testID={`restore-${report.photo_id}`}
+              testID={`restore-${photoId}`}
             />
           ) : null}
         </View>
-      ))}
+        );
+      })}
     </View>
   );
 }

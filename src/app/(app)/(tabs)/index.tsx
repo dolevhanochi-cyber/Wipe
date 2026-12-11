@@ -336,7 +336,7 @@ export default function HomeScreen() {
               busy={busyId === photo.id}
               ownerView={photoDetailVisibility(userId, photo.owner_id).showDowns}
               emailVerified={emailIsVerified(session?.user.email_confirmed_at)}
-              onBlocked={(blockedPhoto, alsoReport) => {
+              onBlocked={(blockedPhoto, alsoReport, reason) => {
                 setPhotos((current) => {
                   const split = feedWithoutOwner(current, blockedPhoto.owner_id);
                   blockedPhotos.current = split.hidden;
@@ -347,6 +347,15 @@ export default function HomeScreen() {
                 setReportError(null);
                 setReportSent(false);
                 setReportBusy(false);
+                // Bug 5: the reason came with the block, so the report is sent now, not after a
+                // second pick the person could miss. On failure the list stays for a retry.
+                if (alsoReport && reason && userId) {
+                  setReportBusy(true);
+                  void fileReport({ reporterId: userId, photoId: blockedPhoto.id, reason })
+                    .then(() => setReportSent(true))
+                    .catch((reportFailure) => setReportError(reportErrorMessage(reportFailure)))
+                    .finally(() => setReportBusy(false));
+                }
               }}
               onVote={(value) => void onVote(photo, value)}
               nextPhoto={next}

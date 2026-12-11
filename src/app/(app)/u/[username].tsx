@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { colors, font, rtlText } from '@/constants/theme';
 import { emailIsVerified } from '@/lib/account-gate';
-import { captureOwnerPhotoId, fileReport } from '@/lib/admin';
+import { captureOwnerPhotoId, fileProfileReport } from '@/lib/admin';
 import { blockErrorMessage, blockUser, isBlockLimit, loadBlockList, loadBlockPeer, unblockUser } from '@/lib/blocks';
 import { reportErrorMessage } from '@/lib/report-errors';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
@@ -157,12 +157,13 @@ export default function OtherProfileScreen() {
                     return;
                   }
                   setMenu(false);
-                  void captureOwnerPhotoId(person.id).then((photoId) => {
-                    setReportPhotoId(photoId);
-                    setReportSent(false);
-                    setReportError(null);
-                    setReportOpen(true);
-                  });
+                  setReportSent(false);
+                  setReportError(null);
+                  setReportOpen(true);
+                  // Bug 5: only a fallback now; the person is reported even with no photo.
+                  void captureOwnerPhotoId(person.id)
+                    .then((photoId) => setReportPhotoId(photoId))
+                    .catch(() => setReportPhotoId(null));
                 }}
                 style={styles.hit}
               >
@@ -216,20 +217,27 @@ export default function OtherProfileScreen() {
               error={error}
               limitSub={limitSub}
               onCancel={() => setConfirm(false)}
-              onConfirm={(alsoReport) => {
+              onConfirm={(alsoReport, reason) => {
                 const ownerId = person.id;
                 setBlockBusy(true);
                 setError(null);
                 void (async () => {
-                  const photoId = alsoReport ? await captureOwnerPhotoId(ownerId) : null;
+                  // Read before the block: afterwards RLS hides their photos (fallback only).
+                  const photoId = alsoReport ? await captureOwnerPhotoId(ownerId).catch(() => null) : null;
                   await blockUser(userId, ownerId);
                   setBlocked(true);
                   setConfirm(false);
-                  if (alsoReport) {
+                  if (alsoReport && reason) {
+                    // Bug 5: one press sends both. The report goes out right after the block.
                     setReportPhotoId(photoId);
                     setReportOpen(true);
                     setReportSent(false);
                     setReportError(null);
+                    setReportBusy(true);
+                    await fileProfileReport({ reporterId: userId, ownerId, reason, fallbackPhotoId: photoId })
+                      .then(() => setReportSent(true))
+                      .catch((caught) => setReportError(reportErrorMessage(caught)))
+                      .finally(() => setReportBusy(false));
                   }
                   await loadBlockPeer(ownerId);
                 })().catch((caught) => {
@@ -250,13 +258,9 @@ export default function OtherProfileScreen() {
               error={reportError}
               success={reportSent}
               onPick={(reason) => {
-                if (!reportPhotoId) {
-                  setReportError(t('err.generic'));
-                  return;
-                }
                 setReportBusy(true);
                 setReportError(null);
-                void fileReport({ reporterId: userId, photoId: reportPhotoId, reason })
+                void fileProfileReport({ reporterId: userId, ownerId: person.id, reason, fallbackPhotoId: reportPhotoId })
                   .then(() => setReportSent(true))
                   .catch((caught) => setReportError(reportErrorMessage(caught)))
                   .finally(() => setReportBusy(false));

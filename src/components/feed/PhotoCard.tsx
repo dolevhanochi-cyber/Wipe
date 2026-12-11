@@ -73,7 +73,8 @@ type Props = {
   onVote: (value: VoteValue) => void;
   onUndo: (previous: VoteValue | null) => void;
   emailVerified?: boolean;
-  onBlocked?: (photo: FeedPhoto, alsoReport: boolean) => void;
+  /** reason: the report picked in the block dialog (bug 5), or null for a block only. */
+  onBlocked?: (photo: FeedPhoto, alsoReport: boolean, reason: string | null) => void;
   /** Home feed only. Profile keeps the previous card. */
   floating?: boolean;
   /** Decision 54: the card under this page (the next one in the feed). */
@@ -555,13 +556,13 @@ export function PhotoCard({
           error={blockError}
           limitSub={blockLimit}
           onCancel={() => setBlockOpen(false)}
-          onConfirm={(alsoReport) => {
+          onConfirm={(alsoReport, reason) => {
             setBlockBusy(true);
             setBlockError(null);
             void blockUser(viewerId, photo.owner_id)
               .then(() => {
                 setBlockOpen(false);
-                onBlocked?.(photo, alsoReport);
+                onBlocked?.(photo, alsoReport, reason);
               })
               .catch((error) => {
                 setBlockError(blockErrorMessage(error));

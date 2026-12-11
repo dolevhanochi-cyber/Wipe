@@ -7,7 +7,9 @@ export type ReportStatus = 'open' | 'reviewed' | 'dismissed';
 export type ReportRow = {
   id: string;
   reporter_id: string;
-  photo_id: string;
+  /** Null for a profile report (bug 5, migration 20261217150000). */
+  photo_id: string | null;
+  reported_user_id?: string | null;
   reason: string;
   status: ReportStatus;
   created_at: string;
@@ -49,6 +51,55 @@ export async function fileReportOnOwnersPhoto(
   const photoId = await captureOwnerPhotoId(ownerId);
   if (!photoId) throw new Error('no_photo');
   await fileReport({ reporterId, photoId, reason });
+}
+
+/** Bug 5: report the person, not a photo. Needs migration 20261217150000. */
+export async function fileUserReport(input: {
+  reporterId: string;
+  reportedUserId: string;
+  reason: string;
+}): Promise<void> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error('missing config');
+  const { error } = await supabase.from('reports').insert({
+    reporter_id: input.reporterId,
+    reported_user_id: input.reportedUserId,
+    reason: input.reason,
+  });
+  if (error) throw error;
+}
+
+/** The server has no reports.reported_user_id yet (migration not applied). */
+export function profileReportsMissing(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const record = error as { code?: unknown; message?: unknown };
+  const code = typeof record.code === 'string' ? record.code : '';
+  const message = typeof record.message === 'string' ? record.message : '';
+  return (
+    ((code === 'PGRST204' || code === '42703') && message.includes('reported_user_id')) ||
+    (code === '23502' && message.includes('photo_id'))
+  );
+}
+
+/**
+ * Bug 5: report a profile. The person is reported directly; before the migration is applied the
+ * report falls back to their newest photo (`fallbackPhotoId`, read before any block hides it).
+ * With neither, it throws `no_photo`.
+ */
+export async function fileProfileReport(input: {
+  reporterId: string;
+  ownerId: string;
+  reason: string;
+  fallbackPhotoId?: string | null;
+}): Promise<void> {
+  try {
+    await fileUserReport({ reporterId: input.reporterId, reportedUserId: input.ownerId, reason: input.reason });
+  } catch (error) {
+    if (!profileReportsMissing(error)) throw error;
+    const photoId = input.fallbackPhotoId ?? (await captureOwnerPhotoId(input.ownerId).catch(() => null));
+    if (!photoId) throw new Error('no_photo');
+    await fileReport({ reporterId: input.reporterId, photoId, reason: input.reason });
+  }
 }
 
 export async function fileReport(input: {
@@ -93,7 +144,8 @@ export async function loadReports(): Promise<ReportRow[]> {
   if (!supabase) return [];
   const { data, error } = await supabase
     .from('reports')
-    .select('id, reporter_id, photo_id, reason, status, created_at')
+    // '*' so the list works before and after 20261217150000 adds reported_user_id.
+    .select('*')
     .order('created_at', { ascending: false });
   if (error) throw error;
   return (data ?? []) as ReportRow[];

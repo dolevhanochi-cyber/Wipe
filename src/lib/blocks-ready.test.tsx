@@ -60,20 +60,27 @@ describe('59: blocking is complete and ready to enable (spec 11.31, audit row 24
     expect(list).toMatch(/\}, \(error\) => \{\n\s+setNote\(blockErrorMessage\(error\)\);/);
   });
 
-  test('the dialog: optional "also report" off by default, confirm passes it, cancel writes nothing', () => {
+  test('the dialog: optional "also report" off by default, confirm passes it with the reason, cancel writes nothing', () => {
     const seen = [];
     let cancelled = 0;
     let tree;
     act(() => {
-      tree = create(<BlockDialog username="ada" onCancel={() => (cancelled += 1)} onConfirm={(also) => seen.push(also)} />);
+      tree = create(<BlockDialog username="ada" onCancel={() => (cancelled += 1)} onConfirm={(also, reason) => seen.push([also, reason])} />);
     });
     const find = (id) => tree.root.findAll((node) => node.props.testID === id && node.props.onPress)[0];
     expect(find('block-also-report').props.accessibilityState.checked).toBe(false);
     act(() => find('block-confirm').props.onPress());
     act(() => find('block-also-report').props.onPress());
+    // Bug 5: ticked, the reason is picked in the dialog; confirm waits for it.
+    expect(find('block-confirm').props.disabled).toBe(true);
+    act(() => find('block-confirm').props.onPress());
+    act(() => find('block-reason-r_spam').props.onPress());
+    expect(find('block-confirm').props.disabled).toBe(false);
     act(() => find('block-confirm').props.onPress());
     act(() => find('block-cancel').props.onPress());
-    expect(seen).toEqual([false, true]);
+    expect(seen.map(([also]) => also)).toEqual([false, true]);
+    expect(seen[0][1]).toBeNull();
+    expect([he.report.r_spam, 'report.r_spam']).toContain(seen[1][1]);
     expect(cancelled).toBe(1);
   });
 });

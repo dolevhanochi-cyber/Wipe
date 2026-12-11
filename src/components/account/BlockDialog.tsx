@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { REPORT_REASON_KEYS } from '@/components/account/ReportReasons';
 import { colors, font, rtlText } from '@/constants/theme';
 
 type Props = {
@@ -10,13 +11,19 @@ type Props = {
   error?: string | null;
   limitSub?: string | null;
   onCancel: () => void;
-  onConfirm: (alsoReport: boolean) => void;
+  /**
+   * Bug 5: with "also report" ticked the reason is picked here, so one press sends both the
+   * block and the report. reason is null when the box is not ticked.
+   */
+  onConfirm: (alsoReport: boolean, reason: string | null) => void;
 };
 
 /** Confirmation before a user-to-user block. Cancel writes nothing. */
 export function BlockDialog({ username, busy = false, error, limitSub, onCancel, onConfirm }: Props) {
   const { t } = useTranslation();
   const [alsoReport, setAlsoReport] = useState(false);
+  const [reason, setReason] = useState<string | null>(null);
+  const waiting = alsoReport && !reason;
 
   return (
     <View
@@ -37,6 +44,28 @@ export function BlockDialog({ username, busy = false, error, limitSub, onCancel,
         <View style={[styles.box, alsoReport && styles.boxOn]} />
         <Text style={styles.check}>{t('blocked.also_report')}</Text>
       </Pressable>
+      {alsoReport ? (
+        <View accessibilityRole="radiogroup" testID="block-report-reasons">
+          <Text style={styles.body}>{t('report.title_user')}</Text>
+          {REPORT_REASON_KEYS.map((key) => {
+            const sentence = String(t(`report.${key}`));
+            const on = reason === sentence;
+            return (
+              <Pressable
+                key={key}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                testID={`block-reason-${key}`}
+                onPress={() => setReason(sentence)}
+                style={styles.checkRow}
+              >
+                <View style={[styles.radio, on && styles.boxOn]} />
+                <Text style={styles.body}>{sentence}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {limitSub ? <Text style={styles.body}>{limitSub}</Text> : null}
       <View style={styles.actions}>
@@ -44,8 +73,12 @@ export function BlockDialog({ username, busy = false, error, limitSub, onCancel,
           accessibilityRole="button"
           accessibilityLabel={t('card.aria_block')}
           testID="block-confirm"
-          disabled={busy}
-          onPress={() => onConfirm(alsoReport)}
+          disabled={busy || waiting}
+          accessibilityState={{ disabled: busy || waiting }}
+          onPress={() => {
+            if (waiting) return;
+            onConfirm(alsoReport, alsoReport ? reason : null);
+          }}
           style={styles.block}
         >
           <Text style={styles.blockLabel}>{t('other.block_confirm_cta')}</Text>
@@ -95,6 +128,13 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 6,
+    borderWidth: 2,
+    borderColor: colors.text,
+  },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     borderWidth: 2,
     borderColor: colors.text,
   },

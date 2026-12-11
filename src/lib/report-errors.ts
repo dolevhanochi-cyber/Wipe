@@ -22,6 +22,7 @@ export function reportErrorMessage(error: unknown): string {
   if (
     code === '23505' ||
     text.includes('reports_one_per_photo') ||
+    text.includes('reports_one_per_person') ||
     text.includes('duplicate key')
   ) {
     return t('report.duplicate');
