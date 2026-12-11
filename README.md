@@ -136,6 +136,18 @@ A later job can promote stages (100 likes to silver, 300 to gold, 1000 to star) 
 
 `20261204170000_username_case.sql` keeps the typed username and the case-insensitive unique index. It does not rename existing rows. `20261204170100_admins.sql` adds `public.admins` with no policies and `public.is_admin()`. Insert an admin row from the dashboard. The migration does not seed one. `20261204170200_reports.sql` adds `public.reports`. A signed-in user can insert a report only as themselves. Only an admin can read or update reports. `is_admin(uid)` stays read-only, and the file drops any policy on `public.admins`, so a user cannot grant themselves the role. The app calls that function. There is no admin column on `profiles`. `20261204170300_hide_vote_counts.sql` keeps `likes_count` on `public.photos` so it stays public, including in `select *`. Wipe-down totals and `grace_until` move to `public.photo_private`, which only the photo owner can select. No ratio, net score, progress, or danger flag is granted to other people. Votes stay visible only to the person who cast them, and that person can delete their own vote. A report insert must not ask the row back, because only an admin can select `public.reports`. `supabase/tests/photo_counts_rls.sql` checks that anon and another user can read likes and cannot read wipe-downs, and that the owner can. `20261204170400_admin_badge_and_reports.sql` replaces `is_admin(uuid)` with `is_admin()` for the caller only. The public badge is `profiles.is_admin`, kept in sync from `public.admins` and locked against signed-in updates. Reports are unique per person per photo.
 
+### v7.7 migrations (not applied)
+
+v7.7 adds five forward migrations, each with a rollback in `supabase/rollback/` (newest first in `supabase/tests/rollback-chain.mjs`). None is applied by this repository:
+
+- `20261217110000_purge_claim_user_gone.sql`: the account file purge only claims accounts that are gone from `auth.users`
+- `20261217120000_cron_schedule_explicit.sql`: applying migrations schedules no cron job; scheduling is the explicit `private.schedule_edge_function_jobs()`
+- `20261217130000_avatar_face.sql`: `profiles.avatar_face` (1 to 8, default 1) for the roll-face avatar (flag `avatarFacesEnabled`, off)
+- `20261217140000_terms_consent.sql`: `profiles.terms_version` / `terms_accepted_at`, written only by the sign-up trigger and `public.accept_terms()` (flag `termsConsentEnabled`, off)
+- `20261217150000_profile_reports.sql`: a report can name a person (`reports.reported_user_id`) instead of a photo, so a person with no visible photo can be reported; one profile report per reporter and person
+
+The client works before and after each one. v7.7 also bumps the service worker cache to `wipe-shell-v67a` and shows the release (`src/lib/release.ts`) in Settings.
+
 ## Cloudflare Pages
 
 Do not deploy from this change. When you connect the repo:
