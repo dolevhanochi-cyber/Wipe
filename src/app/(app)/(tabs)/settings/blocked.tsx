@@ -119,6 +119,7 @@ export default function BlockedUsersScreen() {
               onPress={() => {
                 if (!userId) return;
                 const person = pending;
+                setNote(null);
                 void unblockUser(userId, person.blocked_id).then(() => {
                   setPeople((current) =>
                     (current ?? []).filter((item) => item.blocked_id !== person.blocked_id),
@@ -130,6 +131,9 @@ export default function BlockedUsersScreen() {
                         : t('blocked.profile_unavailable_title'),
                     }),
                   );
+                  setPending(null);
+                }, (error) => {
+                  setNote(blockErrorMessage(error));
                   setPending(null);
                 });
               }}

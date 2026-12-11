@@ -14,6 +14,7 @@ import { captureOwnerPhotoId, fileReport } from '@/lib/admin';
 import { blockErrorMessage, blockUser, isBlockLimit, loadBlockList, loadBlockPeer, unblockUser } from '@/lib/blocks';
 import { reportErrorMessage } from '@/lib/report-errors';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
+import { copyText, profileLink } from '@/lib/profile-link';
 import { loadPublicProfile } from '@/lib/public-profile';
 import { getSupabase } from '@/lib/supabase';
 
@@ -37,6 +38,8 @@ export default function OtherProfileScreen() {
   const [reportSent, setReportSent] = useState(false);
   const [reportPhotoId, setReportPhotoId] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [blockBusy, setBlockBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const mine = Boolean(userId && person && person.id === userId);
 
   useEffect(() => {
@@ -100,12 +103,20 @@ export default function OtherProfileScreen() {
         <View testID="profile-blocked">
           <Text style={styles.title}>{t('other.blocked_title', { u: name })}</Text>
           <Text style={styles.body}>{t('other.blocked_sub')}</Text>
+          {error ? (
+            <Text style={styles.body} testID="profile-unblock-error">
+              {error}
+            </Text>
+          ) : null}
           <Button
             label={t('other.unblock')}
             testID="profile-unblock"
             onPress={() => {
               if (!userId || !person) return;
-              void unblockUser(userId, person.id).then(() => setBlocked(false));
+              setError(null);
+              void unblockUser(userId, person.id)
+                .then(() => setBlocked(false))
+                .catch((caught) => setError(blockErrorMessage(caught)));
             }}
           />
         </View>
@@ -125,7 +136,27 @@ export default function OtherProfileScreen() {
           ) : null}
           {PRODUCT_CONFIG.blockingEnabled && menu && !mine ? (
             <View testID="other-menu-box">
-              <Text style={styles.body}>{t('other.menu_report')}</Text>
+              <Pressable
+                accessibilityRole="button"
+                testID="other-report"
+                onPress={() => {
+                  if (!userId || !person) return;
+                  if (!emailIsVerified(session?.user.email_confirmed_at)) {
+                    setError(t('err.email_unverified'));
+                    return;
+                  }
+                  setMenu(false);
+                  void captureOwnerPhotoId(person.id).then((photoId) => {
+                    setReportPhotoId(photoId);
+                    setReportSent(false);
+                    setReportError(null);
+                    setReportOpen(true);
+                  });
+                }}
+                style={styles.hit}
+              >
+                <Text style={styles.body}>{t('other.menu_report')}</Text>
+              </Pressable>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('card.aria_block')}
@@ -141,17 +172,43 @@ export default function OtherProfileScreen() {
               >
                 <Text style={styles.body}>{t('other.menu_block')}</Text>
               </Pressable>
-              <Text style={styles.body}>{t('other.menu_copy')}</Text>
+              <Pressable
+                accessibilityRole="button"
+                testID="other-copy"
+                onPress={() => {
+                  if (!person) return;
+                  void copyText(profileLink(person.username)).then((ok) => {
+                    setMenu(false);
+                    setNote(ok ? t('toast.link_copied') : t('err.generic'));
+                  });
+                }}
+                style={styles.hit}
+              >
+                <Text style={styles.body}>{t('other.menu_copy')}</Text>
+              </Pressable>
             </View>
+          ) : null}
+          {note ? (
+            <Text style={styles.body} accessibilityLiveRegion="polite" testID="other-note">
+              {note}
+            </Text>
+          ) : null}
+          {PRODUCT_CONFIG.blockingEnabled && menu && !mine && error && !confirm ? (
+            <Text style={styles.body} testID="other-menu-error">
+              {error}
+            </Text>
           ) : null}
           {PRODUCT_CONFIG.blockingEnabled && confirm && person && userId ? (
             <BlockDialog
               username={name}
+              busy={blockBusy}
               error={error}
               limitSub={limitSub}
               onCancel={() => setConfirm(false)}
               onConfirm={(alsoReport) => {
                 const ownerId = person.id;
+                setBlockBusy(true);
+                setError(null);
                 void (async () => {
                   const photoId = alsoReport ? await captureOwnerPhotoId(ownerId) : null;
                   await blockUser(userId, ownerId);
@@ -171,7 +228,7 @@ export default function OtherProfileScreen() {
                       ? t('blocked.limit_sub', { n: PRODUCT_CONFIG.blockDailyLimit })
                       : null,
                   );
-                });
+                }).finally(() => setBlockBusy(false));
               }}
             />
           ) : null}
