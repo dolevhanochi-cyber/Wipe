@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import {
   constantTimeEqual,
   CRON_HEADER,
+  cronAuthRefusal,
   cronAuthStatus,
   MIN_CRON_SECRET_LENGTH,
 } from '../../supabase/functions/_shared/cron-auth';
@@ -40,6 +41,17 @@ describe('L-26 cron secret', () => {
     expect(cronAuthStatus({ get: (name) => (name === 'Authorization' ? `Bearer ${SECRET}` : null) }, SECRET)).toBe('unauthorized');
   });
 
+  test('r24: missing secret and wrong header get the same answer; only the log tells them apart', () => {
+    const logs = [];
+    const log = (line) => logs.push(line);
+    const unconfigured = cronAuthRefusal(cronAuthStatus(headers('anything'), undefined), log);
+    const wrong = cronAuthRefusal(cronAuthStatus(headers('nope'), SECRET), log);
+    expect(unconfigured).toEqual({ status: 401, body: 'unauthorized' });
+    expect(wrong).toEqual(unconfigured);
+    expect(cronAuthRefusal(cronAuthStatus(headers(SECRET), SECRET), log)).toBeNull();
+    expect(logs).toEqual([JSON.stringify({ event: 'cron_secret_unconfigured' })]);
+  });
+
   test('constant-time comparison basics', () => {
     expect(constantTimeEqual('a', 'a')).toBe(true);
     expect(constantTimeEqual('a', 'b')).toBe(false);
@@ -53,8 +65,10 @@ describe('L-26 cron secret', () => {
       const source = readFileSync(join(root, `supabase/functions/${file}/index.ts`), 'utf8');
       expect(source).toContain("cronAuthStatus(request.headers, Deno.env.get('CRON_SECRET'))");
       expect(source).not.toMatch(/get\('Authorization'\)/);
-      expect(source).toContain("status: 401");
-      expect(source).toContain("status: 503");
+      expect(source).toContain('cronAuthRefusal(cronAuthStatus(request.headers');
+      // בודק r24: no 503 that would reveal a missing CRON_SECRET; the secret is checked before anything else.
+      expect(source).not.toMatch(/503|'unconfigured'/);
+      expect(source.indexOf('cronAuthRefusal(')).toBeLessThan(source.indexOf("Deno.env.get('SUPABASE_URL')"));
     }
   });
 

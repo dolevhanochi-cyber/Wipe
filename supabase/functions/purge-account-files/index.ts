@@ -11,17 +11,18 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
-import { cronAuthStatus } from '../_shared/cron-auth.ts';
+import { cronAuthRefusal, cronAuthStatus } from '../_shared/cron-auth.ts';
 import { purgeAccountFiles } from './purge-logic.ts';
 
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return new Response('method', { status: 405 });
+  // The secret is checked first and every refusal looks the same (401), so an unauthenticated caller
+  // cannot tell whether CRON_SECRET or the injected keys are set (בודק r24).
+  const refusal = cronAuthRefusal(cronAuthStatus(request.headers, Deno.env.get('CRON_SECRET')));
+  if (refusal) return new Response(refusal.body, { status: refusal.status });
   const url = Deno.env.get('SUPABASE_URL') ?? '';
   const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-  if (!url || !service) return new Response('unconfigured', { status: 503 });
-  const auth = cronAuthStatus(request.headers, Deno.env.get('CRON_SECRET'));
-  if (auth === 'unconfigured') return new Response('unconfigured', { status: 503 });
-  if (auth !== 'ok') return new Response('unauthorized', { status: 401 });
+  if (!url || !service) return new Response('failed', { status: 500 });
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   try {
     // Counts only are logged (Supabase function logs): never a file name or a whole user id.

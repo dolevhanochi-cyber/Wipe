@@ -21,12 +21,23 @@ export function constantTimeEqual(given, expected) {
 }
 
 /**
- * 'unconfigured' (503): CRON_SECRET is missing or shorter than 32 characters, nothing is allowed.
- * 'unauthorized' (401): the header is missing or wrong. 'ok': it matches.
+ * 'unconfigured': CRON_SECRET is missing or shorter than 32 characters, nothing is allowed (answered as 401, see cronAuthRefusal).
+ * 'unauthorized': the header is missing or wrong (401). 'ok': it matches.
  * `headers` is anything with get(name), for example Request.headers.
  */
 export function cronAuthStatus(headers, expectedSecret) {
   if (typeof expectedSecret !== 'string' || expectedSecret.length < MIN_CRON_SECRET_LENGTH) return 'unconfigured';
   const given = headers?.get?.(CRON_HEADER);
   return constantTimeEqual(given ?? '', expectedSecret) && given ? 'ok' : 'unauthorized';
+}
+
+/**
+ * בודק r24 (2): the HTTP answer must not tell a caller whether CRON_SECRET is set. Every refusal is the
+ * same 401 'unauthorized'; a missing / short secret is only written to the function log (no value).
+ * Returns null when the call may go on.
+ */
+export function cronAuthRefusal(status, log = console.error) {
+  if (status === 'ok') return null;
+  if (status === 'unconfigured') log(JSON.stringify({ event: 'cron_secret_unconfigured' }));
+  return { status: 401, body: 'unauthorized' };
 }
