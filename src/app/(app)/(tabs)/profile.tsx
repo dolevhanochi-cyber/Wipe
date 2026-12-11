@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { IosInstallHint } from '@/components/IosInstallHint';
 import { UserFace } from '@/components/ui/UserFace';
 import { useAuth } from '@/auth/AuthProvider';
 import { useLocale } from '@/components/i18n/LocaleProvider';
@@ -188,6 +189,8 @@ export default function ProfileScreen() {
         </Pressable>
       ) : null}
 
+      {/* F34: the iPhone install line once more after sign-in, closable. */}
+      <IosInstallHint card />
       <SectionLabel title={t('profile.achievements')} />
       <Text style={[styles.hint, styles.achieveSub, { fontFamily: family }]} testID="profile-achieve-sub">
         {achieveSub(String(t('profile.achieve_sub', achieveNumbers(goals))))}

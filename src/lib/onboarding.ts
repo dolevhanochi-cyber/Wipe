@@ -7,6 +7,7 @@ const memory = new Map<string, string>();
 
 export const INTRO_KEY = 'wipe.intro.v1';
 export const FEED_HINT_KEY = 'wipe.feed-hint.v1';
+export const INSTALL_CARD_KEY = 'wipe.install-card.v1';
 
 function store(): Pick<Storage, 'getItem' | 'setItem'> {
   try {
@@ -43,6 +44,7 @@ export function resetOnboardingForTests(): void {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.removeItem(INTRO_KEY);
       window.localStorage.removeItem(FEED_HINT_KEY);
+      window.localStorage.removeItem(INSTALL_CARD_KEY);
     }
   } catch {
     // ignore
