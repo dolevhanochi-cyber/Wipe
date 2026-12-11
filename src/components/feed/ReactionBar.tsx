@@ -84,6 +84,14 @@ export function ReactionPicker({ open, myFace, busy, onToggle, onChoose, onTouch
           <Text style={styles.plusText}>+</Text>
         </View>
       </Pressable>
+      {/* F11: the gold roll gets a visible word, not only an aria label. */}
+      {!open ? (
+        <View style={styles.addLabel} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants">
+          <Text style={styles.addLabelText} testID="reaction-add-label">
+            {t('reaction.add')}
+          </Text>
+        </View>
+      ) : null}
     </>
   );
 }
@@ -127,6 +135,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.gold,
+  },
+  addLabel: {
+    position: 'absolute',
+    left: 4,
+    bottom: 60,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+    backgroundColor: colors.gold,
+  },
+  addLabelText: {
+    fontFamily: font.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.text,
   },
   addFace: {
     width: 38,

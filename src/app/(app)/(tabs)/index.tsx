@@ -37,6 +37,7 @@ import { photoDetailVisibility } from '@/lib/photo-rules';
 import type { VoteValue } from '@/lib/votes';
 import type { CurlSide } from '@/lib/page-curl';
 import { openUndo } from '@/lib/undo-window';
+import { FEED_HINT_KEY, feedHintKeys, hintText, markSeen, seen } from '@/lib/onboarding';
 
 /** Event-time clock for the swipe hand-off (kept out of render). */
 function wallClock(): number {
@@ -54,6 +55,8 @@ export default function HomeScreen() {
   const [loaded, setLoaded] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [pickedTab, setHomeTab] = useState<HomeTab>('public');
+  // F06/F11: one-time hint over the first card (swipe, reaction, wow).
+  const [showHint, setShowHint] = useState(() => !seen(FEED_HINT_KEY));
   const binOn = useBinUiEnabled(); // L-21: false once this session learned the bin schema is missing
   // If the bin got hidden while its tab was open, show the public feed.
   const homeTab: HomeTab = !binOn && pickedTab === 'bin' ? 'public' : pickedTab;
@@ -297,6 +300,24 @@ export default function HomeScreen() {
       !error ? (
         <Text style={styles.empty}>{t('home.empty_feed_title')}</Text>
       ) : null}
+      {homeTab === 'public' && showHint && userId && visiblePhotos.length > 0 ? (
+        <View style={styles.hint} testID="feed-hint">
+          {feedHintKeys({ reactions: PRODUCT_CONFIG.reactionsEnabled, wow: PRODUCT_CONFIG.wowEnabled }).map((key) => (
+            <Text key={key} style={styles.hintText}>
+              {hintText(String(t(key)))}
+            </Text>
+          ))}
+          <Button
+            label={t('common.close')}
+            variant="secondary"
+            onPress={() => {
+              markSeen(FEED_HINT_KEY);
+              setShowHint(false);
+            }}
+            testID="feed-hint-close"
+          />
+        </View>
+      ) : null}
       {homeTab === 'public'
         ? visiblePhotos.map((photo, index) => {
             const next = visiblePhotos[index + 1] ?? null;
@@ -406,6 +427,21 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  hint: {
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: 16,
+    padding: 16,
+    gap: 8,
+    marginBottom: 12,
+  },
+  hintText: {
+    ...rtlText,
+    fontFamily: font.medium,
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.text,
+    textAlign: 'center',
+  },
   screen: {
     flex: 1,
     backgroundColor: colors.background,

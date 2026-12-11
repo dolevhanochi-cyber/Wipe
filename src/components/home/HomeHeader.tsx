@@ -73,35 +73,36 @@ export function HomeHeader({
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.starsHead}>
-        <View style={styles.sectionTitle}>
-          <View style={styles.sectionMark} />
-          <Text style={[styles.section, { fontFamily: heading }]}>{t('home.stars_title')}</Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/stars' as Href)}
-          style={styles.linkHit}
-        >
-          <Text style={styles.link}>{t('home.stars_all')}</Text>
-        </Pressable>
-      </View>
-      {stars.length === 0 ? (
-        <Text style={[styles.empty, { fontFamily: body }]}>{t('stars.empty')}</Text>
-      ) : (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.starRow}
-        >
-          {stars.map((photo) => (
-            <View key={photo.id} style={styles.star}>
-              {/* Initials stand in until profile avatars exist. */}
-              <Text style={styles.starName}>{photo.username.slice(0, 1)}</Text>
+      {/* F08: with no stars yet the row and its sentence stay on the stars screen only. */}
+      {stars.length > 0 ? (
+        <>
+          <View style={styles.starsHead} testID="home-stars-head">
+            <View style={styles.sectionTitle}>
+              <View style={styles.sectionMark} />
+              <Text style={[styles.section, { fontFamily: heading }]}>{t('home.stars_title')}</Text>
             </View>
-          ))}
-        </ScrollView>
-      )}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/stars' as Href)}
+              style={styles.linkHit}
+            >
+              <Text style={styles.link}>{t('home.stars_all')}</Text>
+            </Pressable>
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.starRow}
+          >
+            {stars.map((photo) => (
+              <View key={photo.id} style={styles.star}>
+                {/* Initials stand in until profile avatars exist. */}
+                <Text style={styles.starName}>{photo.username.slice(0, 1)}</Text>
+              </View>
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
       {mine ? (
         <View style={styles.mine} testID="owner-card">
           <View style={styles.mineRow}>
@@ -264,12 +265,6 @@ const styles = StyleSheet.create({
     fontFamily: font.medium,
     fontSize: 14,
     color: colors.link,
-  },
-  empty: {
-    fontFamily: font.regular,
-    fontSize: 14,
-    color: colors.muted,
-    marginHorizontal: 16,
   },
   starRow: {
     gap: 10,

@@ -33,6 +33,9 @@ export default function WelcomeScreen() {
           contentFit="contain"
         />
         <Text style={styles.slogan}>Would you wipe?{'\n'}Do you like? If not – wipe.</Text>
+        <Text style={styles.how} testID="welcome-how">
+          {t('splash.how')}
+        </Text>
       </View>
       {resetLinkError ? (
         <Text style={styles.linkError} testID="auth-link-error">
@@ -90,6 +93,15 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: colors.unlike,
     marginBottom: 12,
+  },
+  how: {
+    ...rtlText,
+    fontFamily: font.medium,
+    fontSize: 16,
+    lineHeight: 24,
+    color: colors.text,
+    textAlign: 'center',
+    marginTop: 8,
   },
   slogan: {
     marginTop: 16,

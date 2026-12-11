@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { colors, font, rtlText } from '@/constants/theme';
 import { uploadAvatar } from '@/lib/auth-actions';
+import { afterAvatarPath } from '@/lib/onboarding';
 import {
   avatarFacesEnabled,
   DEFAULT_AVATAR_FACE,
@@ -40,7 +41,7 @@ function FaceAvatarScreen({ change }: { change: boolean }) {
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
-    if (leaving && !needsAvatar) router.replace('/' as Href);
+    if (leaving && !needsAvatar) router.replace(afterAvatarPath() as Href);
   }, [leaving, needsAvatar]);
 
   function leave() {
@@ -115,7 +116,7 @@ function UploadAvatarScreen() {
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
-    if (leaving && !needsAvatar) router.replace('/' as Href);
+    if (leaving && !needsAvatar) router.replace(afterAvatarPath() as Href);
   }, [leaving, needsAvatar]);
 
   function leave() {

@@ -44,7 +44,8 @@ export default function AppLayout() {
   const { t } = useTranslation();
   const { preview, needsAvatar, profile } = useAuth();
   const pathname = usePathname();
-  const avatarStep = pathname === '/avatar' || pathname.endsWith('/avatar');
+  const avatarStep =
+    pathname === '/avatar' || pathname.endsWith('/avatar') || pathname === '/intro' || pathname.endsWith('/intro');
   const settings = pathname === '/settings' || pathname.startsWith('/settings/');
   const barTitle = titleForPath(pathname, (key) => String(t(key)), profile?.username, preview);
 

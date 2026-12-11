@@ -296,7 +296,8 @@
   "splash": {
     "slogan": "Would you wipe?",
     "signup": "הרשמה",
-    "login": "כניסה"
+    "login": "כניסה",
+    "how": "מצביעים על תמונות. אהבת? \u2066Wipe\u2069 ימינה. לא? שמאלה."
   },
   "auth": {
     "username": "שם משתמש",

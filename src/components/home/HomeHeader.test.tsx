@@ -88,3 +88,24 @@ describe('owner card', () => {
     tree!.unmount();
   });
 });
+
+describe('F08: no empty stars row on the feed', () => {
+  function render(photos: FeedPhoto[]) {
+    let tree!: ReturnType<typeof create>;
+    act(() => {
+      tree = create(
+        <HomeHeader photos={photos} viewerId="viewer" tab="public" onTab={() => undefined} nowMs={0} onRetry={() => undefined} />,
+      );
+    });
+    return tree;
+  }
+
+  test('hidden with no weekly stars, shown when there are some', () => {
+    const none = render([photo('new', 3)]);
+    expect(none.root.findAll((node) => node.props.testID === 'home-stars-head')).toHaveLength(0);
+    expect(textOf(none)).not.toContain(i18n.t('home.stars_title'));
+    expect(textOf(none)).not.toContain(i18n.t('stars.empty'));
+    const some = render([{ ...photo('star', 300), id: 's1', owner_id: 'other' }]);
+    expect(some.root.findAll((node) => node.props.testID === 'home-stars-head').length).toBeGreaterThan(0);
+  });
+});

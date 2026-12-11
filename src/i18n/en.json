@@ -296,7 +296,8 @@
   "splash": {
     "slogan": "Would you wipe?",
     "signup": "Sign up",
-    "login": "Log in"
+    "login": "Log in",
+    "how": "Vote on photos. Like it? Wipe right. Not? Left."
   },
   "auth": {
     "username": "Username",
