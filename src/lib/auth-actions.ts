@@ -1,3 +1,4 @@
+import { termsConsentCanShow, termsMetadata } from '@/lib/terms';
 import { PUBLIC_IMAGE_CACHE_SECONDS } from '@/lib/image-cache';
 import type { Session } from '@supabase/supabase-js';
 
@@ -45,6 +46,8 @@ export async function signUp(
     return { ok: false, message: Object.values(errors)[0] ?? t('err.check_fields') };
   }
 
+  if (termsConsentCanShow() && input.termsAccepted !== true) return { ok: false, message: t('err.check_fields') };
+
   const supabase = getSupabase();
   if (!supabase) return missingConfig();
 
@@ -52,7 +55,7 @@ export async function signUp(
   // so this string is what handle_new_user stores.
   const username = input.username.trim();
   const email = input.email.trim();
-  const profileData = signUpUserData({ username, displayName: input.displayName });
+  const profileData = { ...signUpUserData({ username, displayName: input.displayName }), ...termsMetadata(input.termsAccepted === true) };
 
   try {
     const { data: available, error: availableError } = await supabase.rpc('username_available', {

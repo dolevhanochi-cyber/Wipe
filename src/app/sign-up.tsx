@@ -10,10 +10,12 @@ import { BackLink } from '@/components/ui/BackLink';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { FormErrorSummary, TextField } from '@/components/ui/TextField';
+import { TermsConsent } from '@/components/auth/TermsConsent';
 import { Turnstile } from '@/components/auth/Turnstile';
 import { colors, font, rtlText } from '@/constants/theme';
 import { t } from '@/i18n';
 import { signUp } from '@/lib/auth-actions';
+import { termsConsentCanShow } from '@/lib/terms';
 import { checkAgeOnDevice } from '@/lib/age-gate';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { mapAuthError } from '@/lib/auth-errors';
@@ -38,6 +40,8 @@ export default function SignUpScreen() {
   const [birthYear, setBirthYear] = useState('');
   const [tooYoung, setTooYoung] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const termsShown = termsConsentCanShow();
   const [errors, setErrors] = useState<SignUpErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -102,7 +106,7 @@ export default function SignUpScreen() {
     try {
       const result = await raceWithTimeout(
         signUp(
-          { username, email, password, confirmPassword, displayName, ageConfirmed: true },
+          { username, email, password, confirmPassword, displayName, ageConfirmed: true, termsAccepted },
           captchaToken,
         ),
       );
@@ -220,6 +224,7 @@ export default function SignUpScreen() {
           testID="signup-birth-year"
         />
       </View>
+      {termsShown ? <TermsConsent checked={termsAccepted} onChange={setTermsAccepted} /> : null}
       <Turnstile onToken={setCaptchaToken} />
       {errors.age ? <Text style={styles.formError}>{errors.age}</Text> : null}
       {formError ? <Text style={styles.formError}>{formError}</Text> : null}
@@ -230,6 +235,7 @@ export default function SignUpScreen() {
           void onSubmit();
         }}
         loading={submitting}
+        disabled={termsShown && !termsAccepted}
         testID="signup-submit"
       />
       <Link href={'/login' as Href} style={styles.link}>

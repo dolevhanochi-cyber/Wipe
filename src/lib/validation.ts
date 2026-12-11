@@ -16,6 +16,8 @@ export type SignUpInput = {
   confirmPassword: string;
   ageConfirmed: boolean;
   displayName?: string;
+  /** The consent box (A4). Only checked while termsConsentCanShow(). */
+  termsAccepted?: boolean;
 };
 
 export type SignUpErrors = {

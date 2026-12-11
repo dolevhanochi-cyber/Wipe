@@ -109,6 +109,12 @@ export const PRODUCT_CONFIG = {
   // v7.7 item 63: the edit-profile screen (display name every 7 days, username locked, no bio).
   // Off until 20261205110000_open_beta_account.sql (display_name, display_name_changed_at) is applied.
   profileEditEnabled: false as boolean,
+  // v7.7 A4: terms consent box at sign-up (spec 11.23). Off until the legal drafts are approved and
+  // published; the box also needs both links below. 20261217140000_terms_consent.sql records the version.
+  termsConsentEnabled: false as boolean,
+  // Published terms and community rules pages. Empty: no link, and the consent box stays hidden.
+  termsUrl: '',
+  rulesUrl: '',
   // Blocked users, reports, rules, terms, and help have no screens yet.
   placeholderSettingsEnabled: false,
   // The Following feed is not built. The chip stays hidden until it is.
