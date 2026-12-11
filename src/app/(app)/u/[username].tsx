@@ -1,4 +1,5 @@
-import { useLocalSearchParams } from 'expo-router';
+import type { Href } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -6,6 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@/auth/AuthProvider';
 import { BlockDialog } from '@/components/account/BlockDialog';
 import { ReportReasons } from '@/components/account/ReportReasons';
+import { BackLink } from '@/components/ui/BackLink';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { colors, font, rtlText } from '@/constants/theme';
@@ -91,14 +93,23 @@ export default function OtherProfileScreen() {
 
   return (
     <Screen>
+      {/* F20: always a way back. */}
+      <BackLink href={'/' as Href} />
       {profileError ? (
         <Text style={styles.title} testID="profile-error">
           {t('err.generic')}
         </Text>
       ) : person === undefined && !unavailable ? null : unavailable ? (
-        <Text style={styles.title} testID="profile-unavailable">
-          {t('blocked.profile_unavailable_title')}
-        </Text>
+        <View testID="profile-unavailable">
+          {/* Spec 11.31: blocked and missing profiles look the same, so the wording stays. */}
+          <Text style={styles.title}>{t('blocked.profile_unavailable_title')}</Text>
+          <Button
+            label={t('upload.back_feed')}
+            variant="secondary"
+            testID="profile-unavailable-feed"
+            onPress={() => router.replace('/' as Href)}
+          />
+        </View>
       ) : blocked ? (
         <View testID="profile-blocked">
           <Text style={styles.title}>{t('other.blocked_title', { u: name })}</Text>

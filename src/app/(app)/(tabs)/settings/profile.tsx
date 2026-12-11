@@ -8,6 +8,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { BackLink } from '@/components/ui/BackLink';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
+import { TABBAR } from '@/constants/tabbar';
 import { TextField } from '@/components/ui/TextField';
 import { UserFace } from '@/components/ui/UserFace';
 import { colors, font, rtlText } from '@/constants/theme';
@@ -75,7 +76,7 @@ export default function EditProfileScreen() {
   }
 
   return (
-    <Screen>
+    <Screen contentStyle={styles.tabPad}>
       <BackLink />
       <Text style={styles.title}>{t('profile.edit')}</Text>
 
@@ -137,6 +138,10 @@ export default function EditProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  // F32: clear of the floating tab bar.
+  tabPad: {
+    paddingBottom: TABBAR.listPaddingBottom,
+  },
   title: {
     ...rtlText,
     fontFamily: font.heading,

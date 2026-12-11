@@ -122,7 +122,9 @@
     "day_tue": "Tuesday",
     "crown_x": "Star of the Week ×{{n}}",
     "empty": "The week just started. Upload a photo to join the ranking!",
-    "rules": "Ranked by likes only. Resets weekly."
+    "rules": "Ranked by likes only. Resets weekly.",
+    "empty_creators": "No creators yet this week",
+    "empty_photos": "No photos yet this week"
   },
   "upload": {
     "title": "New photo",

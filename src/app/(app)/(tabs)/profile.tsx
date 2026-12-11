@@ -528,7 +528,7 @@ const styles = StyleSheet.create({
   },
   action: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 44,
     borderRadius: 12,
     backgroundColor: colors.elevated,
     alignItems: 'center',
@@ -599,7 +599,7 @@ const styles = StyleSheet.create({
   },
   tab: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderBottomWidth: 2,

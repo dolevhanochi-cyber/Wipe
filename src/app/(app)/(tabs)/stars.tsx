@@ -117,11 +117,30 @@ export default function StarsScreen() {
             )}
           </View>
         </FloatingSurface>
+        {/* F19: in the content, not pinned behind the tab bar. */}
+        <FloatingSurface testID="stars-my-rank">
+          <View style={styles.rank}>
+            <View style={styles.rankCopy}>
+              <Text style={[styles.rankTitle, { fontFamily: strong }]}>{t('stars.my_rank_title')}</Text>
+              <Text style={[styles.rankSub, { fontFamily: family }]}>
+                {me?.photoRank != null && me.photoRank <= me.topN
+                  ? t('stars.my_rank_creators_sub')
+                  : t('stars.my_rank_photos_sub', { n: iso(String(me?.photoToTop ?? 0)) })}
+              </Text>
+            </View>
+            <Text style={[styles.rankLikes, { fontFamily: strong }]}>
+              {t('stars.likes_n', { n: iso(fullLikes(me?.photoLikes ?? 0)) })}
+            </Text>
+            <Text style={[styles.rankMark, { fontFamily: strong }]} testID="stars-my-rank-mark">
+              {iso(me?.photoRank != null ? `#${me.photoRank}` : '—')}
+            </Text>
+          </View>
+        </FloatingSurface>
         <View>
           <SectionLabel
             title={t('stars.top_creators')}
             aside={
-              <Pressable accessibilityRole="button" onPress={() => router.push('/leaderboard' as Href)}>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/leaderboard' as Href)} style={styles.linkHit}>
                 <Text style={[styles.link, { fontFamily: family }]}>{t('common.see_all')}</Text>
               </Pressable>
             }
@@ -144,7 +163,7 @@ export default function StarsScreen() {
             </View>
           ) : (
             <FloatingSurface>
-              <Text style={[styles.empty, { fontFamily: family }]}>{t('stars.creators_sub')}</Text>
+              <Text style={[styles.empty, { fontFamily: family }]} testID="stars-creators-empty">{t('stars.empty_creators')}</Text>
             </FloatingSurface>
           )}
         </View>
@@ -152,7 +171,7 @@ export default function StarsScreen() {
           <SectionLabel
             title={t('stars.top_photos')}
             aside={
-              <Pressable accessibilityRole="button" onPress={() => router.push('/leaderboard' as Href)}>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/leaderboard' as Href)} style={styles.linkHit}>
                 <Text style={[styles.link, { fontFamily: family }]}>{t('common.see_all')}</Text>
               </Pressable>
             }
@@ -175,29 +194,11 @@ export default function StarsScreen() {
             </View>
           ) : (
             <FloatingSurface>
-              <Text style={[styles.empty, { fontFamily: family }]}>{t('stars.empty')}</Text>
+              <Text style={[styles.empty, { fontFamily: family }]} testID="stars-photos-empty">{t('stars.empty_photos')}</Text>
             </FloatingSurface>
           )}
         </View>
       </ScrollView>
-      <FloatingSurface testID="stars-my-rank">
-        <View style={styles.rank}>
-          <View style={styles.rankCopy}>
-            <Text style={[styles.rankTitle, { fontFamily: strong }]}>{t('stars.my_rank_title')}</Text>
-            <Text style={[styles.rankSub, { fontFamily: family }]}>
-              {me?.photoRank != null && me.photoRank <= me.topN
-                ? t('stars.my_rank_creators_sub')
-                : t('stars.my_rank_photos_sub', { n: iso(String(me?.photoToTop ?? 0)) })}
-            </Text>
-          </View>
-          <Text style={[styles.rankLikes, { fontFamily: strong }]}>
-            {t('stars.likes_n', { n: iso(fullLikes(me?.photoLikes ?? 0)) })}
-          </Text>
-          <Text style={[styles.rankMark, { fontFamily: strong }]} testID="stars-my-rank-mark">
-            {iso(me?.photoRank != null ? `#${me.photoRank}` : '—')}
-          </Text>
-        </View>
-      </FloatingSurface>
     </View>
   );
 }
@@ -329,6 +330,13 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 14,
     lineHeight: 20,
+  },
+  linkHit: {
+    minHeight: 44,
+    minWidth: 44,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   link: {
     color: colors.muted,
