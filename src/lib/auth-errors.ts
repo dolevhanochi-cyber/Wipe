@@ -46,6 +46,11 @@ export function mapAuthError(error: unknown): string {
     return fileTooLargeMessage;
   }
 
+  // F02: Supabase refuses the sign-in of an unconfirmed account with email_not_confirmed.
+  if (normalized === 'email_not_confirmed' || text.includes('email not confirmed')) {
+    return t('err.login_needs_confirm');
+  }
+
   if (
     normalized === 'invalid_credentials' ||
     text.includes('invalid login') ||

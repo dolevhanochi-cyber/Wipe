@@ -314,7 +314,17 @@
     "err_login": "Wrong email or password",
     "restore_photo": "Restore photo",
     "display_name": "Display name (optional)",
-    "age_16": "I am 16 or older"
+    "age_16": "I am 16 or older",
+    "verify_title": "Verify your email",
+    "verify_sub": "We sent a verification link to {{email}}. You can't vote or upload until you verify.",
+    "verify_resend": "Resend link",
+    "verify_resent": "We sent a new link.",
+    "verify_change_email": "Change email",
+    "show_password": "Show password",
+    "hide_password": "Hide password",
+    "password_hint": "At least {{n}} characters",
+    "username_hint": "3 to 20 characters: English letters, numbers, _ and dot",
+    "forgot_after_error": "Forgot it? Reset your password"
   },
   "account": {
     "delete": "Delete account",
@@ -397,10 +407,14 @@
     "sub": "What's your date of birth? It won't be shown to anyone.",
     "agree": "I've read and agree to the <u>Terms of Use</u>, the <u>Community Rules</u> and the <u>Privacy Policy</u>.",
     "photos_not_people": "On Wipe you vote on photos, not people. There's no room for bullying, and you can report and block from any photo.",
-    "too_young": "Wipe is for people aged {{n}} and over.",
+    "too_young": "Sorry, Wipe is for people aged {{n}} and over.",
     "day": "Day",
     "month": "Month",
-    "year": "Year"
+    "year": "Year",
+    "day_ph": "DD",
+    "month_ph": "MM",
+    "year_ph": "YYYY",
+    "too_young_sub": "You can come back when you're old enough."
   },
   "privacy": {
     "draft_banner": "Beta draft. Not legal advice. Placeholders such as {contact_email} are not filled in."

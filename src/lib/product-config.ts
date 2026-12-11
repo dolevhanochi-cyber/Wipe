@@ -115,6 +115,8 @@ export const PRODUCT_CONFIG = {
   // Published terms and community rules pages. Empty: no link, and the consent box stays hidden.
   termsUrl: '',
   rulesUrl: '',
+  // F01/F02: the "check your email" screen and resend. Off: how confirmation runs is open with Dolev (decision 64).
+  emailCheckScreenEnabled: false as boolean,
   // Blocked users, reports, rules, terms, and help have no screens yet.
   placeholderSettingsEnabled: false,
   // The Following feed is not built. The chip stays hidden until it is.

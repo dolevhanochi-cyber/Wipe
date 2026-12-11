@@ -27,7 +27,10 @@ const styles = StyleSheet.create({
   back: {
     alignSelf: 'flex-start',
     marginBottom: 12,
-    paddingVertical: 4,
+    minHeight: 44,
+    minWidth: 44,
+    justifyContent: 'center',
+    paddingVertical: 12,
   },
   text: {
     fontFamily: font.medium,

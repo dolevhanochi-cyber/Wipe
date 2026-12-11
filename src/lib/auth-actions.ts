@@ -23,7 +23,12 @@ import {
   type SignUpInput,
 } from '@/lib/validation';
 
-export type ActionFailure = { ok: false; message: string };
+export type ActionFailure = {
+  ok: false;
+  message: string;
+  /** The account exists but its email is not confirmed yet (F01, F02). The address to resend to. */
+  pendingEmail?: string;
+};
 export type SessionSuccess = { ok: true; session: Session };
 
 const confirmEmailMessage = t('err.confirm_email');
@@ -75,7 +80,7 @@ export async function signUp(
     });
 
     if (error) return { ok: false, message: mapAuthError(error) };
-    if (!data.session) return { ok: false, message: confirmEmailMessage };
+    if (!data.session) return { ok: false, message: confirmEmailMessage, pendingEmail: email };
     return { ok: true, session: data.session };
   } catch (error) {
     return { ok: false, message: mapAuthError(error) };
@@ -103,8 +108,13 @@ export async function signIn(
     options: captchaToken ? { captchaToken } : undefined,
   });
 
-  if (error) return { ok: false, message: mapAuthError(error) };
-  if (!data.session) return { ok: false, message: loginNeedsConfirmMessage };
+  if (error) {
+    const message = mapAuthError(error);
+    return message === loginNeedsConfirmMessage
+      ? { ok: false, message, pendingEmail: email.trim() }
+      : { ok: false, message };
+  }
+  if (!data.session) return { ok: false, message: loginNeedsConfirmMessage, pendingEmail: email.trim() };
   return { ok: true, session: data.session };
 }
 

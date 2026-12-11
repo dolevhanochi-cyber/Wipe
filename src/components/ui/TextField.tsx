@@ -1,6 +1,6 @@
 import { forwardRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, font, rtlText } from '@/constants/theme';
 
@@ -15,6 +15,12 @@ type Props = {
   autoComplete?: 'username' | 'email' | 'password' | 'password-new' | 'off';
   textContentType?: 'username' | 'emailAddress' | 'password' | 'newPassword' | 'none';
   testID?: string;
+  /** F16: a fixed help line under the field, shown before any error. */
+  hint?: string;
+  /** F15/F31: a show/hide button for a password field. */
+  revealable?: boolean;
+  /** F15: a placeholder such as the date format. */
+  placeholder?: string;
 };
 
 export const TextField = forwardRef<ComponentRef<typeof TextInput>, Props>(function TextField(
@@ -29,10 +35,16 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
     autoComplete = 'off',
     textContentType = 'none',
     testID,
+    hint,
+    revealable = false,
+    placeholder,
   },
   ref,
 ) {
+  const { t } = useTranslation();
   const [focused, setFocused] = useState(false);
+  const [shown, setShown] = useState(false);
+  const hidden = secureTextEntry && !(revealable && shown);
 
   return (
     <View style={styles.wrap}>
@@ -40,7 +52,8 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
       <TextInput
         value={value}
         onChangeText={onChangeText}
-        secureTextEntry={secureTextEntry}
+        secureTextEntry={hidden}
+        placeholder={placeholder}
         keyboardType={keyboardType}
         autoComplete={autoComplete}
         textContentType={textContentType}
@@ -54,6 +67,23 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
         style={[styles.input, latin ? styles.latin : styles.rtl, error ? styles.inputError : null, focused && styles.focused]}
         placeholderTextColor={colors.textPlaceholder}
       />
+      {revealable && secureTextEntry ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ checked: shown }}
+          accessibilityLabel={t(shown ? 'auth.hide_password' : 'auth.show_password')}
+          onPress={() => setShown((value) => !value)}
+          style={styles.reveal}
+          testID={testID ? `${testID}-reveal` : undefined}
+        >
+          <Text style={styles.revealText}>{t(shown ? 'auth.hide_password' : 'auth.show_password')}</Text>
+        </Pressable>
+      ) : null}
+      {hint ? (
+        <Text style={styles.hint} testID={testID ? `${testID}-hint` : undefined}>
+          {hint}
+        </Text>
+      ) : null}
       {error ? (
         <Text style={styles.error} testID={testID ? `${testID}-error` : undefined}>
           {error}
@@ -93,6 +123,27 @@ const styles = StyleSheet.create({
   },
   inputError: {
     borderColor: colors.downText,
+    borderWidth: 2,
+  },
+  reveal: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  revealText: {
+    fontFamily: font.medium,
+    fontSize: 14,
+    color: colors.link,
+    textDecorationLine: 'underline',
+    writingDirection: 'rtl',
+  },
+  hint: {
+    ...rtlText,
+    marginTop: 6,
+    fontFamily: font.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.textSecondary,
   },
   rtl: {
     ...rtlText,

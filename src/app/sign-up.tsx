@@ -10,11 +10,13 @@ import { BackLink } from '@/components/ui/BackLink';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { FormErrorSummary, TextField } from '@/components/ui/TextField';
+import { CheckEmail } from '@/components/auth/CheckEmail';
 import { TermsConsent } from '@/components/auth/TermsConsent';
 import { Turnstile } from '@/components/auth/Turnstile';
 import { colors, font, rtlText } from '@/constants/theme';
 import { t } from '@/i18n';
 import { signUp } from '@/lib/auth-actions';
+import { emailCheckEnabled } from '@/lib/email-check';
 import { termsConsentCanShow } from '@/lib/terms';
 import { checkAgeOnDevice } from '@/lib/age-gate';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
@@ -45,6 +47,7 @@ export default function SignUpScreen() {
   const [errors, setErrors] = useState<SignUpErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const displayNameRef = useRef<ComponentRef<typeof TextInput>>(null);
   const usernameRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -111,6 +114,10 @@ export default function SignUpScreen() {
         ),
       );
       if (!result.ok) {
+        if (result.pendingEmail && emailCheckEnabled()) {
+          setPendingEmail(result.pendingEmail);
+          return;
+        }
         if (
           result.message === t('err.username_taken') ||
           result.message === t('err.username_rejected')
@@ -130,11 +137,22 @@ export default function SignUpScreen() {
     }
   }
 
+  if (pendingEmail) {
+    return (
+      <Screen>
+        <CheckEmail email={pendingEmail} onChangeEmail={() => setPendingEmail(null)} />
+      </Screen>
+    );
+  }
+
   if (tooYoung) {
     return (
       <Screen>
         <Text style={styles.title} testID="age-too-young">
           {t('age.too_young', { n: PRODUCT_CONFIG.minAge })}
+        </Text>
+        <Text style={styles.ageLabel} testID="age-too-young-sub">
+          {t('age.too_young_sub')}
         </Text>
         <Button label={t('common.back')} onPress={() => setTooYoung(false)} testID="age-too-young-back" />
       </Screen>
@@ -159,6 +177,7 @@ export default function SignUpScreen() {
         value={username}
         onChangeText={setUsername}
         error={errors.username}
+        hint={t('auth.username_hint')}
         autoComplete="username"
         textContentType="username"
         ref={usernameRef}
@@ -181,8 +200,10 @@ export default function SignUpScreen() {
         value={password}
         onChangeText={setPassword}
         error={errors.password}
+        hint={t('auth.password_hint', { n: PRODUCT_CONFIG.passwordMinLength })}
         latin
         secureTextEntry
+        revealable
         autoComplete="password-new"
         textContentType="newPassword"
         ref={passwordRef}
@@ -195,6 +216,7 @@ export default function SignUpScreen() {
         error={errors.confirmPassword}
         latin
         secureTextEntry
+        revealable
         autoComplete="password-new"
         textContentType="newPassword"
         ref={confirmRef}
@@ -202,27 +224,36 @@ export default function SignUpScreen() {
       />
       <Text style={styles.ageLabel}>{t('age.sub')}</Text>
       <View style={styles.birth}>
-        <TextField
-          label={t('age.day')}
-          value={birthDay}
-          onChangeText={setBirthDay}
-          keyboardType="numeric"
-          testID="signup-birth-day"
-        />
-        <TextField
-          label={t('age.month')}
-          value={birthMonth}
-          onChangeText={setBirthMonth}
-          keyboardType="numeric"
-          testID="signup-birth-month"
-        />
-        <TextField
-          label={t('age.year')}
-          value={birthYear}
-          onChangeText={setBirthYear}
-          keyboardType="numeric"
-          testID="signup-birth-year"
-        />
+        <View style={styles.birthDay}>
+          <TextField
+            label={t('age.day')}
+            placeholder={t('age.day_ph')}
+            value={birthDay}
+            onChangeText={setBirthDay}
+            keyboardType="numeric"
+            testID="signup-birth-day"
+          />
+        </View>
+        <View style={styles.birthDay}>
+          <TextField
+            label={t('age.month')}
+            placeholder={t('age.month_ph')}
+            value={birthMonth}
+            onChangeText={setBirthMonth}
+            keyboardType="numeric"
+            testID="signup-birth-month"
+          />
+        </View>
+        <View style={styles.birthYear}>
+          <TextField
+            label={t('age.year')}
+            placeholder={t('age.year_ph')}
+            value={birthYear}
+            onChangeText={setBirthYear}
+            keyboardType="numeric"
+            testID="signup-birth-year"
+          />
+        </View>
       </View>
       {termsShown ? <TermsConsent checked={termsAccepted} onChange={setTermsAccepted} /> : null}
       <Turnstile onToken={setCaptchaToken} />
@@ -261,9 +292,13 @@ const styles = StyleSheet.create({
     color: colors.danger,
     marginBottom: 12,
   },
+  /** F15: day 25%, month 25%, year 50%, in one row. */
   birth: {
-    gap: 4,
+    flexDirection: 'row',
+    gap: 8,
   },
+  birthDay: { flex: 1 },
+  birthYear: { flex: 2 },
   age: {
     minHeight: 44,
     flexDirection: 'row',
