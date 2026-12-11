@@ -12,8 +12,8 @@
 --   private.run_quarantine_photos_call()    calls quarantine-photos only while photo_quarantine_enabled.
 --   private.run_account_file_purge_call()   calls purge-account-files only while account_purge_enabled AND
 --                                           account_file_purge_enabled.
---   pg_cron jobs wipe-quarantine-photos (every 5 minutes) and wipe-account-file-purge (every 10 minutes),
---   scheduled only if pg_cron is available.
+--   (v7.7) NO pg_cron job is scheduled here; scheduling is the explicit step
+--   private.schedule_edge_function_jobs() (20261217120000_cron_schedule_explicit.sql).
 -- The service role key is never stored in the database, in Vault or in a cron command. The Edge Functions
 -- use the key Supabase injects into them for Storage access only.
 -- purge_expired_accounts() itself is NOT scheduled here (Dolev has not approved turning deletion on).
@@ -114,14 +114,12 @@ revoke all on function private.run_account_file_purge_call() from public, anon, 
 
 commit;
 
+-- v7.7 (בודק r24 note 3): applying this file schedules NOTHING. The two jobs (wipe-quarantine-photos every
+-- 5 minutes, wipe-account-file-purge every 10 minutes) are scheduled by a separate, explicit step:
+-- `select private.schedule_edge_function_jobs();` from 20261217120000_cron_schedule_explicit.sql, run by
+-- hand once Dolev approves (see supabase/README.md). This file has never been applied anywhere.
 do $cron$
 begin
-  if exists (select 1 from pg_catalog.pg_available_extensions where name = 'pg_cron') then
-    create extension if not exists pg_cron with schema pg_catalog;
-    perform cron.schedule('wipe-quarantine-photos', '*/5 * * * *', $job$select private.run_quarantine_photos_call()$job$);
-    perform cron.schedule('wipe-account-file-purge', '*/10 * * * *', $job$select private.run_account_file_purge_call()$job$);
-  else
-    raise notice 'pg_cron is not available here: wipe-quarantine-photos and wipe-account-file-purge were not scheduled';
-  end if;
+  raise notice 'wipe-quarantine-photos and wipe-account-file-purge are not scheduled by this migration (explicit step: private.schedule_edge_function_jobs())';
 end;
 $cron$;

@@ -105,5 +105,17 @@ describe('L-26 cron secret', () => {
     expect(down).toContain('begin;');
     expect(down).toContain("cron.unschedule('wipe-quarantine-photos')");
     expect(down).toContain("cron.unschedule('wipe-account-file-purge')");
+    // בודק r24 (3): applying it schedules nothing and installs nothing.
+    expect(up).not.toMatch(/cron\.schedule|create extension/i);
   });
+
+  test('r24 (3): scheduling is the explicit step private.schedule_edge_function_jobs() (PGlite, stubbed pg_cron)', () => {
+    const output = execFileSync(process.execPath, ['supabase/tests/cron-schedule.mjs'], {
+      cwd: join(__dirname, '../..'),
+      encoding: 'utf8',
+      timeout: 120000,
+    });
+    expect(output).toContain('CRON SCHEDULE OK');
+    expect(output).not.toMatch(/^FAIL /m);
+  }, 120000);
 });
