@@ -17,6 +17,7 @@ import { getSupabase } from '@/lib/supabase';
 import { loadMyReactions } from '@/lib/reactions';
 import { binUiEnabled, hideBinOnMissingSchema } from '@/lib/bin-schema';
 import { selectPhotosWithSocialFallback, socialSchemaMissing } from '@/lib/social-schema';
+import { PUBLIC_IMAGE_CACHE_SECONDS } from '@/lib/image-cache';
 import { selectPrivateWithThresholdsFallback } from '@/lib/thresholds-schema';
 import type { Thresholds } from '@/lib/thresholds';
 import { canCastVote, applyCounters, type VoteValue } from '@/lib/votes';
@@ -262,6 +263,7 @@ export async function uploadPhoto(input: {
       .from('photos')
       .upload(path, prepared.bytes, {
         contentType: 'image/jpeg',
+        cacheControl: String(PUBLIC_IMAGE_CACHE_SECONDS),
         upsert: false,
       });
     if (uploadError) throw new Error(t('err.photo_upload'));

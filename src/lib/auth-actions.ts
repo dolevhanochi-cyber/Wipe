@@ -1,3 +1,4 @@
+import { PUBLIC_IMAGE_CACHE_SECONDS } from '@/lib/image-cache';
 import type { Session } from '@supabase/supabase-js';
 
 import { t } from '@/i18n';
@@ -199,6 +200,7 @@ export async function uploadAvatar(
     } else {
       const { error: uploadError } = await supabase.storage.from('avatars').upload(path, prepared.bytes, {
         contentType: 'image/jpeg',
+        cacheControl: String(PUBLIC_IMAGE_CACHE_SECONDS),
         upsert: true,
       });
       if (uploadError) return { ok: false, message: mapAuthError(uploadError) };
