@@ -195,7 +195,10 @@
     "live_now": "Live now",
     "empty_gallery": "No photos here yet. A photo that reaches Silver will show up here.",
     "empty_fav": "No favorites saved yet.",
-    "admin_btn": "Admin panel"
+    "admin_btn": "Admin panel",
+    "display_name_change_wait": "You can change your display name in {{n}} days.",
+    "username_locked": "The username can't be changed.",
+    "saved": "Profile saved"
   },
   "other": {
     "follow": "Follow",

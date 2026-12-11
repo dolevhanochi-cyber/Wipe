@@ -23,6 +23,7 @@ import { avatarSource } from '@/lib/avatar-url';
 import { loadOwnPhotos, photoUrl, type FeedPhoto } from '@/lib/feed';
 import { photoDetailVisibility, deletionDeadline, formatRemaining, missingToNextLabel, progressToNext } from '@/lib/photo-rules';
 import { subscribePhotoRefresh } from '@/lib/photo-refresh';
+import { loadOwnNames, profileEditEnabled, shownName } from '@/lib/edit-profile';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { loadStarWeeks } from '@/lib/weekly-stars';
 
@@ -42,6 +43,7 @@ export default function ProfileScreen() {
   const [nowMs] = useState(() => Date.now());
   const [tab, setTab] = useState<ProfileTab>('gallery');
   const [starWeeks, setStarWeeks] = useState(0);
+  const [displayName, setDisplayName] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
   const family = locale === 'en' ? font.english : font.regular;
   const strong = locale === 'en' ? font.englishBold : font.bold;
@@ -85,6 +87,22 @@ export default function ProfileScreen() {
       };
     }, [userId]),
   );
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId || !profileEditEnabled()) return undefined;
+      let active = true;
+      loadOwnNames(userId)
+        .then((names) => {
+          if (active) setDisplayName(names.displayName);
+        })
+        .catch(() => {
+          if (active) setDisplayName(null);
+        });
+      return () => {
+        active = false;
+      };
+    }, [userId]),
+  );
   useEffect(() => subscribePhotoRefresh(() => void reloadGallery()), [reloadGallery]);
 
   return (
@@ -116,7 +134,9 @@ export default function ProfileScreen() {
             ) : null}
           </View>
         </View>
-        <Text style={[styles.name, { fontFamily: strong }]}>{`\u2066${username}\u2069`}</Text>
+        <Text style={[styles.name, { fontFamily: strong }]} testID="profile-name">
+          {displayName?.trim() ? `\u2068${shownName(displayName, username)}\u2069` : `\u2066${username}\u2069`}
+        </Text>
         {badge ? (
           <Text style={[styles.badge, { fontFamily: family }]} testID="admin-badge">
             {badge}
@@ -131,7 +151,7 @@ export default function ProfileScreen() {
           <Pressable
             accessibilityRole="button"
             testID="open-settings"
-            onPress={() => router.push('/settings' as Href)}
+            onPress={() => router.push((profileEditEnabled() ? '/settings/profile' : '/settings') as Href)}
             style={styles.action}
           >
             <Text style={[styles.actionText, { fontFamily: strong }]}>{t('profile.edit')}</Text>

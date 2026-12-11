@@ -12,6 +12,7 @@ import { SectionLabel } from '@/components/shell/SectionLabel';
 import { feedSep } from '@/constants/feed-sep';
 import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPaddingStyle } from '@/constants/tabbar';
 import { avatarFacesEnabled } from '@/lib/avatar-face';
+import { profileEditEnabled } from '@/lib/edit-profile';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { privacyPageCanShow } from '@/lib/privacy-text';
 import { colors, font } from '@/constants/theme';
@@ -72,7 +73,17 @@ export default function SettingsScreen() {
           family={family}
           strong={strong}
         />
-        {PRODUCT_CONFIG.placeholderSettingsEnabled ? (
+        {profileEditEnabled() ? (
+          <SettingsRow
+            label={t('profile.edit')}
+            sub={t('settings.display_name_hint')}
+            locale={locale}
+            family={family}
+            strong={strong}
+            testID="open-edit-profile"
+            onPress={() => router.push('/settings/profile' as Href)}
+          />
+        ) : PRODUCT_CONFIG.placeholderSettingsEnabled ? (
           <SettingsRow
             label={t('auth.display_name')}
             sub={t('settings.display_name_hint')}

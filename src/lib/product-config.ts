@@ -106,6 +106,9 @@ export const PRODUCT_CONFIG = {
   // v7.7 item 62: the avatar is one of the 8 roll faces (decision 24). Off until
   // 20261217130000_avatar_face.sql is applied; then no gallery upload and no letter avatar.
   avatarFacesEnabled: false as boolean,
+  // v7.7 item 63: the edit-profile screen (display name every 7 days, username locked, no bio).
+  // Off until 20261205110000_open_beta_account.sql (display_name, display_name_changed_at) is applied.
+  profileEditEnabled: false as boolean,
   // Blocked users, reports, rules, terms, and help have no screens yet.
   placeholderSettingsEnabled: false,
   // The Following feed is not built. The chip stays hidden until it is.
