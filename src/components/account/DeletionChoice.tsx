@@ -6,12 +6,12 @@ import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { colors, font, rtlText } from '@/constants/theme';
-import { restoreAccountOnSignIn } from '@/lib/account-deletion';
-import { PRODUCT_CONFIG } from '@/lib/product-config';
+import { deletionDaysLeft, restoreAccountOnSignIn } from '@/lib/account-deletion';
 
 export function DeletionChoice() {
   const { t } = useTranslation();
-  const { signOut, clearPendingDeletion } = useAuth();
+  const { signOut, clearPendingDeletion, pendingDeletionAt } = useAuth();
+  const [nowMs] = useState(() => Date.now());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -32,7 +32,7 @@ export function DeletionChoice() {
     <Screen>
       <Text style={styles.title}>{t('delete.scheduled_title')}</Text>
       <Text style={styles.body}>
-        {t('delete.scheduled_sub', { n: PRODUCT_CONFIG.accountDeleteGraceDays })}
+        {t('delete.scheduled_sub', { n: deletionDaysLeft(pendingDeletionAt, nowMs) })}
       </Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Button

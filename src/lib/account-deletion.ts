@@ -101,6 +101,36 @@ export function deletionOnSignIn(pending: boolean): DeletionOnSignIn {
   return pending ? 'ask' : 'enter';
 }
 
+/** When the deletion was requested, or null when it is not pending (or deletion is off). */
+export async function accountDeletionRequestedAt(userId: string): Promise<string | null> {
+  if (PRODUCT_CONFIG.accountDeletionEnabled !== true) return null;
+  const supabase = getSupabase();
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('deletion_requested_at')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error || !data) return null;
+  const pending = (data as { deletion_requested_at?: string | null }).deletion_requested_at;
+  return typeof pending === 'string' && pending !== '' ? pending : null;
+}
+
+/**
+ * Whole days left in the grace period (spec 11.25), rounded up, never below 0. An unreadable
+ * time shows the full grace, so the screen never claims less time than there is.
+ */
+export function deletionDaysLeft(
+  requestedAt: string | null | undefined,
+  nowMs: number,
+  graceDays: number = PRODUCT_CONFIG.accountDeleteGraceDays,
+): number {
+  const at = requestedAt ? Date.parse(requestedAt) : Number.NaN;
+  if (!Number.isFinite(at)) return graceDays;
+  const left = Math.ceil((at + graceDays * 86400000 - nowMs) / 86400000);
+  return Math.min(graceDays, Math.max(0, left));
+}
+
 export async function accountIsPendingDeletion(userId: string): Promise<boolean> {
   if (PRODUCT_CONFIG.accountDeletionEnabled !== true) return false;
   const supabase = getSupabase();

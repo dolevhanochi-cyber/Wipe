@@ -13,7 +13,7 @@ import {
 import { Platform } from 'react-native';
 
 import { fetchIsAdmin } from '@/lib/admin';
-import { accountIsPendingDeletion } from '@/lib/account-deletion';
+import { accountDeletionRequestedAt } from '@/lib/account-deletion';
 import { resetLinkMessage } from '@/lib/auth-link';
 import {
   getSupabaseConfigStatus,
@@ -46,6 +46,8 @@ type AuthContextValue = {
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
   pendingDeletion: boolean;
+  /** deletion_requested_at while pendingDeletion; drives the days-left line (spec 11.25). */
+  pendingDeletionAt: string | null;
   deletionKnown: boolean;
   clearPendingDeletion: () => void;
 };
@@ -122,6 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [adminFor, setAdminFor] = useState<string | null>(null);
   const [adminFlag, setAdminFlag] = useState(false);
   const [pendingDeletion, setPendingDeletion] = useState(false);
+  const [pendingDeletionAt, setPendingDeletionAt] = useState<string | null>(null);
   const [checkedUserId, setCheckedUserId] = useState<string | null>(null);
   const userId = access === 'recovery' ? null : (session?.user.id ?? null);
   const deletionKnown = userId === null || checkedUserId === userId;
@@ -186,9 +189,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) return undefined;
     let active = true;
-    accountIsPendingDeletion(userId).then((pending) => {
+    accountDeletionRequestedAt(userId).then((requestedAt) => {
       if (!active) return;
-      setPendingDeletion(pending);
+      setPendingDeletion(requestedAt !== null);
+      setPendingDeletionAt(requestedAt);
       setCheckedUserId(userId);
     });
     return () => {
@@ -287,6 +291,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshProfile,
       signOut,
       pendingDeletion,
+      pendingDeletionAt,
       deletionKnown,
       clearPendingDeletion,
     }),
@@ -309,6 +314,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshProfile,
       signOut,
       pendingDeletion,
+      pendingDeletionAt,
       deletionKnown,
       clearPendingDeletion,
     ],

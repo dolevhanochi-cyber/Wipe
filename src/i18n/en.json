@@ -494,7 +494,10 @@
     "scheduled_sub": "{{n}} days left. You can restore the account or continue deleting it.",
     "restore_account": "Restore account",
     "restore_failed": "The account was not restored. It is still scheduled for deletion.",
-    "continue": "Continue deleting"
+    "continue": "Continue deleting",
+    "grace_title": "Your account will be deleted in 30 days",
+    "grace_sub": "It will be hidden from everyone right away. If you log back in within 30 days, you can restore it. After 30 days, deletion is final.",
+    "grace_confirm": "Hide the account and start the 30-day deletion?"
   },
   "report": {
     "title": "Why are you reporting this photo?",

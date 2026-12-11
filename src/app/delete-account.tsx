@@ -102,6 +102,12 @@ function DeleteAccountBody() {
       ) : null}
       {isAuthed && !done && ready === true && confirming ? (
         <>
+          <Text style={styles.title} testID="delete-grace-title">
+            {t('delete.grace_title')}
+          </Text>
+          <Text style={styles.body} testID="delete-grace-sub">
+            {t('delete.grace_sub')}
+          </Text>
           <Text style={styles.body}>{t('delete.confirm_label')}</Text>
           <TextField
             label={t('auth.username')}
@@ -112,7 +118,7 @@ function DeleteAccountBody() {
             testID="confirm-username"
           />
           <Button
-            label={t('account.confirm')}
+            label={t('delete.grace_confirm')}
             onPress={() => void onConfirm()}
             loading={busy}
             disabled={!nameMatches}
