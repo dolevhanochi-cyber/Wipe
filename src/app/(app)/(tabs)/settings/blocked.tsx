@@ -4,6 +4,8 @@ import type { Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { UserFace } from '@/components/ui/UserFace';
+import { avatarFacesEnabled } from '@/lib/avatar-face';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
@@ -77,9 +79,13 @@ export default function BlockedUsersScreen() {
               style={styles.row}
               testID={unavailable ? 'blocked-row-unavailable' : `blocked-row-${person.username}`}
             >
-              <View style={styles.avatar}>
-                <Text style={styles.letter}>{unavailable ? '' : label.slice(0, 1)}</Text>
-              </View>
+              <UserFace
+                face={person.avatar_face}
+                facesOn={avatarFacesEnabled() && !unavailable}
+                letter={unavailable ? '' : label.slice(0, 1)}
+                style={styles.avatar}
+                letterStyle={styles.letter}
+              />
               <Text style={styles.name}>{label}</Text>
               <Pressable
                 accessibilityRole="button"

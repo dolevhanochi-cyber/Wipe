@@ -1,3 +1,4 @@
+import { DEFAULT_AVATAR_FACE, loadFaces } from '@/lib/avatar-face';
 import { t } from '@/i18n';
 import { emailIsVerified } from '@/lib/account-gate';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
@@ -36,6 +37,8 @@ export type FeedPhoto = {
   created_at: string;
   username: string;
   avatar_url: string | null;
+  /** Decision 24 roll face. Present only while avatarFacesEnabled. */
+  avatar_face?: number;
   my_vote: VoteValue | null;
   /** Public wow count (decision 25). Present only when wowEnabled. */
   wow_count?: number;
@@ -55,7 +58,7 @@ export type FeedPhoto = {
   localImage?: number;
 };
 
-type PhotoRow = Omit<FeedPhoto, 'username' | 'avatar_url' | 'my_vote'>;
+type PhotoRow = Omit<FeedPhoto, 'username' | 'avatar_url' | 'avatar_face' | 'my_vote'>;
 
 export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
   const supabase = getSupabase();
@@ -93,6 +96,7 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
       profiles.set(row.id, { username: row.username, avatar_url: row.avatar_url });
     }
   }
+  const faces = await loadFaces(ownerIds);
 
   const ids = rows.map((row) => row.id);
   const mine = new Map<string, VoteValue>();
@@ -145,6 +149,7 @@ export async function loadFeed(userId: string): Promise<FeedPhoto[]> {
       privateUnavailable: privateFailed && owned,
       username: profiles.get(row.owner_id)?.username ?? t('err.user_fallback'),
       avatar_url: profiles.get(row.owner_id)?.avatar_url ?? null,
+      ...(faces.size > 0 ? { avatar_face: faces.get(row.owner_id) ?? DEFAULT_AVATAR_FACE } : {}),
       my_vote: mine.get(row.id) ?? null,
       my_reaction: myFaces.get(row.id) ?? null,
     };

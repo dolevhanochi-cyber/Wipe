@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { UserFace } from '@/components/ui/UserFace';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
@@ -28,14 +29,22 @@ import {
 
 const iso = (value: string) => `\u2066${value}\u2069`;
 
-function Face({ person, size }: { person: Pick<StarCreator, 'avatarUrl' | 'username'>; size: number }) {
-  const uri = avatarSource(person.avatarUrl);
+function Face({
+  person,
+  size,
+}: {
+  person: Pick<StarCreator, 'avatarUrl' | 'avatarFace' | 'username'>;
+  size: number;
+}) {
   const frame = { width: size, height: size, borderRadius: size / 2 };
-  if (uri) return <Image alt="" accessibilityLabel="" source={{ uri }} style={[styles.face, frame]} />;
   return (
-    <View style={[styles.face, frame]}>
-      <Text style={[styles.faceLetter, { fontFamily: font.bold }]}>{person.username.slice(0, 1)}</Text>
-    </View>
+    <UserFace
+      face={person.avatarFace}
+      uri={avatarSource(person.avatarUrl)}
+      letter={person.username.slice(0, 1)}
+      style={[styles.face, frame]}
+      letterStyle={[styles.faceLetter, { fontFamily: font.bold }]}
+    />
   );
 }
 

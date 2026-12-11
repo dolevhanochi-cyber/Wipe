@@ -3,6 +3,7 @@
  * only (supabase/migrations/20261212150000_weekly_stars.sql). Nothing here ranks, counts or
  * reads a wipe down; the client only shows what the server returns.
  */
+import { DEFAULT_AVATAR_FACE, loadFaces } from '@/lib/avatar-face';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { getSupabase } from '@/lib/supabase';
 
@@ -14,6 +15,8 @@ export type StarPhoto = {
   username: string;
   displayName: string | null;
   avatarUrl: string | null;
+  /** Decision 24 roll face, attached only while avatarFacesEnabled. */
+  avatarFace?: number;
   storagePath: string;
 };
 
@@ -24,6 +27,8 @@ export type StarCreator = {
   username: string;
   displayName: string | null;
   avatarUrl: string | null;
+  /** Decision 24 roll face, attached only while avatarFacesEnabled. */
+  avatarFace?: number;
 };
 
 export type MyStarRank = {
@@ -136,6 +141,17 @@ export function starSections(stars: WeeklyStars, shown = 3) {
   };
 }
 
+/** Puts each owner's face on the board rows. An empty map (faces off, or a failed read) changes nothing. */
+export function withStarFaces(stars: WeeklyStars, faces: ReadonlyMap<string, number>): WeeklyStars {
+  if (faces.size === 0) return stars;
+  const face = (ownerId: string) => faces.get(ownerId) ?? DEFAULT_AVATAR_FACE;
+  return {
+    ...stars,
+    photos: stars.photos.map((row) => ({ ...row, avatarFace: face(row.ownerId) })),
+    creators: stars.creators.map((row) => ({ ...row, avatarFace: face(row.ownerId) })),
+  };
+}
+
 export function emptyWeeklyStars(): WeeklyStars {
   return { photos: [], creators: [], me: null };
 }
@@ -153,7 +169,8 @@ export async function loadWeeklyStars(limit = 30): Promise<WeeklyStars> {
   if (photos.error) throw photos.error;
   if (creators.error) throw creators.error;
   if (me.error) throw me.error;
-  return { photos: toStarPhotos(photos.data), creators: toStarCreators(creators.data), me: toMyRank(me.data) };
+  const board = { photos: toStarPhotos(photos.data), creators: toStarCreators(creators.data), me: toMyRank(me.data) };
+  return withStarFaces(board, await loadFaces([...board.photos, ...board.creators].map((row) => row.ownerId)));
 }
 
 /** Closed weeks this user was the #1 creator. Flag off or any failure: 0 (no crown). */

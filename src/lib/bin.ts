@@ -1,3 +1,4 @@
+import { loadFaces } from '@/lib/avatar-face';
 import { t } from '@/i18n';
 import { configMessage, getSupabaseConfigStatus } from '@/lib/env';
 import type { FeedPhoto } from '@/lib/feed';
@@ -90,11 +91,16 @@ export type OwnBinPhoto = {
   frozenDowns: number;
 };
 
-type PhotoRow = Omit<FeedPhoto, 'username' | 'avatar_url' | 'my_vote'>;
+type PhotoRow = Omit<FeedPhoto, 'username' | 'avatar_url' | 'avatar_face' | 'my_vote'>;
+
+function faceOf(names: Map<string, { avatar_face?: number }>, ownerId: string): { avatar_face?: number } {
+  const face = names.get(ownerId)?.avatar_face;
+  return face === undefined ? {} : { avatar_face: face };
+}
 
 async function ownersOf(rows: PhotoRow[]) {
   const supabase = getSupabase();
-  const names = new Map<string, { username: string; avatar_url: string | null }>();
+  const names = new Map<string, { username: string; avatar_url: string | null; avatar_face?: number }>();
   const ids = [...new Set(rows.map((row) => row.owner_id))];
   if (!supabase || ids.length === 0) return names;
   const { data, error } = await supabase.from('profiles').select('id, username, avatar_url').in('id', ids);
@@ -102,6 +108,11 @@ async function ownersOf(rows: PhotoRow[]) {
   for (const person of data ?? []) {
     const row = person as { id: string; username: string; avatar_url: string | null };
     names.set(row.id, { username: row.username, avatar_url: row.avatar_url });
+  }
+  const faces = await loadFaces(ids);
+  for (const [id, face] of faces) {
+    const known = names.get(id);
+    if (known) known.avatar_face = face;
   }
   return names;
 }
@@ -147,6 +158,7 @@ export async function loadBinFeed(userId: string): Promise<BinPhoto[]> {
     grace_until: null,
     username: names.get(row.owner_id)?.username ?? t('err.user_fallback'),
     avatar_url: names.get(row.owner_id)?.avatar_url ?? null,
+    ...faceOf(names, row.owner_id),
     my_vote: mine.get(row.id) ?? null,
   }));
   return binDeck(photos, userId);
@@ -223,6 +235,7 @@ export async function loadOwnBin(userId: string): Promise<OwnBinPhoto[]> {
       grace_until: null,
       username: names.get(row.owner_id)?.username ?? t('err.user_fallback'),
       avatar_url: names.get(row.owner_id)?.avatar_url ?? null,
+      ...faceOf(names, row.owner_id),
       my_vote: null,
     } as BinPhoto;
     return {

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { UserFace } from '@/components/ui/UserFace';
 import { useAuth } from '@/auth/AuthProvider';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { FloatingSurface } from '@/components/shell/FloatingSurface';
@@ -96,13 +97,14 @@ export default function ProfileScreen() {
       <FloatingSurface testID="profile-identity">
         <View style={styles.identity}>
           <View style={styles.avatarRing}>
-            {avatarSource(profile?.avatar_url) ? (
-              <Image source={{ uri: avatarSource(profile?.avatar_url) ?? '' }} style={styles.avatar} />
-            ) : (
-              <View style={styles.avatar}>
-                <Text style={[styles.avatarLetter, { fontFamily: strong }]}>{username.slice(0, 1)}</Text>
-              </View>
-            )}
+            <UserFace
+              face={profile?.avatar_face}
+              uri={avatarSource(profile?.avatar_url)}
+              letter={username.slice(0, 1)}
+              style={styles.avatar}
+              letterStyle={[styles.avatarLetter, { fontFamily: strong }]}
+              testID="profile-avatar"
+            />
           </View>
           <View style={styles.stats}>
             <Stat n={ownPhotos.length} label={t('common.photos')} family={family} strong={strong} />

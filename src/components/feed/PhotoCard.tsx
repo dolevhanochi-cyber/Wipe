@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { UserFace } from '@/components/ui/UserFace';
 import { OverlayRoll } from '@/components/feed/OverlayRoll';
 import { PageCurl, useCurlMode, type PageCurlHandle, type PhotoRect } from '@/components/feed/PageCurl';
 import type { CurlSide } from '@/lib/page-curl';
@@ -439,18 +440,14 @@ export function PhotoCard({
           floating && styles.headerFloating,
         ]}
       >
-        {photo.avatar_url ? (
-          <Image
-            alt=""
-            accessibilityLabel=""
-            source={{ uri: avatarUri ?? photo.avatar_url }}
-            style={[styles.avatar, floating && styles.avatarFloating]}
-          />
-        ) : (
-          <View style={[styles.avatar, floating && styles.avatarFloating]}>
-            <Text style={styles.avatarLetter}>{shownName.slice(0, 1)}</Text>
-          </View>
-        )}
+        <UserFace
+          face={photo.avatar_face}
+          uri={photo.avatar_url ? (avatarUri ?? photo.avatar_url) : null}
+          letter={shownName.slice(0, 1)}
+          style={[styles.avatar, floating && styles.avatarFloating]}
+          letterStyle={styles.avatarLetter}
+          testID={`card-avatar-${photo.id}`}
+        />
         {floating ? (
           <View style={styles.who}>
             <Text

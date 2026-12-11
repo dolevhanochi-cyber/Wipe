@@ -1,8 +1,16 @@
 import type { LocaleChoice } from '@/i18n/locale';
+import { DEFAULT_AVATAR_FACE, loadFaces } from '@/lib/avatar-face';
 import { getSupabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/types';
 
 export async function fetchProfile(userId: string): Promise<Profile | null> {
+  const profile = await fetchProfileRow(userId);
+  if (!profile) return null;
+  const faces = await loadFaces([userId]);
+  return faces.size > 0 ? { ...profile, avatar_face: faces.get(userId) ?? DEFAULT_AVATAR_FACE } : profile;
+}
+
+async function fetchProfileRow(userId: string): Promise<Profile | null> {
   const supabase = getSupabase();
   if (!supabase) return null;
 

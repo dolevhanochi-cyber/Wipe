@@ -11,6 +11,7 @@ import { FloatingSurface } from '@/components/shell/FloatingSurface';
 import { SectionLabel } from '@/components/shell/SectionLabel';
 import { feedSep } from '@/constants/feed-sep';
 import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPaddingStyle } from '@/constants/tabbar';
+import { avatarFacesEnabled } from '@/lib/avatar-face';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { privacyPageCanShow } from '@/lib/privacy-text';
 import { colors, font } from '@/constants/theme';
@@ -86,7 +87,8 @@ export default function SettingsScreen() {
           locale={locale}
           family={family}
           strong={strong}
-          onPress={() => router.push('/avatar' as Href)}
+          testID="open-change-face"
+          onPress={() => router.push((avatarFacesEnabled() ? '/avatar?change=1' : '/avatar') as Href)}
         />
         {PRODUCT_CONFIG.placeholderSettingsEnabled ? (
           <SettingsRow

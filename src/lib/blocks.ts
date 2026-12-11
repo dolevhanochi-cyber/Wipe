@@ -1,4 +1,5 @@
 import { t } from '@/i18n';
+import { loadFaces } from '@/lib/avatar-face';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { getSupabase } from '@/lib/supabase';
 
@@ -7,6 +8,8 @@ export type BlockedPerson = {
   username: string | null;
   display_name: string | null;
   avatar_url: string | null;
+  /** Decision 24 roll face, attached only while avatarFacesEnabled. */
+  avatar_face?: number;
 };
 
 function readError(error: unknown): string {
@@ -80,7 +83,10 @@ export async function loadBlockList(): Promise<BlockedPerson[]> {
   if (!supabase) throw new Error('missing config');
   const { data, error } = await supabase.rpc('my_block_list');
   if (error) throw error;
-  return (data ?? []) as BlockedPerson[];
+  const people = (data ?? []) as BlockedPerson[];
+  const faces = await loadFaces(people.filter((row) => row.username).map((row) => row.blocked_id));
+  if (faces.size === 0) return people;
+  return people.map((row) => (faces.has(row.blocked_id) ? { ...row, avatar_face: faces.get(row.blocked_id) } : row));
 }
 
 export async function loadBlockPeer(peerId: string): Promise<BlockedPerson | null> {
