@@ -26,6 +26,8 @@ import { subscribePhotoRefresh } from '@/lib/photo-refresh';
 import { loadOwnNames, profileEditEnabled, shownName } from '@/lib/edit-profile';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { loadStarWeeks } from '@/lib/weekly-stars';
+import { achieveNumbers, achieveSub } from '@/lib/achievements';
+import { defaultUploadThresholds, loadUploadThresholds } from '@/lib/thresholds';
 
 type ProfileTab = 'gallery' | 'ontheway' | 'favorites';
 
@@ -104,6 +106,19 @@ export default function ProfileScreen() {
     }, [userId]),
   );
   useEffect(() => subscribePhotoRefresh(() => void reloadGallery()), [reloadGallery]);
+  // F24: what silver / gold / star mean, from the live goals (decision 23 makes them adjustable).
+  const [goals, setGoals] = useState(defaultUploadThresholds);
+  useEffect(() => {
+    let active = true;
+    void loadUploadThresholds()
+      .then((value) => {
+        if (active) setGoals(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <ScrollView
@@ -174,6 +189,9 @@ export default function ProfileScreen() {
       ) : null}
 
       <SectionLabel title={t('profile.achievements')} />
+      <Text style={[styles.hint, styles.achieveSub, { fontFamily: family }]} testID="profile-achieve-sub">
+        {achieveSub(String(t('profile.achieve_sub', achieveNumbers(goals))))}
+      </Text>
       <FloatingSurface>
         <View style={styles.achieve}>
           <Achieve n={silver} label={t('stage.silver')} color={colors.stage.silver} strong={strong} family={family} />
@@ -204,7 +222,7 @@ export default function ProfileScreen() {
         {owner.showProgress ? (
           <TabButton
             id="ontheway"
-            label={`${t('profile.tab_ontheway')} \u2066${live.length}\u2069`}
+            label={`${t('profile.live_now')} \u2066${live.length}\u2069`}
             active={tab === 'ontheway'}
             onPress={() => setTab('ontheway')}
             family={strong}
@@ -706,6 +724,10 @@ const styles = StyleSheet.create({
   fill: {
     height: 4,
     backgroundColor: colors.gold,
+  },
+  achieveSub: {
+    marginHorizontal: 16,
+    marginBottom: 8,
   },
   hint: {
     textAlign: 'center',

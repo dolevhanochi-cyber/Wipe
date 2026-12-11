@@ -200,7 +200,8 @@
     "admin_btn": "Admin panel",
     "display_name_change_wait": "You can change your display name in {{n}} days.",
     "username_locked": "The username can't be changed.",
-    "saved": "Profile saved"
+    "saved": "Profile saved",
+    "achieve_sub": "{{s}} likes in {{h}} hours = silver · {{gold}} = gold · {{star}} = star"
   },
   "other": {
     "follow": "Follow",
@@ -252,7 +253,7 @@
     "hidden_pending": "Your photo \"{{t}}\" is hidden pending review. The timer is paused.",
     "day_wed": "Wed",
     "day_tue": "Tue",
-    "empty": "No new notifications. We'll tell you here when a photo moves up a stage.",
+    "empty": "No notifications yet. When your photo moves up to silver, gold or star, we'll tell you here.",
     "wow_received": "<b>{{name}}</b> gave your photo \"{{t}}\" a wow",
     "wow_unlocked": "You unlocked <b>Wow</b>! Give up to {{n}} a day with a long-press."
   },
@@ -445,7 +446,7 @@
     "language": "Language",
     "language_val": "English",
     "group_prefs": "Preferences",
-    "group_this_account": "Your account",
+    "group_this_account": "Log out",
     "display_name_hint": "You can change it once a week",
     "email_verified": "Verified",
     "username_locked_hint": "Can't be changed",
@@ -462,12 +463,13 @@
     "help": "Help & contact",
     "logout": "Log out",
     "delete_account": "Delete account",
-    "version": "Wipe 1.0"
+    "version": "Wipe {{v}}",
+    "logout_confirm": "Log out of your account?"
   },
   "lang": {
     "title": "Language",
     "sub": "By default Wipe uses your phone's language.",
-    "auto": "Match my phone",
+    "auto": "Automatic (phone language)",
     "auto_sub": "Hebrew on a Hebrew phone, English on any other",
     "he": "\u200E\u2066\u2068עברית\u2069 (Hebrew)\u2069",
     "en": "English",

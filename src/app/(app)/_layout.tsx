@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { OfflineBanner } from '@/components/shell/OfflineBanner';
 import { TopBar } from '@/components/shell/TopBar';
 import { colors, font, rtlText } from '@/constants/theme';
 import { shouldOpenAvatar } from '@/lib/auth-gate';
@@ -60,6 +61,8 @@ export default function AppLayout() {
           <TopBar showUpload={!hidesPlus(pathname)} title={barTitle} />
         )}
       </SafeAreaView>
+      {/* F29: say so when the network is gone instead of showing empty screens. */}
+      <OfflineBanner />
       {preview && !avatarStep ? (
         <View style={styles.banner}>
           <Text style={styles.bannerText}>{t('err.preview_banner')}</Text>

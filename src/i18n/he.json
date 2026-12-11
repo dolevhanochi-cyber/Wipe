@@ -94,8 +94,8 @@
     "menu_copy": "העתקת קישור",
     "menu_favorite": "הוספה למועדפים",
     "vote_label": "Wipe",
-    "aria_wipe_up": "wipe up, לייק",
-    "aria_wipe_down": "wipe down, לא אהבתי",
+    "aria_wipe_up": "אהבתי",
+    "aria_wipe_down": "לא אהבתי",
     "aria_share": "שיתוף התמונה",
     "aria_report": "דיווח על התמונה",
     "aria_block": "חסימת המשתמש",
@@ -200,7 +200,8 @@
     "admin_btn": "מסך מנהל",
     "display_name_change_wait": "אפשר להחליף שם תצוגה בעוד {{n}} ימים.",
     "username_locked": "אי אפשר לשנות את שם המשתמש.",
-    "saved": "הפרופיל נשמר"
+    "saved": "הפרופיל נשמר",
+    "achieve_sub": "{{s}} לייקים ב-{{h}} שעות = כסף · {{gold}} = זהב · {{star}} = כוכב"
   },
   "other": {
     "follow": "לעקוב",
@@ -252,7 +253,7 @@
     "hidden_pending": "התמונה \"{{t}}\" מוסתרת עד בדיקה. השעון נעצר.",
     "day_wed": "יום ד׳",
     "day_tue": "יום ג׳",
-    "empty": "אין התראות חדשות. כשתמונה תעלה שלב, נעדכן כאן.",
+    "empty": "אין התראות עדיין. כשתמונה שלך תעלה לכסף, לזהב או לכוכב, נעדכן אותך כאן.",
     "wow_received": "<b>{{name}}</b> נתן/ה וואו לתמונה \"{{t}}\"",
     "wow_unlocked": "נפתח לך <b>וואו</b>! אפשר לתת עד {{n}} ביום בלחיצה ארוכה."
   },
@@ -445,7 +446,7 @@
     "language": "שפה",
     "language_val": "עברית",
     "group_prefs": "העדפות",
-    "group_this_account": "החשבון",
+    "group_this_account": "יציאה",
     "display_name_hint": "אפשר להחליף פעם בשבוע",
     "email_verified": "מאומת",
     "username_locked_hint": "לא ניתן לשינוי",
@@ -462,12 +463,13 @@
     "help": "עזרה ויצירת קשר",
     "logout": "יציאה",
     "delete_account": "מחיקת החשבון",
-    "version": "Wipe 1.0"
+    "version": "Wipe {{v}}",
+    "logout_confirm": "לצאת מהחשבון?"
   },
   "lang": {
     "title": "שפה",
     "sub": "כברירת מחדל Wipe מדברת בשפה של הטלפון שלך.",
-    "auto": "לפי הטלפון",
+    "auto": "אוטומטי (לפי שפת הטלפון)",
     "auto_sub": "עברית בטלפון בעברית, אנגלית בכל שפה אחרת",
     "he": "עברית",
     "en": "English",

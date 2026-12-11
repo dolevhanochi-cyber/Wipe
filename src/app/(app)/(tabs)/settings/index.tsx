@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import type { Href } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +16,7 @@ import { avatarFacesEnabled } from '@/lib/avatar-face';
 import { profileEditEnabled } from '@/lib/edit-profile';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { privacyPageCanShow } from '@/lib/privacy-text';
+import { APP_RELEASE } from '@/lib/release';
 import { colors, font } from '@/constants/theme';
 import type { LocaleChoice } from '@/i18n/locale';
 
@@ -30,6 +32,7 @@ export default function SettingsScreen() {
   const username = profile?.username ?? (preview ? t('err.preview_name') : '');
   const verified = Boolean(session?.user.email);
   const insets = useSafeAreaInsets();
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
   return (
     <ScrollView
@@ -245,9 +248,38 @@ export default function SettingsScreen() {
           strong={strong}
           last
           testID="sign-out"
-          onPress={() => void signOut()}
+          onPress={() => setConfirmLogout(true)}
         />
       </FloatingSurface>
+      {/* F27: one tap no longer signs out. */}
+      {confirmLogout ? (
+        <FloatingSurface testID="logout-confirm">
+          <View style={styles.confirm}>
+            <Text style={[styles.confirmTitle, { fontFamily: strong }]}>{t('settings.logout_confirm')}</Text>
+            <View style={styles.confirmRow}>
+              <Pressable
+                accessibilityRole="button"
+                testID="logout-cancel"
+                onPress={() => setConfirmLogout(false)}
+                style={styles.confirmButton}
+              >
+                <Text style={[styles.confirmText, { fontFamily: strong }]}>{t('common.cancel')}</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                testID="logout-confirm-yes"
+                onPress={() => {
+                  setConfirmLogout(false);
+                  void signOut();
+                }}
+                style={[styles.confirmButton, styles.confirmDanger]}
+              >
+                <Text style={[styles.confirmText, styles.confirmDangerText, { fontFamily: strong }]}>{t('settings.logout')}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </FloatingSurface>
+      ) : null}
 
       {PRODUCT_CONFIG.accountDeletionEnabled ? (
         <>
@@ -270,7 +302,7 @@ export default function SettingsScreen() {
         </>
       ) : null}
       <Text style={[styles.version, { fontFamily: family }]} testID="settings-version">
-        {t('settings.version')}
+        {t('settings.version', { v: APP_RELEASE })}
       </Text>
     </ScrollView>
   );
@@ -454,6 +486,37 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     textAlign: 'center',
+  },
+  confirm: {
+    padding: 16,
+    gap: 12,
+  },
+  confirmTitle: {
+    fontSize: 16,
+    color: colors.text,
+    writingDirection: 'rtl',
+  },
+  confirmRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  confirmButton: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.elevated,
+  },
+  confirmDanger: {
+    backgroundColor: colors.dangerFill,
+  },
+  confirmText: {
+    fontSize: 16,
+    color: colors.text,
+  },
+  confirmDangerText: {
+    color: colors.onDanger,
   },
   version: {
     textAlign: 'center',

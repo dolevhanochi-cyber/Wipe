@@ -44,12 +44,10 @@ export default function NotificationsScreen() {
       testID="notif-screen"
     >
       {groups.length === 0 ? (
-        <>
-          <SectionLabel compact title={t('common.today')} />
-          <FloatingSurface>
-            <Text style={[styles.empty, { fontFamily: family }]}>{t('notif.empty')}</Text>
-          </FloatingSurface>
-        </>
+        // F23: no "היום" heading over an empty list.
+        <FloatingSurface testID="notif-empty">
+          <Text style={[styles.empty, { fontFamily: family }]}>{t('notif.empty')}</Text>
+        </FloatingSurface>
       ) : (
         groups.map((group) => (
           <View key={group.title} style={styles.group}>
