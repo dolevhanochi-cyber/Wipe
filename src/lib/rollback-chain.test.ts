@@ -20,7 +20,7 @@ describe('migration rollbacks', () => {
     expect(order.indexOf('20261212110000_v73_security_fixes.down.sql')).toBeLessThan(order.indexOf('20261211140000_recycle_bin.down.sql'));
     expect(order.indexOf('20261211140000_recycle_bin.down.sql')).toBeLessThan(order.indexOf('20261211130000_reactions.down.sql'));
     expect(order.indexOf('20261211130000_reactions.down.sql')).toBeLessThan(order.indexOf('20261211120000_wow.down.sql'));
-    expect(output).toContain('ROLLBACK ORDER OK (v7.7) cron_schedule_explicit → ops_alerts_admin → queue_retention_default → guard_counters_definer → private_schema_usage → queue_row_retention → ops_alerts → file_purge_claim_flag → staging_sweep_report → cron_secret_invocations → account_file_purge → bin_job_together → photo_quarantine → weekly_stars → stage_expiry → stage_job → adjustable_thresholds');
+    expect(output).toContain('ROLLBACK ORDER OK (v7.7) cron_schedule_explicit → purge_claim_user_gone → ops_alerts_admin → queue_retention_default → guard_counters_definer → private_schema_usage → queue_row_retention → ops_alerts → file_purge_claim_flag → staging_sweep_report → cron_secret_invocations → account_file_purge → bin_job_together → photo_quarantine → weekly_stars → stage_expiry → stage_job → adjustable_thresholds');
     expect(order.indexOf('20261214120000_cron_secret_invocations.down.sql')).toBeLessThan(order.indexOf('20261214110000_account_file_purge.down.sql'));
     expect(order.indexOf('20261214110000_account_file_purge.down.sql')).toBeLessThan(order.indexOf('20261213120000_bin_job_together.down.sql'));
     expect(order.indexOf('20261213120000_bin_job_together.down.sql')).toBeLessThan(order.indexOf('20261213110000_photo_quarantine.down.sql'));
