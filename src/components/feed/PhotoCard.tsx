@@ -55,7 +55,7 @@ import {
   swipeIntensity,
   swipeTiltDeg,
 } from '@/lib/swipe';
-import { feedCardAcceptsVote } from '@/lib/feed-visibility';
+import { agedLabel, feedCardAcceptsVote } from '@/lib/feed-visibility';
 import { openUndo, type UndoWindow } from '@/lib/undo-window';
 import { canCastVote, type VoteValue } from '@/lib/votes';
 import { applyReaction, nextReaction, setReaction } from '@/lib/reactions';
@@ -459,15 +459,18 @@ export function PhotoCard({
             </Text>
             <Text style={styles.metaLine} numberOfLines={1}>
               <Text style={styles.handle}>{`\u2066@${shownName}\u2069`}</Text>
-              {` · ${t('home.when_hours', { n: hours })}`}
+              {` · ${agedLabel(hours)}`}
             </Text>
+            {/* F10: the clock gets its own line so the name and age are not cut off. */}
+            {remaining ? (
+              <Text testID={`card-timer-${photo.id}`} style={[styles.timerChip, styles.timerLine, deadline?.danger && styles.danger]}>
+                {remaining}
+              </Text>
+            ) : null}
           </View>
         ) : (
           <Text style={styles.username}>{shownName}</Text>
         )}
-        {floating && remaining ? (
-          <Text style={[styles.timerChip, deadline?.danger && styles.danger]}>{remaining}</Text>
-        ) : null}
         {floating && canReport ? (
           <Pressable
             accessibilityRole="button"
@@ -534,6 +537,15 @@ export function PhotoCard({
             <Text style={styles.reportReason}>{t('card.menu_block')}</Text>
           </Pressable>
           ) : null}
+          {/* F09: a way out of the menu. */}
+          <Pressable
+            accessibilityRole="button"
+            testID={`card-menu-cancel-${photo.id}`}
+            onPress={() => setMenuOpen(false)}
+            style={styles.menuHit}
+          >
+            <Text style={[styles.reportReason, styles.menuCancel]}>{t('common.cancel')}</Text>
+          </Pressable>
         </View>
       ) : null}
       {PRODUCT_CONFIG.blockingEnabled && blockOpen && canReport && viewerId ? (
@@ -1115,6 +1127,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     overflow: 'hidden',
+  },
+  timerLine: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+  },
+  menuCancel: {
+    color: colors.muted,
   },
   menuHit: {
     minHeight: 48,

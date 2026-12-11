@@ -1,6 +1,6 @@
 import { t } from '@/i18n';
 import { thresholdsColumnMissing } from '@/lib/thresholds-schema';
-import { photoDetailVisibility } from '@/lib/photo-rules';
+import { deletionDeadline, photoDetailVisibility, type PhotoStage } from '@/lib/photo-rules';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { parseThresholds, type Thresholds } from '@/lib/thresholds';
 
@@ -74,4 +74,26 @@ export function requirePrivateCounts(
     });
   }
   return counts;
+}
+
+/**
+ * F10 (usability review): a photo whose time ran out no longer shows in other people's feed (it
+ * waits for deletion, or for the bin tab when that is on). The owner still sees their own card,
+ * and gold / star photos have no deadline.
+ */
+export function feedShowsCard(
+  photo: { owner_id: string; stage: PhotoStage; expires_at: string | null; grace_until: string | null; demo?: boolean },
+  viewerId: string | null,
+  nowMs: number,
+): boolean {
+  if (photo.demo || (viewerId !== null && viewerId === photo.owner_id)) return true;
+  const deadline = deletionDeadline({ stage: photo.stage, expires_at: photo.expires_at, grace_until: null });
+  if (!deadline) return true;
+  const at = new Date(deadline.at).getTime();
+  return !Number.isFinite(at) || at > nowMs;
+}
+
+/** F10: "לפני 7 ימים" from 48 hours on, hours before that. */
+export function agedLabel(hours: number): string {
+  return hours >= 48 ? t('notif.when_days', { n: Math.floor(hours / 24) }) : t('home.when_hours', { n: hours });
 }

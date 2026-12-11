@@ -36,7 +36,7 @@ jest.mock('@/lib/feed', () => ({
       likes_count: 4,
       downs_count: null,
       stage_reached_at: '2026-12-04T00:00:00Z',
-      expires_at: '2026-12-05T00:00:00Z',
+      expires_at: '2099-12-05T00:00:00Z', // F10: expired cards of others are hidden
       grace_until: null,
       created_at: '2026-12-04T00:00:00Z',
       username: 'ada',

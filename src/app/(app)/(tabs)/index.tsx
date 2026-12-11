@@ -30,7 +30,7 @@ import { useBinUiEnabled } from '@/lib/bin-schema';
 import { binDeck, loadBinFeed, loadOwnBin, type BinPhoto, type OwnBinPhoto } from '@/lib/bin';
 import { castVote, clearVote, loadFeed, type FeedPhoto } from '@/lib/feed';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
-import { feedCardAcceptsVote } from '@/lib/feed-visibility';
+import { feedCardAcceptsVote, feedShowsCard } from '@/lib/feed-visibility';
 import { subscribePhotoRefresh } from '@/lib/photo-refresh';
 import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPaddingStyle, tabToastBottom } from '@/constants/tabbar';
 import { photoDetailVisibility } from '@/lib/photo-rules';
@@ -78,7 +78,7 @@ export default function HomeScreen() {
   const { skipped, skip } = useSkipped();
   const insets = useSafeAreaInsets();
   const configured = getSupabaseConfigStatus() === 'ready';
-  const visiblePhotos = userId ? photos : [];
+  const visiblePhotos = userId ? photos.filter((photo) => feedShowsCard(photo, userId, nowMs)) : [];
 
   const refresh = useCallback(async () => {
     if (!userId) return;
