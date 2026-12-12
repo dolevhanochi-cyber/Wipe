@@ -248,7 +248,7 @@ export default function OtherProfileScreen() {
                     setReportBusy(true);
                     await fileProfileReport({ reporterId: userId, ownerId, reason, fallbackPhotoId: photoId })
                       .then(() => setReportSent(true))
-                      .catch((caught) => setReportError(reportErrorMessage(caught)))
+                      .catch((caught) => setReportError(reportErrorMessage(caught, 'user')))
                       .finally(() => setReportBusy(false));
                   }
                   await loadBlockPeer(ownerId);
@@ -274,7 +274,7 @@ export default function OtherProfileScreen() {
                 setReportError(null);
                 void fileProfileReport({ reporterId: userId, ownerId: person.id, reason, fallbackPhotoId: reportPhotoId })
                   .then(() => setReportSent(true))
-                  .catch((caught) => setReportError(reportErrorMessage(caught)))
+                  .catch((caught) => setReportError(reportErrorMessage(caught, 'user')))
                   .finally(() => setReportBusy(false));
               }}
             />

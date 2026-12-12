@@ -58,7 +58,7 @@ describe('bug 5: profile reports', () => {
     mockInsert.mockResolvedValue({ error: dup });
     await expect(fileProfileReport({ reporterId: 'me', ownerId: 'them', reason: 'x' })).rejects.toBe(dup);
     expect(profileReportsMissing(dup)).toBe(false);
-    expect(reportErrorMessage(dup)).toBe(t('report.duplicate'));
+    expect(reportErrorMessage(dup)).toBe(t('report.duplicate_user'));
   });
 
   test('the profile screen and the feed send the report with the block', () => {

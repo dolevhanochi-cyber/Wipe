@@ -533,6 +533,7 @@
     "block_user": "Block {{u}}",
     "hide_similar": "Don't show me photos like this",
     "duplicate": "You already reported this photo.",
+    "duplicate_user": "You already reported this user.",
     "rate_limited": "That's enough reports for now. Try again later.",
     "sent_title": "Thanks, we got it",
     "sent_sub": "The Wipe team will review this report. It's anonymous.",

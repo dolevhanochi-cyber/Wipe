@@ -15,8 +15,12 @@ function readError(error: unknown): { message: string; code: string } {
   return { message: '', code: '' };
 }
 
-/** Duplicate and rate-limited reports get their own sentence. Everything else stays generic. */
-export function reportErrorMessage(error: unknown): string {
+/**
+ * Duplicate and rate-limited reports get their own sentence. Everything else stays generic.
+ * B28-2: a duplicate on a report about a person (target 'user', or the reports_one_per_person
+ * index) says so about the user, not about a photo.
+ */
+export function reportErrorMessage(error: unknown, target: 'photo' | 'user' = 'photo'): string {
   const { message, code } = readError(error);
   const text = `${code} ${message}`.toLowerCase();
   if (
@@ -25,6 +29,8 @@ export function reportErrorMessage(error: unknown): string {
     text.includes('reports_one_per_person') ||
     text.includes('duplicate key')
   ) {
+    if (text.includes('reports_one_per_person')) return t('report.duplicate_user');
+    if (target === 'user' && !text.includes('reports_one_per_photo')) return t('report.duplicate_user');
     return t('report.duplicate');
   }
   if (text.includes('report_hourly_limit') || text.includes('report_daily_limit')) {
