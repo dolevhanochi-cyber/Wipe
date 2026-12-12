@@ -251,7 +251,13 @@ export default function OtherProfileScreen() {
                 if (!userId || !person) return;
                 setError(null);
                 void unblockUser(userId, person.id)
-                  .then(() => setBlocked(false))
+                  .then(() => {
+                    setBlocked(false);
+                    // B29-1 and the v7.7 note: the report outcome and panel belong to the block that is gone.
+                    setReportOpen(false);
+                    setReportSent(false);
+                    setReportError(null);
+                  })
                   .catch((caught) => setError(blockErrorMessage(caught)));
               }}
             />
@@ -337,6 +343,10 @@ export default function OtherProfileScreen() {
                 const ownerId = person.id;
                 setBlockBusy(true);
                 setError(null);
+                // B29-1: every block starts with a clean report state (a block without a report shows none).
+                setReportOpen(false);
+                setReportSent(false);
+                setReportError(null);
                 void (async () => {
                   // Read before the block: afterwards RLS hides their photos (fallback only).
                   const photoId = alsoReport ? await captureOwnerPhotoId(ownerId).catch(() => null) : null;
