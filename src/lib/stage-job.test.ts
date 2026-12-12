@@ -35,8 +35,12 @@ describe('stage job (feature 4)', () => {
     expect(existsSync(join(root, 'supabase/rollback/20261212140000_stage_expiry.down.sql'))).toBe(true);
   });
 
-  test('pg_cron is scheduled inside the migrations, guarded for databases without it', () => {
-    expect(read('supabase/migrations/20261212130000_stage_job.sql')).toContain("cron.schedule('wipe-stage-job', '*/5 * * * *'");
-    expect(read('supabase/migrations/20261212140000_stage_expiry.sql')).toContain("cron.schedule('wipe-stage-expiry'");
+  test('v7.8a: applying the migrations schedules nothing; private.schedule_db_jobs() does it explicitly', () => {
+    for (const file of ['20261212130000_stage_job.sql', '20261212140000_stage_expiry.sql']) {
+      expect(read(`supabase/migrations/${file}`).replace(/--.*$/gm, '')).not.toMatch(/cron\.schedule|create extension/i);
+    }
+    const explicit = read('supabase/migrations/20261218110000_db_jobs_schedule_explicit.sql');
+    expect(explicit).toContain("cron.schedule('wipe-stage-job', '*/5 * * * *'");
+    expect(explicit).toContain("cron.schedule('wipe-stage-expiry', '*/5 * * * *'");
   });
 });

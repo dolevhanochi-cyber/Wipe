@@ -487,16 +487,6 @@ revoke all on function private.tune_silver_factor(timestamptz) from public, anon
 
 commit;
 
--- pg_cron (free). Active only once this file is applied where pg_cron exists, and the job itself
--- does nothing while stage_job_enabled is false. Sunday 02:30 UTC is 04:30 Israel in winter.
-do $cron$
-begin
-  if exists (select 1 from pg_catalog.pg_available_extensions where name = 'pg_cron') then
-    create extension if not exists pg_cron with schema pg_catalog;
-    perform cron.schedule('wipe-stage-job', '*/5 * * * *', $job$select private.run_stage_job(now())$job$);
-    perform cron.schedule('wipe-silver-tune', '30 2 * * 0', $job$select private.tune_silver_factor(now())$job$);
-  else
-    raise notice 'pg_cron is not available here: wipe-stage-job and wipe-silver-tune were not scheduled';
-  end if;
-end;
-$cron$;
+-- v7.8a: applying this file schedules nothing and installs no extension (it was never applied, so it was
+-- edited in place). The job wipe-stage-job (*/5, private.run_stage_job(now())) and wipe-silver-tune (Sun 02:30 UTC, private.tune_silver_factor(now())) is scheduled only by the explicit, hand-run
+-- private.schedule_db_jobs() from 20261218110000_db_jobs_schedule_explicit.sql, after Dolev approves.

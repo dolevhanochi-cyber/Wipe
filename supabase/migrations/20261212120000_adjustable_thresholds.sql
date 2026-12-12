@@ -17,7 +17,7 @@
 -- fixed numbers it was uploaded under. Existing rows are not rewritten.
 -- The weekly silver_factor tuning is config only here (silver_factor_tune = false). Its weekly
 -- function is in 20261212130000_stage_job.sql, also off.
--- pg_cron: the hourly refresh of A is scheduled at the end, only where pg_cron is available.
+-- pg_cron: the hourly refresh of A is scheduled by the explicit private.schedule_db_jobs() (20261218110000), not here.
 
 begin;
 
@@ -411,15 +411,6 @@ grant execute on function public.upload_thresholds() to authenticated;
 
 commit;
 
--- pg_cron (free, part of Supabase). Active only once this file is applied where pg_cron exists.
--- Hourly; the function itself recomputes once per Israel day at or after 04:00 (DST safe).
-do $cron$
-begin
-  if exists (select 1 from pg_catalog.pg_available_extensions where name = 'pg_cron') then
-    create extension if not exists pg_cron with schema pg_catalog;
-    perform cron.schedule('wipe-active-voters', '7 * * * *', $job$select private.refresh_active_voters(false)$job$);
-  else
-    raise notice 'pg_cron is not available here: wipe-active-voters was not scheduled';
-  end if;
-end;
-$cron$;
+-- v7.8a: applying this file schedules nothing and installs no extension (it was never applied, so it was
+-- edited in place). The job wipe-active-voters (hourly at :07, private.refresh_active_voters(false)) is scheduled only by the explicit, hand-run
+-- private.schedule_db_jobs() from 20261218110000_db_jobs_schedule_explicit.sql, after Dolev approves.

@@ -118,4 +118,14 @@ describe('L-26 cron secret', () => {
     expect(output).toContain('CRON SCHEDULE OK');
     expect(output).not.toMatch(/^FAIL /m);
   }, 120000);
+
+  test('v7.8a item 4: the five database jobs are scheduled only by private.schedule_db_jobs() (PGlite, stubbed pg_cron)', () => {
+    const output = execFileSync(process.execPath, ['supabase/tests/db-jobs-schedule.mjs'], {
+      cwd: join(__dirname, '../..'),
+      encoding: 'utf8',
+      timeout: 120000,
+    });
+    expect(output).toContain('DB JOBS SCHEDULE OK');
+    expect(output).not.toMatch(/^FAIL /m);
+  }, 150000);
 });

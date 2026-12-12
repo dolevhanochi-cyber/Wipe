@@ -4,7 +4,7 @@
 -- by Dolev's decision.
 -- Rollback: supabase/rollback/20261212140000_stage_expiry.down.sql. Not applied by the app.
 --
--- private.run_stage_expiry(at), every 5 minutes through pg_cron (scheduled here, inert while off):
+-- private.run_stage_expiry(at), every 5 minutes through pg_cron (scheduled by private.schedule_db_jobs(), inert while off):
 --   for each photo queued by the stage job (photo_private.expire_reason, expire_due_at <= at),
 --   re-checks that the reason still holds, then soft-deletes the row (photos.deleted_at = at) and
 --   leaves an owner notice (bin_deleted for bin_timeout, photo_deleted otherwise).
@@ -113,13 +113,6 @@ revoke all on function private.run_stage_expiry(timestamptz) from public, anon, 
 
 commit;
 
-do $cron$
-begin
-  if exists (select 1 from pg_catalog.pg_available_extensions where name = 'pg_cron') then
-    create extension if not exists pg_cron with schema pg_catalog;
-    perform cron.schedule('wipe-stage-expiry', '*/5 * * * *', $job$select private.run_stage_expiry(now())$job$);
-  else
-    raise notice 'pg_cron is not available here: wipe-stage-expiry was not scheduled';
-  end if;
-end;
-$cron$;
+-- v7.8a: applying this file schedules nothing and installs no extension (it was never applied, so it was
+-- edited in place). The job wipe-stage-expiry (*/5, private.run_stage_expiry(now())) is scheduled only by the explicit, hand-run
+-- private.schedule_db_jobs() from 20261218110000_db_jobs_schedule_explicit.sql, after Dolev approves.

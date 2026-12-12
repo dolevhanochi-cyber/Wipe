@@ -36,8 +36,9 @@ describe('weekly stars (feature 5)', () => {
     expect(sql).not.toMatch(/downs_count|value = 'down'|photo_private/);
     expect(sql).not.toMatch(/\bdelete\s+from\b/i);
     expect(sql).toContain("'Asia/Jerusalem'");
-    expect(sql).toContain("cron.schedule('wipe-weekly-stars'");
-    expect(sql).toContain('pg_available_extensions');
+    // v7.8a: applying it schedules nothing; private.schedule_db_jobs() (20261218110000) does.
+    expect(sql).not.toMatch(/cron\.schedule|create extension/i);
+    expect(read('supabase/migrations/20261218110000_db_jobs_schedule_explicit.sql')).toContain("cron.schedule('wipe-weekly-stars', '7 * * * *'");
     expect(existsSync(join(root, 'supabase/rollback/20261212150000_weekly_stars.down.sql'))).toBe(true);
   });
 

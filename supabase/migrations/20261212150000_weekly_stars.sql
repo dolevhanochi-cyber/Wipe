@@ -341,16 +341,8 @@ grant execute on function public.weekly_stars_creators(integer) to authenticated
 grant execute on function public.weekly_stars_me() to authenticated;
 grant execute on function public.star_weeks(uuid) to authenticated;
 
--- Hourly at minute 7: archives the week that just ended (once). Guarded where pg_cron is missing.
-do $cron$
-begin
-  if exists (select 1 from pg_catalog.pg_available_extensions where name = 'pg_cron') then
-    create extension if not exists pg_cron with schema pg_catalog;
-    perform cron.schedule('wipe-weekly-stars', '7 * * * *', $job$select private.close_weekly_stars(now())$job$);
-  else
-    raise notice 'pg_cron is not available here: wipe-weekly-stars was not scheduled';
-  end if;
-end;
-$cron$;
+-- v7.8a: applying this file schedules nothing and installs no extension (it was never applied, so it was
+-- edited in place). The job wipe-weekly-stars (hourly at :07, private.close_weekly_stars(now())) is scheduled only by the explicit, hand-run
+-- private.schedule_db_jobs() from 20261218110000_db_jobs_schedule_explicit.sql, after Dolev approves.
 
 commit;

@@ -141,11 +141,12 @@ describe('adjustable thresholds (decision 23)', () => {
     expect(output).not.toMatch(/^FAIL /m);
   }, 120000);
 
-  test('the migration has a rollback and schedules A with pg_cron only where it exists', () => {
+  test('the migration has a rollback; applying it schedules nothing (v7.8a: private.schedule_db_jobs() does)', () => {
     expect(existsSync(join(root, 'supabase/rollback/20261212120000_adjustable_thresholds.down.sql'))).toBe(true);
     const sql = readFileSync(join(root, 'supabase/migrations/20261212120000_adjustable_thresholds.sql'), 'utf8');
-    expect(sql).toContain("cron.schedule('wipe-active-voters'");
-    expect(sql).toContain("pg_available_extensions where name = 'pg_cron'");
+    expect(sql.replace(/--.*$/gm, '')).not.toMatch(/cron\.schedule|create extension/i);
+    const explicit = readFileSync(join(root, 'supabase/migrations/20261218110000_db_jobs_schedule_explicit.sql'), 'utf8');
+    expect(explicit).toContain("cron.schedule('wipe-active-voters', '7 * * * *'");
     expect(PRODUCT_CONFIG.adjustableThresholdsEnabled).toBe(false);
   });
 });
