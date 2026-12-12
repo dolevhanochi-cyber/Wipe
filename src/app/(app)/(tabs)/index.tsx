@@ -376,7 +376,7 @@ export default function HomeScreen() {
               onVote={(value) => void onVote(photo, value)}
               nextPhoto={next}
               arrival={arrival?.id === photo.id ? { side: arrival.side, key: arrival.key } : null}
-              onSwipeHandOff={(side, previous) => handOff(photo, next, side, previous)}
+              onSwipeHandOff={(side, previous, value) => handOff(photo, next, side, previous, value)}
               onUndo={(previous) => undoVote(photo, previous)}
             />
             </View>
