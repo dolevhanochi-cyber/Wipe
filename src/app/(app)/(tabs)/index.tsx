@@ -75,6 +75,8 @@ export default function HomeScreen() {
   const [binPhotos, setBinPhotos] = useState<BinPhoto[]>([]);
   const [ownBin, setOwnBin] = useState<OwnBinPhoto[]>([]);
   const [binToast, setBinToast] = useState<string | null>(null);
+  // v7.8a item 1: "התמונה נמחקה" after the owner deletes a photo from the feed.
+  const [deletedToast, setDeletedToast] = useState(false);
   const { skipped, skip } = useSkipped();
   const insets = useSafeAreaInsets();
   const configured = getSupabaseConfigStatus() === 'ready';
@@ -126,6 +128,12 @@ export default function HomeScreen() {
       active = false;
     };
   }, [userId, homeTab, t, binOn]);
+
+  useEffect(() => {
+    if (!deletedToast) return undefined;
+    const timer = setTimeout(() => setDeletedToast(false), 2500);
+    return () => clearTimeout(timer);
+  }, [deletedToast]);
 
   useEffect(() => {
     if (!binToast) return undefined;
@@ -288,6 +296,10 @@ export default function HomeScreen() {
           busyId={busyId}
           onRescue={(photo) => void onRescue(photo)}
           onSkip={(photo) => skip(photo.id)}
+          onRemoved={(removed) => {
+            setOwnBin((current) => current.filter((item) => item.photo.id !== removed.photo.id));
+            setBinToast(t('toast.photo_deleted'));
+          }}
           toast={binToast}
         />
       ) : null}
@@ -357,6 +369,10 @@ export default function HomeScreen() {
                     .finally(() => setReportBusy(false));
                 }
               }}
+              onDeleted={(deleted) => {
+                setPhotos((current) => current.filter((item) => item.id !== deleted.id));
+                setDeletedToast(true);
+              }}
               onVote={(value) => void onVote(photo, value)}
               nextPhoto={next}
               arrival={arrival?.id === photo.id ? { side: arrival.side, key: arrival.key } : null}
@@ -387,6 +403,15 @@ export default function HomeScreen() {
               undoVote(pending.photo, pending.previous);
             }}
           />
+        </View>
+      ) : null}
+      {deletedToast ? (
+        <View
+          style={[styles.toast, { bottom: tabToastBottom(insets.bottom, Platform.OS) as number }]}
+          accessibilityLiveRegion="polite"
+          testID="photo-deleted-toast"
+        >
+          <Text style={styles.note}>{t('toast.photo_deleted')}</Text>
         </View>
       ) : null}
       {blockToast ? (

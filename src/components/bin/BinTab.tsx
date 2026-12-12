@@ -16,11 +16,13 @@ type Props = {
   onRescue: (photo: BinPhoto) => void;
   /** Local only. Nothing is written. */
   onSkip: (photo: BinPhoto) => void;
+  /** v7.8a item 1: the owner removed one of their own bin photos (already soft-deleted on the server). */
+  onRemoved?: (photo: OwnBinPhoto) => void;
   toast: string | null;
 };
 
 /** The fourth home tab (spec 11.15): the owner's own bin photos on top, then one deck, least time left first. */
-export function BinTab({ deck, own, nowMs, busyId, onRescue, onSkip, toast }: Props) {
+export function BinTab({ deck, own, nowMs, busyId, onRescue, onSkip, onRemoved, toast }: Props) {
   const { t } = useTranslation();
   return (
     <View testID="bin-tab">
@@ -29,7 +31,12 @@ export function BinTab({ deck, own, nowMs, busyId, onRescue, onSkip, toast }: Pr
         <Text style={styles.introBody}>{t('bin.intro')}</Text>
       </View>
       {own.map((item) => (
-        <BinOwnerCard key={item.photo.id} item={item} nowMs={nowMs} />
+        <BinOwnerCard
+          key={item.photo.id}
+          item={item}
+          nowMs={nowMs}
+          onRemoved={onRemoved ? () => onRemoved(item) : undefined}
+        />
       ))}
       {deck.length === 0 && own.length === 0 ? (
         <Text style={styles.empty} testID="bin-empty">

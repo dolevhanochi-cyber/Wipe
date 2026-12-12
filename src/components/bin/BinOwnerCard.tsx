@@ -3,9 +3,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { OwnPhotoDeleteConfirm } from '@/components/OwnPhotoDelete';
 import { colors, font, rtlText } from '@/constants/theme';
 import { helpShareMessage, hoursInBin, type OwnBinPhoto } from '@/lib/bin';
 import { photoUrl } from '@/lib/feed';
+import { canDeleteOwnPhoto } from '@/lib/own-photo-delete';
 import { binTimeLeft } from '@/lib/photo-rules';
 
 const binIcon = require('@/assets/brand/bin/bin-tab-on.png');
@@ -51,9 +53,12 @@ export async function shareHelp(): Promise<boolean> {
 }
 
 /** Owner only (16a): everything. The numbers come from photo_private, which only the owner can read. */
-export function BinOwnerCard({ item, nowMs }: { item: OwnBinPhoto; nowMs: number }) {
+export function BinOwnerCard({ item, nowMs, onRemoved }: { item: OwnBinPhoto; nowMs: number; onRemoved?: () => void }) {
   const { t } = useTranslation();
   const [note, setNote] = useState<string | null>(null);
+  const [removeOpen, setRemoveOpen] = useState(false);
+  // v7.8a item 1, spec 3 point 9: the owner's "הסרה עכשיו". Only this card is the owner's, so owner = viewer.
+  const canRemove = Boolean(onRemoved) && canDeleteOwnPhoto(item.photo.owner_id, item.photo);
   const { photo, progress, frozenDowns } = item;
   const uri = photoUrl(photo.storage_path);
   const remaining = binTimeLeft(photo.bin_ends_at, nowMs);
@@ -126,7 +131,27 @@ export function BinOwnerCard({ item, nowMs }: { item: OwnBinPhoto; nowMs: number
               <Text style={styles.saveText}>{t('bin.save_phone')}</Text>
             </Pressable>
           ) : null}
+          {canRemove && !removeOpen ? (
+            <Pressable
+              accessibilityRole="button"
+              testID="bin-remove-now"
+              onPress={() => setRemoveOpen(true)}
+              style={({ pressed }) => [styles.save, pressed && styles.pressed]}
+            >
+              <Text style={[styles.saveText, styles.removeText]}>{t('bin.remove_now')}</Text>
+            </Pressable>
+          ) : null}
         </View>
+        {canRemove && removeOpen ? (
+          <OwnPhotoDeleteConfirm
+            photoId={photo.id}
+            onCancel={() => setRemoveOpen(false)}
+            onDeleted={() => {
+              setRemoveOpen(false);
+              onRemoved?.();
+            }}
+          />
+        ) : null}
         {note ? <Text style={styles.note}>{note}</Text> : null}
         <Text style={styles.private}>{t('common.only_you')}</Text>
       </View>
@@ -179,6 +204,7 @@ const styles = StyleSheet.create({
   helpText: { fontFamily: font.bold, fontSize: 15, color: colors.ink },
   save: { flexGrow: 1, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.elevated },
   saveText: { fontFamily: font.bold, fontSize: 15, color: colors.text },
+  removeText: { color: colors.dangerText },
   note: { ...rtlText, fontFamily: font.medium, fontSize: 13, color: colors.link },
   private: { ...rtlText, fontFamily: font.regular, fontSize: 12, color: colors.muted },
   pressed: { opacity: 0.8 },

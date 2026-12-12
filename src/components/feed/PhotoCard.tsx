@@ -29,6 +29,7 @@ import { photoFrameStyle, VOTE_PILLS } from '@/constants/vote-pills';
 import { swipeLabelFill, swipeLabelPill } from '@/constants/photo-scrim';
 import { colors, font, rtlText } from '@/constants/theme';
 import { BlockDialog } from '@/components/account/BlockDialog';
+import { OwnPhotoDeleteConfirm } from '@/components/OwnPhotoDelete';
 import { REPORT_REASON_KEYS } from '@/components/account/ReportReasons';
 import { fileReport } from '@/lib/admin';
 import { blockErrorMessage, blockUser, isBlockLimit } from '@/lib/blocks';
@@ -57,6 +58,7 @@ import {
 } from '@/lib/swipe';
 import { agedLabel, feedCardAcceptsVote } from '@/lib/feed-visibility';
 import { openUndo, type UndoWindow } from '@/lib/undo-window';
+import { canDeleteOwnPhoto } from '@/lib/own-photo-delete';
 import { canCastVote, type VoteValue } from '@/lib/votes';
 import { applyReaction, nextReaction, setReaction } from '@/lib/reactions';
 import { createLongPress, effectiveLikes, giveWow, loadWowStatus, WowError } from '@/lib/wow';
@@ -75,6 +77,8 @@ type Props = {
   emailVerified?: boolean;
   /** reason: the report picked in the block dialog (bug 5), or null for a block only. */
   onBlocked?: (photo: FeedPhoto, alsoReport: boolean, reason: string | null) => void;
+  /** v7.8a item 1: the owner deleted this photo (the server already soft-deleted it). */
+  onDeleted?: (photo: FeedPhoto) => void;
   /** Home feed only. Profile keeps the previous card. */
   floating?: boolean;
   /** Decision 54: the card under this page (the next one in the feed). */
@@ -95,6 +99,7 @@ export function PhotoCard({
   onUndo,
   emailVerified = true,
   onBlocked,
+  onDeleted,
   floating = false,
   nextPhoto = null,
   arrival = null,
@@ -400,6 +405,9 @@ export function PhotoCard({
   const [blockLimit, setBlockLimit] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportNote, setReportNote] = useState<string | null>(null);
+  const [ownMenuOpen, setOwnMenuOpen] = useState(false);
+  const [ownDeleteOpen, setOwnDeleteOpen] = useState(false);
+  const canDelete = canDeleteOwnPhoto(viewerId, photo);
   const shownName = photo.demo ? t('demo.badge') : photo.username;
   const canReport = Boolean(
     viewerId && viewerId !== 'preview' && viewerId !== photo.owner_id && !photo.demo,
@@ -488,12 +496,58 @@ export function PhotoCard({
           >
             <Text style={styles.more}>···</Text>
           </Pressable>
+        ) : floating && canDelete ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.more')}
+            testID={`own-menu-open-${photo.id}`}
+            onPress={() => {
+              setOwnMenuOpen((open) => !open);
+              setOwnDeleteOpen(false);
+            }}
+            style={styles.menuHit}
+          >
+            <Text style={styles.more}>···</Text>
+          </Pressable>
         ) : floating ? (
           <Text accessibilityLabel={t('common.more')} style={styles.more}>
             ···
           </Text>
         ) : null}
       </View>
+      {ownMenuOpen && canDelete ? (
+        <View style={styles.reportBox} testID={`own-menu-${photo.id}`}>
+          <Pressable
+            accessibilityRole="button"
+            testID={`own-delete-${photo.id}`}
+            onPress={() => {
+              setOwnMenuOpen(false);
+              setOwnDeleteOpen(true);
+            }}
+            style={styles.menuHit}
+          >
+            <Text style={[styles.reportReason, styles.deleteLabel]}>{t('common.delete')}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            testID={`own-menu-cancel-${photo.id}`}
+            onPress={() => setOwnMenuOpen(false)}
+            style={styles.menuHit}
+          >
+            <Text style={[styles.reportReason, styles.menuCancel]}>{t('common.cancel')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {ownDeleteOpen && canDelete ? (
+        <OwnPhotoDeleteConfirm
+          photoId={photo.id}
+          onCancel={() => setOwnDeleteOpen(false)}
+          onDeleted={() => {
+            setOwnDeleteOpen(false);
+            onDeleted?.(photo);
+          }}
+        />
+      ) : null}
       {menuOpen && canReport ? (
         <View style={styles.reportBox} testID={`card-menu-${photo.id}`}>
           <Pressable
@@ -1143,6 +1197,9 @@ const styles = StyleSheet.create({
   },
   menuCancel: {
     color: colors.muted,
+  },
+  deleteLabel: {
+    color: colors.dangerText,
   },
   menuHit: {
     minHeight: 48,

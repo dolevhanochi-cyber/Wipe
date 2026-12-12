@@ -179,7 +179,9 @@
     "deleted_title": "This photo is gone",
     "deleted_sub": "Photos that miss their goal are deleted. That's part of the game.",
     "favorite_add": "Add to favorites",
-    "favorite_aria": "Favorites"
+    "favorite_aria": "Favorites",
+    "delete_confirm_title": "Delete this photo?",
+    "delete_confirm_sub": "This can't be undone. It doesn't give back today's upload or a live photo spot."
   },
   "profile": {
     "edit": "Edit profile",
@@ -391,7 +393,8 @@
     "help_share": "Help my photo come back home on Wipe!",
     "empty": "No photos in the bin right now",
     "save_failed": "Couldn't save to your phone",
-    "share_failed": "Sharing isn't available on this device"
+    "share_failed": "Sharing isn't available on this device",
+    "remove_now": "Remove now"
   },
   "reaction": {
     "notif": "{{n}} people reacted to your photo \"{{t}}\"",
