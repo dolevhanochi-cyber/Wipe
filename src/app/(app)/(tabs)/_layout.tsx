@@ -9,8 +9,6 @@ export default function TabLayout() {
   return (
     <Tabs
       tabBar={(props) => <WipeTabBar {...props} />}
-      // v7.8a item 2: back from /u/<name> returns to the screen that opened it, not to the first tab.
-      backBehavior="history"
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.background },

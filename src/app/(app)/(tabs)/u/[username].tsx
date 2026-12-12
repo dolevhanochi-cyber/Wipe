@@ -26,7 +26,6 @@ import { bioEnabled } from '@/lib/bio';
 import { blockErrorMessage, blockUser, isBlockLimit, loadBlockList, loadBlockPeer, unblockUser } from '@/lib/blocks';
 import type { FeedPhoto } from '@/lib/feed';
 import { profileReportErrorMessage } from '@/lib/profile-report-errors';
-import { reportErrorMessage } from '@/lib/report-errors';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { copyText, profileLink } from '@/lib/profile-link';
 import { loadPublicGallery, loadPublicProfile, sameUsername, type PublicPerson } from '@/lib/public-profile';

@@ -34,8 +34,10 @@ describe('B28-2: duplicate report on a user', () => {
   });
 
   test('the other-profile screen maps its report errors as user reports', () => {
-    const screen = readFileSync(join(__dirname, '..', 'app/(app)/u/[username].tsx'), 'utf8');
-    expect(screen.match(/reportErrorMessage\(caught, 'user'\)/g)?.length).toBe(2);
+    const screen = readFileSync(join(__dirname, '..', 'app/(app)/(tabs)/u/[username].tsx'), 'utf8');
+    // v7.8a rebase: both report paths go through profileReportErrorMessage, which maps with target 'user'.
+    expect(screen.match(/setReportError\(profileReportErrorMessage\(caught\)\)/g)?.length).toBe(2);
+    expect(screen).not.toMatch(/reportErrorMessage\(caught\)/);
     expect(screen).not.toMatch(/reportErrorMessage\(caught\)/);
   });
 });

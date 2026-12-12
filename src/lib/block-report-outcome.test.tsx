@@ -11,7 +11,16 @@ jest.mock('@/auth/AuthProvider', () => ({
   useAuth: () => ({ session: { user: { id: 'me', email_confirmed_at: '2026-12-01T00:00:00Z' } }, preview: false }),
 }));
 jest.mock('@/lib/supabase', () => ({ getSupabase: () => ({}) }));
+// v7.8a rebase: the screen moved into (tabs) and uses the safe area and LocaleProvider.
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaView: jest.requireActual('react-native').View,
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+jest.mock('@/components/i18n/LocaleProvider', () => ({
+  useLocale: () => ({ ready: true, locale: 'he', choice: 'auto', setChoice: async () => undefined }),
+}));
 jest.mock('@/lib/public-profile', () => ({
+  ...jest.requireActual('@/lib/public-profile'),
   loadPublicProfile: jest.fn(async () => ({ status: 'found', person: { id: 'them', username: 'bob', display_name: null } })),
 }));
 jest.mock('@/lib/blocks', () => ({
@@ -22,13 +31,14 @@ jest.mock('@/lib/blocks', () => ({
   loadBlockPeer: jest.fn(async () => null),
 }));
 jest.mock('@/lib/admin', () => ({
+  ...jest.requireActual('@/lib/admin'),
   captureOwnerPhotoId: jest.fn(async () => 'p1'),
   fileProfileReport: (...args) => mockFileProfileReport(...args),
 }));
 
 import { act, create } from 'react-test-renderer';
 
-import OtherProfileScreen from '@/app/(app)/u/[username]';
+import OtherProfileScreen from '@/app/(app)/(tabs)/u/[username]';
 import { t } from '@/i18n';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 
