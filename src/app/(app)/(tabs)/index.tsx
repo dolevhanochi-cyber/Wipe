@@ -67,7 +67,7 @@ export default function HomeScreen() {
   const scrollY = useRef(0);
   const cardY = useRef<Record<string, number>>({});
   const [arrival, setArrival] = useState<{ id: string; side: CurlSide; key: number } | null>(null);
-  const [swipeUndo, setSwipeUndo] = useState<{ photo: FeedPhoto; previous: VoteValue | null; deadlineMs: number } | null>(null);
+  const [swipeUndo, setSwipeUndo] = useState<{ photo: FeedPhoto; previous: VoteValue | null; value?: VoteValue; deadlineMs: number } | null>(null);
   const [reportAfterBlock, setReportAfterBlock] = useState<FeedPhoto | null>(null);
   const [reportBusy, setReportBusy] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
@@ -222,7 +222,7 @@ export default function HomeScreen() {
       .finally(() => setBusyId(null));
   }
 
-  function handOff(photo: FeedPhoto, next: FeedPhoto | null, side: CurlSide, previous: VoteValue | null): boolean {
+  function handOff(photo: FeedPhoto, next: FeedPhoto | null, side: CurlSide, previous: VoteValue | null, value?: VoteValue): boolean {
     if (!next) return false;
     const from = cardY.current[photo.id];
     const to = cardY.current[next.id];
@@ -230,7 +230,7 @@ export default function HomeScreen() {
     scrollRef.current.scrollTo({ y: Math.max(0, scrollY.current + (to - from)), animated: false });
     const at = wallClock();
     setArrival({ id: next.id, side, key: at });
-    setSwipeUndo({ photo, previous, deadlineMs: openUndo(at).deadlineMs });
+    setSwipeUndo({ photo, previous, value, deadlineMs: openUndo(at).deadlineMs });
     return true;
   }
 
@@ -370,6 +370,12 @@ export default function HomeScreen() {
     </ScrollView>
       {swipeUndo ? (
         <View style={[styles.toast, styles.undoToast, { bottom: tabToastBottom(insets.bottom, Platform.OS) as number }]}>
+          {/* B28-4 (F18): say which way the swipe went. */}
+          {swipeUndo.value ? (
+            <Text style={styles.voteFeedback} accessibilityLiveRegion="polite" testID="swipe-vote-feedback">
+              {t(swipeUndo.value === 'like' ? 'home.voted_up' : 'home.voted_down')}
+            </Text>
+          ) : null}
           <Button
             label={t('home.undo')}
             variant="secondary"
@@ -486,6 +492,13 @@ const styles = StyleSheet.create({
   },
   undoToast: {
     alignItems: 'center',
+  },
+  voteFeedback: {
+    ...rtlText,
+    textAlign: 'center',
+    fontFamily: font.bold,
+    fontSize: 14,
+    color: colors.text,
   },
   empty: {
     ...rtlText,

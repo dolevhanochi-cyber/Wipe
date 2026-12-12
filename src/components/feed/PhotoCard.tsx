@@ -82,7 +82,7 @@ type Props = {
   /** Decision 54: set on the next card right after a swipe hand-off, so it plays the arrival. */
   arrival?: { side: CurlSide; key: number } | null;
   /** Decision 54: after the flip and pop, the feed moves to the next card. Return true if it did. */
-  onSwipeHandOff?: (side: CurlSide, previous: VoteValue | null) => boolean;
+  onSwipeHandOff?: (side: CurlSide, previous: VoteValue | null, value?: VoteValue) => boolean;
 };
 
 export function PhotoCard({
@@ -154,6 +154,8 @@ export function PhotoCard({
   const [undoWindow, setUndoWindow] = useState<UndoWindow | null>(null);
   const [flyX, setFlyX] = useState(0);
   const undoPrevious = useRef<VoteValue | null>(null);
+  // B28-4 (F18): the vote just cast, so the undo shows "אהבת" / "לא אהבת" with it.
+  const [undoVoteValue, setUndoVoteValue] = useState<VoteValue | null>(null);
   const reduced = prefersReducedMotion();
   const curlMode = useCurlMode(reduced);
   const curlRef = useRef<PageCurlHandle | null>(null);
@@ -316,11 +318,12 @@ export function PhotoCard({
       value,
     });
     if (blocked) return;
-    armUndo(photo.my_vote);
+    armUndo(photo.my_vote, value);
     onVote(value);
   }
 
-  function armUndo(previous: VoteValue | null) {
+  function armUndo(previous: VoteValue | null, value: VoteValue) {
+    setUndoVoteValue(value);
     undoPrevious.current = previous;
     setUndoWindow(openUndo(Date.now()));
   }
@@ -347,10 +350,10 @@ export function PhotoCard({
       // Decision 54: the page curl replaces the tilt and fly-out.
       if (decision && !blocked && !busy) {
         const previous = photo.my_vote;
-        armUndo(previous);
+        armUndo(previous, decision);
         onVote(decision);
         curlRef.current?.commit(gestureDx, (side) => {
-          const handed = onSwipeHandOff ? onSwipeHandOff(side, previous) : false;
+          const handed = onSwipeHandOff ? onSwipeHandOff(side, previous, decision) : false;
           // The feed shows the undo for a handed-off card; this one has scrolled away.
           if (handed) setUndoWindow(null);
           return handed;
@@ -370,7 +373,7 @@ export function PhotoCard({
         () => {
           setFlyX(0);
           setDx(0);
-          armUndo(previous);
+          armUndo(previous, decision);
           onVote(decision);
         },
         reduced ? 0 : 220,
@@ -855,6 +858,11 @@ export function PhotoCard({
           style={[styles.undo, busy && styles.disabled]}
           testID="vote-undo"
         >
+          {undoVoteValue ? (
+            <Text style={styles.undoText} testID="vote-feedback">
+              {`${t(undoVoteValue === 'like' ? 'home.voted_up' : 'home.voted_down')} · `}
+            </Text>
+          ) : null}
           <Text style={styles.undoText}>{t('home.undo')}</Text>
         </Pressable>
       ) : null}
@@ -1376,6 +1384,7 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   undo: {
+    flexDirection: 'row',
     alignSelf: 'center',
     marginBottom: 14,
     paddingHorizontal: 14,

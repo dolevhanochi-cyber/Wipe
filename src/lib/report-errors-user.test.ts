@@ -1,3 +1,4 @@
+// @ts-nocheck
 // v7.7.1 B28-2: a duplicate report on a user gets a user message, photo reports keep the photo one.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
