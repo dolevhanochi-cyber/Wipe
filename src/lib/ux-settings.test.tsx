@@ -52,6 +52,21 @@ describe('F27: log out asks first', () => {
   });
 });
 
+describe('B28 settings: the sign-out group has no duplicate header', () => {
+  test('no "יציאה" section header above the "יציאה" row; the row and its spacing stay', async () => {
+    let tree;
+    await act(async () => {
+      tree = create(<SettingsScreen />);
+    });
+    const rendered = JSON.stringify(tree.toJSON());
+    expect(rendered.split(`"${t('settings.logout')}"`).length - 1).toBe(1);
+    const source = src('app/(app)/(tabs)/settings/index.tsx');
+    expect(source).not.toContain("t('settings.group_this_account')");
+    expect(source).toContain('testID="settings-logout-gap"');
+    expect(source).toContain("label={t('settings.logout')}");
+  });
+});
+
 describe('F28: settings labels and version', () => {
   test('headings, language and the real release', async () => {
     expect(t('settings.group_this_account')).toBe('יציאה');

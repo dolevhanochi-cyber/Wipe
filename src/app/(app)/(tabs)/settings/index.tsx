@@ -239,7 +239,8 @@ export default function SettingsScreen() {
         <View testID="settings-part-2" />
       )}
 
-      <SectionLabel title={t('settings.group_this_account')} />
+      {/* B28 (v7.8a): no "יציאה" header right above the "יציאה" row; only the group spacing stays. */}
+      <View style={styles.logoutGap} testID="settings-logout-gap" />
       <FloatingSurface>
         <SettingsRow
           label={t('settings.logout')}
@@ -373,6 +374,8 @@ function SettingsRow({
 }
 
 const styles = StyleSheet.create({
+  // Same top space as a section header (feedSep.sectionHeader.paddingTop), without the label.
+  logoutGap: { height: feedSep.sectionHeader.paddingTop },
   screen: {
     flex: 1,
     backgroundColor: colors.background,
