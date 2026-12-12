@@ -115,6 +115,9 @@ export const PRODUCT_CONFIG = {
   // Published terms and community rules pages. Empty: no link, and the consent box stays hidden.
   termsUrl: '',
   rulesUrl: '',
+  // v7.7.1 F10: hide other people's expired photos from the feed. Off: production has no stage job,
+  // so photos stay past their deadline and hiding them would empty the feed. Off = the feed as in v7.6c.
+  feedHideExpiredEnabled: false as boolean,
   // F01/F02: the "check your email" screen and resend. Off: how confirmation runs is open with Dolev (decision 64).
   emailCheckScreenEnabled: false as boolean,
   // Blocked users, reports, rules, terms, and help have no screens yet.

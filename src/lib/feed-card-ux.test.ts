@@ -10,15 +10,15 @@ const base = { owner_id: 'other', stage: 'new' as const, grace_until: null };
 
 describe('F10: expired photos and ages', () => {
   test('others do not see a card whose time ran out; owner, gold/star and demo still show', () => {
-    expect(feedShowsCard({ ...base, expires_at: '2026-12-11T13:00:00Z' }, 'me', NOW)).toBe(true);
-    expect(feedShowsCard({ ...base, expires_at: '2026-12-11T11:00:00Z' }, 'me', NOW)).toBe(false);
-    expect(feedShowsCard({ ...base, stage: 'silver', expires_at: '2026-12-11T11:00:00Z' }, 'me', NOW)).toBe(false);
-    expect(feedShowsCard({ ...base, owner_id: 'me', expires_at: '2026-12-11T11:00:00Z' }, 'me', NOW)).toBe(true);
-    expect(feedShowsCard({ ...base, stage: 'gold', expires_at: '2026-12-11T11:00:00Z' }, 'me', NOW)).toBe(true);
-    expect(feedShowsCard({ ...base, stage: 'star', expires_at: null }, 'me', NOW)).toBe(true);
-    expect(feedShowsCard({ ...base, demo: true, expires_at: '2026-12-11T11:00:00Z' }, 'me', NOW)).toBe(true);
+    expect(feedShowsCard({ ...base, expires_at: '2026-12-11T13:00:00Z' }, 'me', NOW, true)).toBe(true);
+    expect(feedShowsCard({ ...base, expires_at: '2026-12-11T11:00:00Z' }, 'me', NOW, true)).toBe(false);
+    expect(feedShowsCard({ ...base, stage: 'silver', expires_at: '2026-12-11T11:00:00Z' }, 'me', NOW, true)).toBe(false);
+    expect(feedShowsCard({ ...base, owner_id: 'me', expires_at: '2026-12-11T11:00:00Z' }, 'me', NOW, true)).toBe(true);
+    expect(feedShowsCard({ ...base, stage: 'gold', expires_at: '2026-12-11T11:00:00Z' }, 'me', NOW, true)).toBe(true);
+    expect(feedShowsCard({ ...base, stage: 'star', expires_at: null }, 'me', NOW, true)).toBe(true);
+    expect(feedShowsCard({ ...base, demo: true, expires_at: '2026-12-11T11:00:00Z' }, 'me', NOW, true)).toBe(true);
     // Grace is owner-only data; others go by expires_at.
-    expect(feedShowsCard({ ...base, expires_at: '2026-12-11T11:00:00Z', grace_until: '2026-12-12T00:00:00Z' }, 'me', NOW)).toBe(false);
+    expect(feedShowsCard({ ...base, expires_at: '2026-12-11T11:00:00Z', grace_until: '2026-12-12T00:00:00Z' }, 'me', NOW, true)).toBe(false);
   });
 
   test('days from 48 hours on', () => {

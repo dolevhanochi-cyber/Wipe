@@ -85,7 +85,10 @@ export function feedShowsCard(
   photo: { owner_id: string; stage: PhotoStage; expires_at: string | null; grace_until: string | null; demo?: boolean },
   viewerId: string | null,
   nowMs: number,
+  hideExpired: boolean = PRODUCT_CONFIG.feedHideExpiredEnabled,
 ): boolean {
+  // v7.7.1: behind feedHideExpiredEnabled (off). Off, every card shows, as before F10.
+  if (!hideExpired) return true;
   if (photo.demo || (viewerId !== null && viewerId === photo.owner_id)) return true;
   const deadline = deletionDeadline({ stage: photo.stage, expires_at: photo.expires_at, grace_until: null });
   if (!deadline) return true;
