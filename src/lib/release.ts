@@ -3,4 +3,4 @@
  * (public/sw.js) on every release; src/lib/release.test.ts checks the pair.
  */
 export const APP_RELEASE = '7.7';
-export const APP_SW_CACHE = 'wipe-shell-v67a';
+export const APP_SW_CACHE = 'wipe-shell-v67b';
