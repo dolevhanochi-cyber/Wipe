@@ -797,7 +797,8 @@
     "kind": {
       "pg_net_missing": "התוסף pg_net לא מותקן",
       "cron_secrets_missing": "חסרים סודות להרצה מתוזמנת",
-      "account_file_purge_stuck": "מחיקת קבצי חשבון תקועה"
+      "account_file_purge_stuck": "מחיקת קבצי חשבון תקועה",
+      "account_file_purge_queue_old": "בקשה למחיקת קבצי חשבון פתוחה יותר מ-7 ימים"
     }
   }
 }

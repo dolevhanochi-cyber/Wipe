@@ -797,7 +797,8 @@
     "kind": {
       "pg_net_missing": "pg_net is not installed",
       "cron_secrets_missing": "Scheduled-call secrets are missing",
-      "account_file_purge_stuck": "Account file purge is stuck"
+      "account_file_purge_stuck": "Account file purge is stuck",
+      "account_file_purge_queue_old": "An account file purge request has been open over 7 days"
     }
   }
 }

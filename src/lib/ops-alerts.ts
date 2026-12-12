@@ -9,7 +9,7 @@ export type OpsAlert = {
   seen_count: number;
 };
 
-export const KNOWN_OPS_ALERT_KINDS = ['pg_net_missing', 'cron_secrets_missing', 'account_file_purge_stuck'] as const;
+export const KNOWN_OPS_ALERT_KINDS = ['pg_net_missing', 'cron_secrets_missing', 'account_file_purge_stuck', 'account_file_purge_queue_old'] as const;
 
 /** Catalog key for an alert kind; an unknown kind falls back to a generic label (never the raw kind). */
 export function opsAlertKindKey(kind: string): string {
