@@ -40,7 +40,7 @@ describe('59: blocking is complete and ready to enable (spec 11.31, audit row 24
   });
 
   test('other profile menu: report, block, copy are all real actions, in the spec order', () => {
-    const screen = read('src/app/(app)/u/[username].tsx');
+    const screen = read('src/app/(app)/(tabs)/u/[username].tsx');
     const report = screen.indexOf('testID="other-report"');
     const block = screen.indexOf('testID="other-block"');
     const copy = screen.indexOf('testID="other-copy"');

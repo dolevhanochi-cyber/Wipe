@@ -1,4 +1,6 @@
 import { Image } from 'expo-image';
+import type { Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
@@ -59,6 +61,7 @@ import {
 import { agedLabel, feedCardAcceptsVote } from '@/lib/feed-visibility';
 import { openUndo, type UndoWindow } from '@/lib/undo-window';
 import { canDeleteOwnPhoto } from '@/lib/own-photo-delete';
+import { profileHref } from '@/lib/profile-link';
 import { canCastVote, type VoteValue } from '@/lib/votes';
 import { applyReaction, nextReaction, setReaction } from '@/lib/reactions';
 import { createLongPress, effectiveLikes, giveWow, loadWowStatus, WowError } from '@/lib/wow';
@@ -408,6 +411,8 @@ export function PhotoCard({
   const [ownMenuOpen, setOwnMenuOpen] = useState(false);
   const [ownDeleteOpen, setOwnDeleteOpen] = useState(false);
   const canDelete = canDeleteOwnPhoto(viewerId, photo);
+  // v7.8a item 2: the face, name and handle open the profile (not on demo cards or in preview).
+  const canOpenProfile = Boolean(!photo.demo && photo.username && viewerId !== 'preview');
   const shownName = photo.demo ? t('demo.badge') : photo.username;
   const canReport = Boolean(
     viewerId && viewerId !== 'preview' && viewerId !== photo.owner_id && !photo.demo,
@@ -453,36 +458,45 @@ export function PhotoCard({
           floating && styles.headerFloating,
         ]}
       >
-        <UserFace
-          face={photo.avatar_face}
-          uri={photo.avatar_url ? (avatarUri ?? photo.avatar_url) : null}
-          letter={shownName.slice(0, 1)}
-          style={[styles.avatar, floating && styles.avatarFloating]}
-          letterStyle={styles.avatarLetter}
-          testID={`card-avatar-${photo.id}`}
-        />
-        {floating ? (
-          <View style={styles.who}>
-            <Text
-              style={[styles.displayName, locale === 'en' && styles.englishName]}
-              numberOfLines={1}
-            >
-              {shownName}
-            </Text>
-            <Text style={styles.metaLine} numberOfLines={1}>
-              <Text style={styles.handle}>{`\u2066@${shownName}\u2069`}</Text>
-              {` · ${agedLabel(hours)}`}
-            </Text>
-            {/* F10: the clock gets its own line so the name and age are not cut off. */}
-            {remaining ? (
-              <Text testID={`card-timer-${photo.id}`} style={[styles.timerChip, styles.timerLine, deadline?.danger && styles.danger]}>
-                {remaining}
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={shownName}
+          disabled={!canOpenProfile}
+          onPress={() => router.push(profileHref(photo.username, photo.owner_id, viewerId) as Href)}
+          style={[styles.whoHit, floating && { gap: feedSep.card.headerGap }]}
+          testID={`card-who-${photo.id}`}
+        >
+          <UserFace
+            face={photo.avatar_face}
+            uri={photo.avatar_url ? (avatarUri ?? photo.avatar_url) : null}
+            letter={shownName.slice(0, 1)}
+            style={[styles.avatar, floating && styles.avatarFloating]}
+            letterStyle={styles.avatarLetter}
+            testID={`card-avatar-${photo.id}`}
+          />
+          {floating ? (
+            <View style={styles.who}>
+              <Text
+                style={[styles.displayName, locale === 'en' && styles.englishName]}
+                numberOfLines={1}
+              >
+                {shownName}
               </Text>
-            ) : null}
-          </View>
-        ) : (
-          <Text style={styles.username}>{shownName}</Text>
-        )}
+              <Text style={styles.metaLine} numberOfLines={1}>
+                <Text style={styles.handle}>{`\u2066@${shownName}\u2069`}</Text>
+                {` · ${agedLabel(hours)}`}
+              </Text>
+              {/* F10: the clock gets its own line so the name and age are not cut off. */}
+              {remaining ? (
+                <Text testID={`card-timer-${photo.id}`} style={[styles.timerChip, styles.timerLine, deadline?.danger && styles.danger]}>
+                  {remaining}
+                </Text>
+              ) : null}
+            </View>
+          ) : (
+            <Text style={styles.username}>{shownName}</Text>
+          )}
+        </Pressable>
         {floating && canReport ? (
           <Pressable
             accessibilityRole="button"
@@ -997,7 +1011,7 @@ function hoursAgo(createdAt: string, nowMs: number): number {
   return Math.max(1, Math.round(ms / 3600000));
 }
 
-function StagePill({ stage }: { stage: PhotoStage }) {
+export function StagePill({ stage }: { stage: PhotoStage }) {
   const { t } = useTranslation();
   const label = stageBadge(stage);
   const drawn = stage !== 'new';
@@ -1200,6 +1214,13 @@ const styles = StyleSheet.create({
   },
   deleteLabel: {
     color: colors.dangerText,
+  },
+  whoHit: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 44,
   },
   menuHit: {
     minHeight: 48,

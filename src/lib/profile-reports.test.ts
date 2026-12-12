@@ -62,7 +62,7 @@ describe('bug 5: profile reports', () => {
   });
 
   test('the profile screen and the feed send the report with the block', () => {
-    const profile = readFileSync(join(root, 'src/app/(app)/u/[username].tsx'), 'utf8');
+    const profile = readFileSync(join(root, 'src/app/(app)/(tabs)/u/[username].tsx'), 'utf8');
     const confirm = profile.slice(profile.indexOf('onConfirm={(alsoReport, reason)'));
     expect(confirm.indexOf('await blockUser')).toBeLessThan(confirm.indexOf('await fileProfileReport'));
     expect(profile).not.toMatch(/if \(!reportPhotoId\)/);

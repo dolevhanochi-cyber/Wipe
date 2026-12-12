@@ -43,6 +43,9 @@ function reducedTransparencyNow(): boolean {
   return window.matchMedia('(prefers-reduced-transparency: reduce)').matches;
 }
 
+/** Hidden tab routes that light another tab. */
+export const LIT_AS_PROFILE: readonly string[] = ['u/[username]'];
+
 export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const { t } = useTranslation();
   const { locale } = useLocale();
@@ -51,7 +54,11 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
   const labelSize = tabLabelSize(screenWidth, locale === 'en' ? 'en' : 'he');
   const reducedTransparency = reducedTransparencyNow();
   const [reducedMotion, setReducedMotion] = useState(false);
-  const activeKey = state.routes[state.index]?.key;
+  // v7.8a item 2: on someone else's profile (/u/<name>) the "פרופיל" tab is the lit one.
+  const activeRoute = state.routes[state.index];
+  const activeKey = activeRoute?.name && LIT_AS_PROFILE.includes(activeRoute.name)
+    ? state.routes.find((route) => route.name === 'profile')?.key
+    : activeRoute?.key;
   const routes = ORDER.map((name) => state.routes.find((route) => route.name === name)).filter(
     (route) => route !== undefined,
   );
@@ -112,7 +119,8 @@ export function WipeTabBar({ state, emitter, navigateToTab, insets }: BottomTabB
               target: route.key,
               canPreventDefault: true,
             });
-            if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+            // Lit is not the same as current: from /u/<name>, the profile tab still opens my profile.
+            if (route.key !== activeRoute?.key && !event.defaultPrevented) navigateToTab(route.key);
           };
 
           return (

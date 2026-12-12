@@ -24,9 +24,11 @@ describe('F19: weekly stars screen', () => {
 });
 
 describe('F20: other profile has a way out', () => {
-  const other = src('app/(app)/u/[username].tsx');
+  const other = src('app/(app)/(tabs)/u/[username].tsx');
   test('back link always, back to feed when unavailable, same wording as blocked (spec 11.31)', () => {
-    expect(other).toContain("<BackLink href={'/' as Href} />");
+    // v7.8a item 2: the header back works in every state: history first, a direct link to the feed.
+    expect(other).toContain('testID="other-back"');
+    expect(other).toContain("if (router.canGoBack()) router.back();\n  else router.replace('/' as Href);");
     expect(other).toContain('profile-unavailable-feed');
     expect(other).toContain("t('upload.back_feed')");
     expect(other).toContain("t('blocked.profile_unavailable_title')");

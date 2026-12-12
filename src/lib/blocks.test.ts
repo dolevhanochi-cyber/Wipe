@@ -44,7 +44,7 @@ describe('user blocks', () => {
     expect(settings.slice(blockedAt - 500, blockedAt)).not.toContain('placeholderSettingsEnabled');
     const cardBlock = card.indexOf('testID={`card-block-${photo.id}`}');
     expect(card.slice(cardBlock - 250, cardBlock)).toContain('blockingEnabled');
-    const profile = readFileSync(join(root, 'app/(app)/u/[username].tsx'), 'utf8');
+    const profile = readFileSync(join(root, 'app/(app)/(tabs)/u/[username].tsx'), 'utf8');
     expect(profile.indexOf('testID="other-menu"')).toBeGreaterThan(-1);
     expect(profile.slice(profile.indexOf('testID="other-menu"') - 200, profile.indexOf('testID="other-menu"'))).toContain(
       'blockingEnabled',

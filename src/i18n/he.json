@@ -230,7 +230,8 @@
     "unblock": "ביטול חסימה",
     "block_confirm_title": "לחסום את {{u}}?",
     "block_confirm_sub": "לא תראו זה את זה בפיד, בחיפוש, בהתראות ובדירוגים, ולא תוכלו ליצור קשר. הם לא יקבלו הודעה על החסימה.",
-    "block_confirm_cta": "חסימה"
+    "block_confirm_cta": "חסימה",
+    "empty_gallery": "עדיין אין תמונות"
   },
   "followers": {
     "title": "עוקבים",

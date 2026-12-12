@@ -230,7 +230,8 @@
     "unblock": "Unblock",
     "block_confirm_title": "Block {{u}}?",
     "block_confirm_sub": "You won't see each other in the feed, search, notifications or leaderboards, and you won't be able to interact. They won't be notified.",
-    "block_confirm_cta": "Block"
+    "block_confirm_cta": "Block",
+    "empty_gallery": "No photos yet"
   },
   "followers": {
     "title": "Followers",

@@ -64,8 +64,9 @@ describe('B-1 like count on a photo tile', () => {
     expect(photoScrimPill.color).toBe(photoScrim.text);
   });
 
-  test.each(['profile.tsx', 'stars.tsx'])('%s draws the tile count with the pill and no colour of its own', (file) => {
-    const source = readFileSync(join(__dirname, '../app/(app)/(tabs)', file), 'utf8');
+  // v7.8a: the profile gallery tile moved to components/profile/parts.tsx (shared with /u/[username]).
+  test.each(['../components/profile/parts.tsx', '../app/(app)/(tabs)/stars.tsx'])('%s draws the tile count with the pill and no colour of its own', (file) => {
+    const source = readFileSync(join(__dirname, file), 'utf8');
     const block = /tileLikes: \{([\s\S]*?)\n  \},/.exec(source)?.[1] ?? '';
     expect(block).toContain('...photoScrimPill');
     expect(block).not.toMatch(/\bcolor:|backgroundColor:/);

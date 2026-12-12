@@ -16,6 +16,7 @@ import { photoScrim, photoScrimPanel, photoScrimPill } from '@/constants/photo-s
 import { colors, font } from '@/constants/theme';
 import { avatarSource } from '@/lib/avatar-url';
 import { photoUrl } from '@/lib/feed';
+import { profileHref } from '@/lib/profile-link';
 import {
   compactLikes,
   daysUntilReset,
@@ -98,7 +99,12 @@ export default function StarsScreen() {
               <Text style={[styles.crownText, { fontFamily: strong }]}>{t('stars.photo_of_week')}</Text>
             </View>
             {hero ? (
-              <View style={styles.heroFoot} testID="stars-hero">
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => router.push(profileHref(hero.username) as Href)}
+                style={styles.heroFoot}
+                testID="stars-hero"
+              >
                 <Face person={hero} size={36} />
                 <View style={styles.heroWho}>
                   <Text style={[styles.heroName, { fontFamily: strong }]} numberOfLines={1}>
@@ -111,7 +117,7 @@ export default function StarsScreen() {
                 <Text style={[styles.heroLikes, { fontFamily: strong }]} accessibilityLabel={t('stars.likes_n', { n: hero.likes })}>
                   {iso(fullLikes(hero.likes))}
                 </Text>
-              </View>
+              </Pressable>
             ) : (
               <Text style={[styles.empty, { fontFamily: family }]}>{t('stars.empty')}</Text>
             )}
@@ -149,7 +155,12 @@ export default function StarsScreen() {
             <View style={styles.cards} testID="stars-creators">
               {topCreators.map((person) => (
                 <FloatingSurface key={person.ownerId} style={styles.cardSlot}>
-                  <View style={styles.creator}>
+                  <Pressable
+                    accessibilityRole="link"
+                    onPress={() => router.push(profileHref(person.username) as Href)}
+                    style={styles.creator}
+                    testID={`stars-creator-${person.ownerId}`}
+                  >
                     <Face person={person} size={56} />
                     <Text style={[styles.creatorName, { fontFamily: font.englishBold }]} numberOfLines={1}>
                       {person.username}
@@ -157,7 +168,7 @@ export default function StarsScreen() {
                     <Text style={[styles.creatorLikes, { fontFamily: strong }]}>
                       {t('stars.likes_n', { n: iso(compactLikes(person.likes)) })}
                     </Text>
-                  </View>
+                  </Pressable>
                 </FloatingSurface>
               ))}
             </View>
@@ -182,12 +193,18 @@ export default function StarsScreen() {
                 const uri = photoUrl(item.storagePath);
                 return (
                   <FloatingSurface key={item.photoId} style={styles.cardSlot}>
-                    <View style={styles.tile}>
+                    <Pressable
+                      accessibilityRole="link"
+                      accessibilityLabel={item.username}
+                      onPress={() => router.push(profileHref(item.username) as Href)}
+                      style={styles.tile}
+                      testID={`stars-photo-${item.photoId}`}
+                    >
                       {uri ? <Image alt="" accessibilityLabel="" source={{ uri }} style={styles.tileImage} contentFit="cover" /> : null}
                       <Text style={[styles.tileLikes, { fontFamily: strong }]} accessibilityLabel={t('stars.likes_n', { n: item.likes })}>
                         {iso(fullLikes(item.likes))}
                       </Text>
-                    </View>
+                    </Pressable>
                   </FloatingSurface>
                 );
               })}

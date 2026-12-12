@@ -116,7 +116,7 @@ describe('v7.8a item 3: bio (decision 68, handoff-bio-1212.md)', () => {
       expect(get(he, `profile.${key}`)).toBe(hebrew);
       expect(get(en, `profile.${key}`)).toBe(english);
     }
-    for (const file of ['src/components/profile/ProfileBio.tsx', 'src/components/profile/BioField.tsx', 'src/app/(app)/(tabs)/profile.tsx', 'src/app/(app)/u/[username].tsx']) {
+    for (const file of ['src/components/profile/ProfileBio.tsx', 'src/components/profile/BioField.tsx', 'src/app/(app)/(tabs)/profile.tsx', 'src/app/(app)/(tabs)/u/[username].tsx']) {
       expect(read(file)).not.toMatch(/'profile\.bio'|'other\.bio'/);
     }
   });

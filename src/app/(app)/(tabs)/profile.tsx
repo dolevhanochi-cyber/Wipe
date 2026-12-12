@@ -7,6 +7,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IosInstallHint } from '@/components/IosInstallHint';
+import { Achieve, GalleryTile, galleryTileSize, Stat } from '@/components/profile/parts';
 import { ProfileBio } from '@/components/profile/ProfileBio';
 import { UserFace } from '@/components/ui/UserFace';
 import { useAuth } from '@/auth/AuthProvider';
@@ -16,9 +17,8 @@ import { SectionLabel } from '@/components/shell/SectionLabel';
 import { Button } from '@/components/ui/Button';
 import { gradientBg } from '@/constants/colors';
 import { feedSep } from '@/constants/feed-sep';
-import { cubeFrame, PHOTO_CUBE } from '@/constants/photo-cube';
+import { PHOTO_CUBE } from '@/constants/photo-cube';
 import { TAB_SCROLL_INDICATOR_INSETS, tabScrollPaddingStyle } from '@/constants/tabbar';
-import { photoScrimPill } from '@/constants/photo-scrim';
 import { colors, font } from '@/constants/theme';
 import { adminBadgeLabel } from '@/lib/admin';
 import { avatarSource } from '@/lib/avatar-url';
@@ -362,47 +362,6 @@ export default function ProfileScreen() {
   );
 }
 
-function Stat({
-  n,
-  label,
-  family,
-  strong,
-}: {
-  n: number;
-  label: string;
-  family: string;
-  strong: string;
-}) {
-  return (
-    <View style={styles.stat}>
-      <Text style={[styles.statN, { fontFamily: strong }]}>{`\u2066${n}\u2069`}</Text>
-      <Text style={[styles.statLabel, { fontFamily: family }]}>{label}</Text>
-    </View>
-  );
-}
-
-function Achieve({
-  n,
-  label,
-  color,
-  strong,
-  family,
-}: {
-  n: number;
-  label: string;
-  color: string;
-  strong: string;
-  family: string;
-}) {
-  return (
-    <View style={styles.achieveCell}>
-      <Text style={[styles.achieveN, { fontFamily: strong }]}>{`\u2066${n}\u2069`}</Text>
-      <View style={[styles.dot, { backgroundColor: color }]} />
-      <Text style={[styles.achieveLabel, { fontFamily: family }]}>{label}</Text>
-    </View>
-  );
-}
-
 function TabButton({
   id,
   label,
@@ -427,31 +386,6 @@ function TabButton({
     >
       <Text style={[styles.tabText, { fontFamily: family }, active && styles.tabTextOn]}>{label}</Text>
     </Pressable>
-  );
-}
-
-/** Three cubes per row: (grid - 2 * padding - 2 * gap) / 3 (sep.photo_cube.S). */
-function galleryTileSize(gridWidth: number): number | undefined {
-  if (gridWidth <= 0) return undefined;
-  const { galleryGap, galleryPadding } = PHOTO_CUBE.S;
-  return Math.floor((gridWidth - galleryPadding * 2 - galleryGap * 2) / 3);
-}
-
-function GalleryTile({ photo, family, size }: { photo: FeedPhoto; family: string; size?: number }) {
-  const uri = photo.localImage ? null : photoUrl(photo.storage_path);
-  return (
-    <View testID="gallery-cube" style={[styles.tile, size ? { width: size } : null]}>
-      <View style={styles.tileClip}>
-        {photo.localImage ? (
-          <Image source={photo.localImage} style={styles.tileImage} contentFit="cover" />
-        ) : uri ? (
-          <Image source={{ uri }} style={styles.tileImage} contentFit="cover" />
-        ) : (
-          <View style={styles.tileImage} />
-        )}
-      </View>
-      <Text style={[styles.tileLikes, { fontFamily: family }]}>{`\u2066${photo.likes_count}\u2069`}</Text>
-    </View>
   );
 }
 
@@ -545,18 +479,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
   },
-  stat: {
-    alignItems: 'center',
-    gap: 2,
-  },
-  statN: {
-    color: colors.text,
-    fontSize: 20,
-  },
-  statLabel: {
-    color: colors.muted,
-    fontSize: 12,
-  },
   name: {
     color: colors.text,
     fontSize: 18,
@@ -609,24 +531,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 14,
-  },
-  achieveCell: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 4,
-  },
-  achieveN: {
-    color: colors.text,
-    fontSize: 18,
-  },
-  achieveLabel: {
-    color: colors.muted,
-    fontSize: 12,
-  },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
   },
   vdiv: {
     width: 1,
@@ -694,29 +598,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     padding: PHOTO_CUBE.S.galleryPadding,
     gap: PHOTO_CUBE.S.galleryGap,
-  },
-  /** Raised cube S (decision 66): the tile itself stays unclipped so the thickness and shadow show. */
-  tile: {
-    width: '30%',
-    aspectRatio: 1,
-    backgroundColor: colors.sunken,
-    ...cubeFrame('S'),
-  },
-  tileClip: {
-    flex: 1,
-    borderRadius: PHOTO_CUBE.S.radius - PHOTO_CUBE.S.borderWidth,
-    overflow: 'hidden',
-  },
-  tileImage: {
-    width: '100%',
-    height: '100%',
-  },
-  tileLikes: {
-    ...photoScrimPill,
-    position: 'absolute',
-    left: 6,
-    bottom: 6,
-    fontSize: 12,
   },
   chip: {
     minHeight: feedSep.sectionHeaderCompact.chipHeight,

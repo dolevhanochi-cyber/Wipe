@@ -4,6 +4,7 @@ jest.mock('@/lib/supabase', () => ({
 }));
 
 const selected: string[] = [];
+const patterns: [string, string][] = [];
 const mockClient = {
   from: jest.fn(),
 };
@@ -15,9 +16,10 @@ function query(result: { data: unknown; error: { code?: string; message?: string
     select: (columns: string) => {
       selected.push(columns);
       return {
-        eq: () => ({
-          maybeSingle: () => Promise.resolve(result),
-        }),
+        ilike: (column: string, pattern: string) => {
+          patterns.push([column, pattern]);
+          return { maybeSingle: () => Promise.resolve(result) };
+        },
       };
     },
   };
@@ -45,10 +47,12 @@ describe('public profiles on the live schema', () => {
         }),
       )
       .mockReturnValueOnce(query({ data: { id: 'u1', username: 'ada' }, error: null }));
-    await expect(loadPublicProfile('ada')).resolves.toEqual({
+    await expect(loadPublicProfile('ADA')).resolves.toEqual({
       status: 'found',
       person: { id: 'u1', username: 'ada', display_name: null },
     });
+    // v7.8a item 2: case-insensitive, exact (ilike with no wildcard left).
+    expect(patterns).toEqual([['username', 'ADA'], ['username', 'ADA']]);
     expect(selected).toEqual([PROFILE_COLUMNS_FULL, PROFILE_COLUMNS_LIVE]);
   });
 

@@ -17,3 +17,12 @@ export async function copyText(text: string): Promise<boolean> {
   }
   return false;
 }
+
+/**
+ * v7.8a item 2 (handoff-other-profile section 8): where a name or face opens. My own goes to /profile;
+ * anyone else to /u/<username> (which also sends my own name, in any case, to /profile).
+ */
+export function profileHref(username: string, ownerId?: string | null, viewerId?: string | null): string {
+  if (ownerId && viewerId && ownerId === viewerId) return '/profile';
+  return `/u/${encodeURIComponent(username)}`;
+}
