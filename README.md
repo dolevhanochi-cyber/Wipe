@@ -148,6 +148,18 @@ v7.7 adds five forward migrations, each with a rollback in `supabase/rollback/` 
 
 The client works before and after each one. v7.7 also bumps the service worker cache to `wipe-shell-v67a` and shows the release (`src/lib/release.ts`) in Settings.
 
+### v7.8a migrations (not applied)
+
+v7.8a adds four forward migrations, each with a rollback in `supabase/rollback/` (newest first in `supabase/tests/rollback-chain.mjs`), and edits five still-unapplied ones in place. None is applied by this repository:
+
+- `20261218110000_db_jobs_schedule_explicit.sql`: applying `adjustable_thresholds`, `stage_job`, `stage_expiry` and `weekly_stars` no longer installs pg_cron or creates jobs (their cron blocks were removed in place); scheduling is the explicit `private.schedule_db_jobs()` (and `private.unschedule_db_jobs()`)
+- `20261218120000_own_photo_delete.sql`: `public.delete_own_photo()` removes one of my own photos (soft delete, `photos.owner_deleted_at`); it gives back no upload and holds the live slot until the photo's own clock ends (flag `ownPhotoDeleteEnabled`, off)
+- `20261218130000_profile_bio.sql`: `profiles.bio` (150 characters, 3 lines, cleaned by a trigger) and `public.set_bio()` (flag `bioEnabled`, off)
+- `20261218140000_queue_open_too_long_alert.sql`: the ops alert `account_file_purge_queue_old` for a purge queue row open more than 7 days
+- In place: `20261217140000_terms_consent.sql` accepts only versions on the allow-list `private.terms_versions` (L-36). `20261217150000_profile_reports.down.sql` refuses while profile-only reports exist unless `set local wipe.rollback_force = 'on'` (L-37).
+
+The client works before and after each one. v7.8a also adds someone else's profile at `/u/[username]` inside the tabs, bumps the service worker cache to `wipe-shell-v68a` and the release to 7.8a.
+
 ## Cloudflare Pages
 
 Do not deploy from this change. When you connect the repo:
