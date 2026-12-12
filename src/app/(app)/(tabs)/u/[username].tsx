@@ -25,6 +25,7 @@ import { avatarSource } from '@/lib/avatar-url';
 import { bioEnabled } from '@/lib/bio';
 import { blockErrorMessage, blockUser, isBlockLimit, loadBlockList, loadBlockPeer, unblockUser } from '@/lib/blocks';
 import type { FeedPhoto } from '@/lib/feed';
+import { profileReportErrorMessage } from '@/lib/profile-report-errors';
 import { reportErrorMessage } from '@/lib/report-errors';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { copyText, profileLink } from '@/lib/profile-link';
@@ -352,7 +353,7 @@ export default function OtherProfileScreen() {
                     setReportBusy(true);
                     await fileProfileReport({ reporterId: userId, ownerId, reason, fallbackPhotoId: photoId })
                       .then(() => setReportSent(true))
-                      .catch((caught) => setReportError(reportErrorMessage(caught, 'user')))
+                      .catch((caught) => setReportError(profileReportErrorMessage(caught)))
                       .finally(() => setReportBusy(false));
                   }
                   await loadBlockPeer(ownerId);
@@ -378,7 +379,7 @@ export default function OtherProfileScreen() {
                 setReportError(null);
                 void fileProfileReport({ reporterId: userId, ownerId: person.id, reason, fallbackPhotoId: reportPhotoId })
                   .then(() => setReportSent(true))
-                  .catch((caught) => setReportError(reportErrorMessage(caught, 'user')))
+                  .catch((caught) => setReportError(profileReportErrorMessage(caught)))
                   .finally(() => setReportBusy(false));
               }}
             />
