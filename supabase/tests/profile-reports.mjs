@@ -59,7 +59,20 @@ check('photo reports stay one per photo', /duplicate key|reports_one_per_photo/.
 const read = await as(ada, `select count(*)::int as n from public.reports`);
 check('only admins can read reports', read.error || Number(read.rows[0].n) === 0, read.error);
 
-await db.exec(fs.readFileSync(path.join(here, '..', 'rollback', '20261217150000_profile_reports.down.sql'), 'utf8'));
+const downSql = fs.readFileSync(path.join(here, '..', 'rollback', '20261217150000_profile_reports.down.sql'), 'utf8');
+const before = await count(`select count(*)::int as n from public.reports where photo_id is null`);
+let refused = '';
+try {
+  await db.exec(downSql);
+} catch (error) {
+  refused = error instanceof Error ? error.message : String(error);
+  await db.exec('rollback');
+}
+check('L-37: without the force the rollback refuses while profile reports exist', /profile_reports_exist/.test(refused), refused);
+check('L-37: and nothing was deleted or dropped', (await count(`select count(*)::int as n from public.reports where photo_id is null`)) === before && before > 0);
+await db.exec(`begin; set local wipe.rollback_force = 'on';\n` + downSql);
+const leaked = (await su(`select coalesce(current_setting('wipe.rollback_force', true), '') as v`)).rows[0].v;
+check('L-37: the force does not outlive the rollback', leaked !== 'on', leaked);
 check('rollback removes profile-only reports', (await count(`select count(*)::int as n from public.reports where photo_id is null`)) === 0);
 check('and keeps photo reports', (await count(`select count(*)::int as n from public.reports where photo_id = $1`, [pic])) === 1);
 const col = await su(`select count(*)::int as n from information_schema.columns where table_schema='public' and table_name='reports' and column_name='reported_user_id'`);
@@ -69,5 +82,9 @@ check('photo_id is required again', Boolean(backToPhoto.error), backToPhoto.erro
 await db.exec(fs.readFileSync(path.join(here, '..', 'migrations', '20261217150000_profile_reports.sql'), 'utf8'));
 const reapplied = await as(cat, `insert into public.reports (reporter_id, reported_user_id, reason) values ($1, $2, 'x')`, [cat, eve]);
 check('re-applies cleanly', !reapplied.error, reapplied.error);
+await su(`delete from public.reports where photo_id is null`);
+await db.exec(downSql);
+check('L-37: with no profile-only reports it runs without the force', (await su(`select count(*)::int as n from information_schema.columns where table_schema='public' and table_name='reports' and column_name='reported_user_id'`)).rows[0].n === 0);
+await db.exec(fs.readFileSync(path.join(here, '..', 'migrations', '20261217150000_profile_reports.sql'), 'utf8'));
 
 done('PROFILE REPORTS OK');

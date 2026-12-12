@@ -1,8 +1,26 @@
 -- Rolls back 20261217150000_profile_reports.sql. Profile-only reports (no photo) are deleted,
 -- because photo_id goes back to not null; photo reports stay. The report triggers return to their
 -- 20261205210000 / 20261205120000 bodies. Not applied by the app.
+-- v7.8a (מגן L-37): reports are moderation evidence, so this refuses while any profile-only report
+-- exists. To delete them anyway, set the force in the same transaction (L-24):
+--   begin;
+--   set local wipe.rollback_force = 'on';
+--   -- then this file
+-- Export the profile-only reports first if they may be needed (select * from public.reports
+-- where photo_id is null). With no profile-only reports it runs without the force.
 
 begin;
+
+do $$
+declare
+  waiting integer;
+begin
+  select count(*) into waiting from public.reports where photo_id is null;
+  if waiting > 0 and coalesce(current_setting('wipe.rollback_force', true), '') <> 'on' then
+    raise exception 'profile_reports_exist: % profile-only report(s) would be deleted. Export them, then use set local wipe.rollback_force = on to roll back anyway.', waiting;
+  end if;
+end;
+$$;
 
 delete from public.reports where photo_id is null;
 
@@ -109,5 +127,8 @@ $$;
 revoke all on function public.reports_after_insert() from public, anon, authenticated;
 
 alter table public.reports drop column if exists reported_user_id;
+
+-- L-24: never leave the force on in the session.
+select set_config('wipe.rollback_force', 'off', false);
 
 commit;
