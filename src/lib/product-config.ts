@@ -112,6 +112,10 @@ export const PRODUCT_CONFIG = {
   // v7.8a item 1 (gap X2): the owner deletes their own photo (soft delete; no upload or live slot comes back).
   // Off until 20261218120000_own_photo_delete.sql (public.delete_own_photo) is applied.
   ownPhotoDeleteEnabled: false as boolean,
+  // v7.8a item 3 (decision 68, spec 11.35): the bio on both profiles and its edit screen.
+  // Off until 20261218130000_profile_bio.sql (profiles.bio, public.set_bio) is applied. Independent of
+  // profileEditEnabled (63): with this on, "עריכת פרופיל" opens the edit screen even while 63 is off.
+  bioEnabled: false as boolean,
   // v7.7 A4: terms consent box at sign-up (spec 11.23). Off until the legal drafts are approved and
   // published; the box also needs both links below. 20261217140000_terms_consent.sql records the version.
   termsConsentEnabled: false as boolean,

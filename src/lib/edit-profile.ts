@@ -3,7 +3,7 @@
  * The username is permanent; the display name (optional, up to 30, Hebrew or English) changes
  * once every 7 days. The server enforces both in guard_profile_account()
  * (20261205110000_open_beta_account.sql); this file asks first so the screen can explain.
- * No bio: it is still open with Dolev.
+ * The bio (decision 68) lives in src/lib/bio.ts and is saved from the same screen.
  */
 import { t } from '@/i18n';
 import { displayNameChangeAllowed } from '@/lib/account-gate';

@@ -7,6 +7,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IosInstallHint } from '@/components/IosInstallHint';
+import { ProfileBio } from '@/components/profile/ProfileBio';
 import { UserFace } from '@/components/ui/UserFace';
 import { useAuth } from '@/auth/AuthProvider';
 import { useLocale } from '@/components/i18n/LocaleProvider';
@@ -24,6 +25,7 @@ import { avatarSource } from '@/lib/avatar-url';
 import { loadOwnPhotos, photoUrl, type FeedPhoto } from '@/lib/feed';
 import { photoDetailVisibility, deletionDeadline, formatRemaining, missingToNextLabel, progressToNext } from '@/lib/photo-rules';
 import { subscribePhotoRefresh } from '@/lib/photo-refresh';
+import { bioEnabled, loadOwnBio, takeProfileSaved } from '@/lib/bio';
 import { loadOwnNames, profileEditEnabled, shownName } from '@/lib/edit-profile';
 import { PRODUCT_CONFIG } from '@/lib/product-config';
 import { loadStarWeeks } from '@/lib/weekly-stars';
@@ -47,6 +49,10 @@ export default function ProfileScreen() {
   const [tab, setTab] = useState<ProfileTab>('gallery');
   const [starWeeks, setStarWeeks] = useState(0);
   const [displayName, setDisplayName] = useState<string | null>(null);
+  const [bio, setBio] = useState<string | null>(null);
+  const [savedNote, setSavedNote] = useState(false);
+  // With 63 or the bio on, "עריכת פרופיל" opens the edit screen; otherwise settings, as before.
+  const editHref = profileEditEnabled() || bioEnabled() ? '/settings/profile' : '/settings';
   const insets = useSafeAreaInsets();
   const family = locale === 'en' ? font.english : font.regular;
   const strong = locale === 'en' ? font.englishBold : font.bold;
@@ -106,6 +112,26 @@ export default function ProfileScreen() {
       };
     }, [userId]),
   );
+  useFocusEffect(
+    useCallback(() => {
+      if (takeProfileSaved()) setSavedNote(true);
+      if (!userId || !bioEnabled()) return undefined;
+      let active = true;
+      loadOwnBio(userId)
+        .then((next) => {
+          if (active) setBio(next);
+        })
+        .catch(() => undefined);
+      return () => {
+        active = false;
+      };
+    }, [userId]),
+  );
+  useEffect(() => {
+    if (!savedNote) return undefined;
+    const timer = setTimeout(() => setSavedNote(false), 2500);
+    return () => clearTimeout(timer);
+  }, [savedNote]);
   useEffect(() => subscribePhotoRefresh(() => void reloadGallery()), [reloadGallery]);
   // F24: what silver / gold / star mean, from the live goals (decision 23 makes them adjustable).
   const [goals, setGoals] = useState(defaultUploadThresholds);
@@ -163,11 +189,24 @@ export default function ProfileScreen() {
             {t('stars.crown_x', { n: `\u2066${starWeeks}\u2069` })}
           </Text>
         ) : null}
+        {bioEnabled() ? (
+          <ProfileBio
+            bio={bio}
+            own
+            family={family}
+            onAdd={() => router.push('/settings/profile?focus=bio' as Href)}
+          />
+        ) : null}
+        {savedNote ? (
+          <Text style={[styles.savedNote, { fontFamily: family }]} accessibilityLiveRegion="polite" testID="profile-saved">
+            {t('profile.bio_saved')}
+          </Text>
+        ) : null}
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
             testID="open-settings"
-            onPress={() => router.push((profileEditEnabled() ? '/settings/profile' : '/settings') as Href)}
+            onPress={() => router.push(editHref as Href)}
             style={styles.action}
           >
             <Text style={[styles.actionText, { fontFamily: strong }]}>{t('profile.edit')}</Text>
@@ -730,6 +769,12 @@ const styles = StyleSheet.create({
   },
   achieveSub: {
     marginHorizontal: 16,
+    marginBottom: 8,
+  },
+  savedNote: {
+    color: colors.successText,
+    fontSize: 13,
+    paddingHorizontal: 14,
     marginBottom: 8,
   },
   hint: {

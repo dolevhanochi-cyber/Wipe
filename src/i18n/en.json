@@ -203,7 +203,16 @@
     "display_name_change_wait": "You can change your display name in {{n}} days.",
     "username_locked": "The username can't be changed.",
     "saved": "Profile saved",
-    "achieve_sub": "{{s}} likes in {{h}} hours = silver · {{gold}} = gold · {{star}} = star"
+    "achieve_sub": "{{s}} likes in {{h}} hours = silver · {{gold}} = gold · {{star}} = star",
+    "bio_add": "Add bio",
+    "bio_label": "Bio",
+    "bio_placeholder": "Tell people a bit about yourself",
+    "bio_counter": "{{n}}/{{max}}",
+    "bio_too_long": "Your bio can be up to 150 characters.",
+    "bio_saved": "Profile saved",
+    "discard_title": "Leave without saving?",
+    "discard_sub": "Changes you haven't saved will be lost.",
+    "discard_cta": "Leave"
   },
   "other": {
     "follow": "Follow",

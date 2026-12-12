@@ -113,15 +113,16 @@ describe('item 63: edit profile (decisions 42, 50, 51)', () => {
     expect(displayNameErrorMessage({ message: 'username_immutable' })).toBe(t('err.generic'));
   });
 
-  test('the screen: username locked, display name, face, no bio', () => {
+  test('the screen: username locked, display name, face; the bio only behind its own flag (decision 68)', () => {
     const screen = read('src/app/(app)/(tabs)/settings/profile.tsx');
     expect(screen).toContain("t('profile.username_locked')");
     expect(screen).toContain("t('profile.display_name_change_wait'");
     expect(screen).toContain("'/avatar?change=1'");
-    expect(screen).not.toContain('profile.bio');
-    expect(screen).not.toMatch(/\bbio\b\s*[,:=)]/);
-    expect(screen).toContain('if (!profileEditEnabled()) return <Redirect');
-    expect(read('src/app/(app)/(tabs)/profile.tsx')).toContain("profileEditEnabled() ? '/settings/profile' : '/settings'");
+    // v7.8a: the old sample keys are never a user's bio; the field comes from BioField behind bioEnabled.
+    expect(screen).not.toMatch(/'profile\.bio'|'other\.bio'/);
+    expect(screen).toContain('{editBio ? <BioField');
+    expect(screen).toContain('if (!editNames && !editBio) return <Redirect');
+    expect(read('src/app/(app)/(tabs)/profile.tsx')).toContain("profileEditEnabled() || bioEnabled() ? '/settings/profile' : '/settings'");
     expect(read('src/app/(app)/(tabs)/settings/index.tsx')).toContain("router.push('/settings/profile' as Href)");
     for (const catalog of [he, en]) {
       expect(typeof catalog.profile.username_locked).toBe('string');

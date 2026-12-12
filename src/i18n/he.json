@@ -203,7 +203,16 @@
     "display_name_change_wait": "אפשר להחליף שם תצוגה בעוד {{n}} ימים.",
     "username_locked": "אי אפשר לשנות את שם המשתמש.",
     "saved": "הפרופיל נשמר",
-    "achieve_sub": "{{s}} לייקים ב-{{h}} שעות = כסף · {{gold}} = זהב · {{star}} = כוכב"
+    "achieve_sub": "{{s}} לייקים ב-{{h}} שעות = כסף · {{gold}} = זהב · {{star}} = כוכב",
+    "bio_add": "הוספת ביו",
+    "bio_label": "ביו",
+    "bio_placeholder": "ספרו קצת על עצמכם",
+    "bio_counter": "{{n}}/{{max}}",
+    "bio_too_long": "הביו יכול להכיל עד 150 תווים.",
+    "bio_saved": "הפרופיל נשמר",
+    "discard_title": "לצאת בלי לשמור?",
+    "discard_sub": "השינויים שלא נשמרו יימחקו.",
+    "discard_cta": "לצאת"
   },
   "other": {
     "follow": "לעקוב",
