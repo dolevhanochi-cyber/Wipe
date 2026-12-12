@@ -55,6 +55,12 @@ describe('A4: terms consent at sign-up (spec 11.23, audit row 27)', () => {
     expect(importers).toEqual([]);
   });
 
+  test('L-36: the client version is on the server allow-list seeded by the migration', () => {
+    const sql = read('supabase/migrations/20261217140000_terms_consent.sql');
+    expect(sql).toContain(`insert into private.terms_versions (version) values ('${TERMS_VERSION}')`);
+    expect(sql).toMatch(/allowed\.version = candidate and allowed\.retired_at is null/);
+  });
+
   test('server: recorded at sign-up only, locked against the client, accept_terms, rollback', () => {
     const output = execFileSync(process.execPath, ['supabase/tests/terms-consent.mjs'], { cwd: root, encoding: 'utf8', timeout: 120000 });
     expect(output).toContain('TERMS CONSENT OK');
