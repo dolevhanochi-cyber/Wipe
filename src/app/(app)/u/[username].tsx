@@ -114,6 +114,18 @@ export default function OtherProfileScreen() {
         <View testID="profile-blocked">
           <Text style={styles.title}>{t('other.blocked_title', { u: name })}</Text>
           <Text style={styles.body}>{t('other.blocked_sub')}</Text>
+          {/* B28-1: block + "also report" lands here, so the report outcome is shown here too. */}
+          {reportSent ? (
+            <View testID="profile-blocked-report-sent" accessibilityLiveRegion="polite">
+              <Text style={styles.body}>{t('report.sent_title')}</Text>
+              <Text style={styles.body}>{t('report.sent_sub')}</Text>
+            </View>
+          ) : null}
+          {reportError ? (
+            <Text style={styles.body} accessibilityLiveRegion="polite" testID="profile-blocked-report-error">
+              {reportError}
+            </Text>
+          ) : null}
           {error ? (
             <Text style={styles.body} testID="profile-unblock-error">
               {error}
